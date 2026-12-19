@@ -28,6 +28,7 @@ import BoardHost from "./BoardHost";
 import ResultsHost from "./ResultsHost";
 import OutsiderHost from "./OutsiderHost";
 import TabooHost from "./TabooHost";
+import Top10Host from "./Top10Host";
 
 export type Conn = "connecting" | "live" | "error";
 
@@ -246,6 +247,9 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "taboo") {
     return <TabooHost ctx={ctx} code={code} />;
+  }
+  if (status === "playing" && choice?.kind === "top10") {
+    return <Top10Host ctx={ctx} code={code} />;
   }
 
   if (status === "results" && results) {

@@ -10,6 +10,7 @@ const TITLES: Record<Results["kind"], string> = {
   board: "🎯 لوحة التحدي",
   outsider: "🕵️ برا السالفة",
   taboo: "🤐 ولا كلمة",
+  top10: "🔟 توب ١٠",
 };
 
 export function winnerOf(r: Results): TeamId | "tie" {

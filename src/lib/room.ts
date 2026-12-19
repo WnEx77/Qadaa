@@ -117,13 +117,32 @@ export type TabooState = {
   history: { word: string; result: "correct" | "skip" | "foul" }[];
 };
 
+/** توب ١٠ */
+export type Top10State = {
+  kind: "top10";
+  phase: "guess" | "roundEnd";
+  round: number;
+  totalRounds: number;
+  listId: string;
+  title: string;
+  /** الخانات: null = مخفية. team "none" = انكشفت بآخر الجولة بدون ما أحد يجيبها */
+  slots: ({ text: string; team: TeamId | "none" } | null)[];
+  points: number[];
+  turn: TeamId;
+  secsLeft: number;
+  scores: Record<TeamId, number>;
+  last: { text: string; team: TeamId; name: string; slot: number; dup?: boolean; timeout?: boolean } | null;
+  /** يزيد مع كل محاولة: الجوال يعرف إن الدور تجدد */
+  seq: number;
+};
+
 /** رسالة خاصة لجوال واحد */
 export type PrivateData =
   | { kind: "outsider-card"; round: string; insider: boolean; word: string | null; category: string }
   | { kind: "taboo-card"; cardId: string; word: string; taboo: string[]; role: "describer" | "watcher" }
   | null;
 
-export type GameState = FastestState | BoardState | OutsiderState | TabooState;
+export type GameState = FastestState | BoardState | OutsiderState | TabooState | Top10State;
 
 export type Results = {
   kind: GameState["kind"];
@@ -152,7 +171,17 @@ export type PlayerAction =
   | { type: "vote"; from: string; target: string }
   | { type: "guess"; from: string; word: string }
   | { type: "start-turn"; from: string }
-  | { type: "taboo"; from: string; cardId: string; result: "correct" | "skip" | "foul" };
+  | { type: "taboo"; from: string; cardId: string; result: "correct" | "skip" | "foul" }
+  | { type: "top10"; from: string; listId: string; text: string };
+
+/** أسماء الألعاب للعرض والمشاركة */
+export const GAME_TITLES: Record<GameState["kind"], string> = {
+  fastest: "⚡ الأسرع يكسب",
+  board: "🎯 لوحة التحدي",
+  outsider: "🕵️ برا السالفة",
+  taboo: "🤐 ولا كلمة",
+  top10: "🔟 توب ١٠",
+};
 
 export const BOARD_VALUES = [200, 200, 400, 400, 600, 600] as const;
 export const BOARD_DIFFICULTY = [1, 1, 2, 2, 3, 3] as const;

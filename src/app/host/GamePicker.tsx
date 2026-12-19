@@ -11,7 +11,8 @@ export type GameChoice =
   | { kind: "fastest"; category: Category | null } // null = منوّع
   | { kind: "board"; categories: Category[] }
   | { kind: "outsider"; categoryId: string | null }
-  | { kind: "taboo" };
+  | { kind: "taboo" }
+  | { kind: "top10" };
 
 export default function GamePicker({
   code,
@@ -43,7 +44,7 @@ export default function GamePicker({
       {error && <p className="rounded-2xl bg-rose p-4">ما قدرنا نجيب الفئات. تأكد من النت وحدّث الصفحة.</p>}
 
       {!mode && (
-        <div className="grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-4">
+        <div className="grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           <button
             type="button"
             onClick={() => setMode("fastest")}
@@ -85,6 +86,16 @@ export default function GamePicker({
             <span className="font-display text-5xl">ولا كلمة</span>
             <span className="text-xl leading-relaxed">واحد يوصّف الكلمة لفريقه بدون الكلمات الممنوعة، والفريق الثاني يراقبه من جواله.</span>
             <span className="font-medium">{players.length < 2 ? "⏳ تحتاج لاعب في كل فريق" : "👥 فريقين · دقيقة لكل دور"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChoose({ kind: "top10" })}
+            className="flex rotate-[0.5deg] flex-col items-start gap-3 rounded-[34px] bg-white p-5 text-start transition hover:scale-[1.01] hover:ring-4 hover:ring-coffee"
+          >
+            <Scene id="top10" className="aspect-[16/9] w-full rounded-[24px] ring-4 ring-coffee/10" />
+            <span className="font-display text-5xl">توب ١٠</span>
+            <span className="text-xl leading-relaxed">قائمة على الشاشة، وكل فريق يكتب جواب من جواله بدوره. الأصعب نقاطه أكثر.</span>
+            <span className="font-medium">👥 فريقين أو فريق واحد · ٣ جولات</span>
           </button>
         </div>
       )}

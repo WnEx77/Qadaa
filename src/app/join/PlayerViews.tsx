@@ -9,6 +9,8 @@ import {
   type PlayerAction,
   type RoomState,
   type TeamId,
+  type Top10State,
+  GAME_TITLES,
   ar,
 } from "@/lib/room";
 
@@ -207,7 +209,7 @@ export function ResultsPlayer({ room, myTeam }: { room: RoomState; myTeam: TeamI
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
-    const text = `قعدة ${r.kind === "fastest" ? "⚡ الأسرع يكسب" : "🎯 لوحة التحدي"}\n${t("a").emoji} ${t("a").name} ${ar(r.teamScores.a)} · ${t("b").emoji} ${t("b").name} ${ar(r.teamScores.b)}\n${window.location.origin}`;
+    const text = `قعدة ${GAME_TITLES[r.kind]}\n${t("a").emoji} ${t("a").name} ${ar(r.teamScores.a)} · ${t("b").emoji} ${t("b").name} ${ar(r.teamScores.b)}\n${window.location.origin}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -501,6 +503,102 @@ export function TabooPlayer({
         body="عيونكم على التلفزيون 📺"
       />
       {scores}
+    </>
+  );
+}
+
+/* ———————————— توب ١٠ ———————————— */
+
+export function Top10Player({
+  game,
+  room,
+  myId,
+  myTeam,
+  send,
+}: {
+  game: Top10State;
+  room: RoomState;
+  myId: string;
+  myTeam: TeamId;
+  send: Send;
+}) {
+  const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState(false);
+  const myTurn = game.phase === "guess" && game.turn === myTeam;
+  const found = game.slots.filter((s) => s && s.team !== "none").length;
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || sent) return;
+    setSent(true);
+    navigator.vibrate?.(30);
+    send({ type: "top10", from: myId, listId: game.listId, text: text.trim() });
+  };
+
+  const last = game.last;
+  const lastLine = !last
+    ? null
+    : last.timeout
+      ? `⏰ خلص وقت ${t(last.team).name}`
+      : last.slot >= 0
+        ? `✅ «${last.text}» صح!`
+        : last.dup
+          ? `🔁 «${last.text}» انقالت قبل`
+          : `❌ «${last.text}» مو بالقائمة`;
+
+  return (
+    <>
+      <div className="flex flex-col gap-1 rounded-[22px] bg-white px-4 py-3 text-center">
+        <span className="text-sm">
+          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} · لقيتوا {ar(found)} من {ar(game.slots.length)}
+        </span>
+        <span className="font-display text-2xl leading-snug">{game.title}</span>
+      </div>
+
+      {game.phase === "guess" && myTurn ? (
+        <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-3">
+          <p className="text-center font-display text-3xl">دوركم! ⏱️ {ar(game.secsLeft)}</p>
+          {lastLine && <p className="text-center text-lg">{lastLine}</p>}
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={40}
+            disabled={sent}
+            autoFocus
+            placeholder="اكتب جوابك…"
+            className="h-16 rounded-2xl bg-white px-4 text-center text-2xl outline-none focus:ring-[3px] focus:ring-coffee disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={!text.trim() || sent}
+            className="h-16 rounded-[18px] bg-shemagh font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
+          >
+            {sent ? "انرسل… عيونك على الشاشة" : "أرسل ✍️"}
+          </button>
+          <span className="text-center text-sm">أول جواب يوصل من فريقك هو اللي ينحسب</span>
+        </form>
+      ) : (
+        <Center
+          mood={game.phase === "roundEnd" ? "wow" : "think"}
+          title={game.phase === "roundEnd" ? "خلصت الجولة 👀" : `الدور على ${t(game.turn).emoji} ${t(game.turn).name}`}
+          body={lastLine ?? "فكّروا بجوابكم للدور الجاي 🧠"}
+        />
+      )}
+
+      <div className="grid grid-cols-2 gap-3">
+        {(["a", "b"] as TeamId[]).map((id) => (
+          <div
+            key={id}
+            className={`flex flex-col items-center rounded-[18px] p-2.5 ${id === "a" ? "bg-saffron" : "bg-mint"} ${game.turn === id && game.phase === "guess" ? "ring-[3px] ring-coffee" : ""}`}
+          >
+            <span className="text-sm">
+              {t(id).emoji} {t(id).name}
+            </span>
+            <span className="font-display text-3xl">{ar(game.scores[id])}</span>
+          </div>
+        ))}
+      </div>
     </>
   );
 }

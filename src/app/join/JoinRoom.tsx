@@ -13,6 +13,7 @@ import {
   type PresenterInfo,
   ResultsPlayer,
   TabooPlayer,
+  Top10Player,
 } from "./PlayerViews";
 import {
   AVATARS,
@@ -311,6 +312,9 @@ export default function JoinRoom() {
           myTeam={team ?? "a"}
           send={send}
         />
+      )}
+      {room?.status === "playing" && g?.kind === "top10" && myId && (
+        <Top10Player key={`${g.listId}-${g.seq}`} game={g} room={room} myId={myId} myTeam={team ?? "a"} send={send} />
       )}
       {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} />}
     </Shell>

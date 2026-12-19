@@ -28,6 +28,9 @@ export function Header() {
           <Link href="/#games" className="hover:text-shemagh">
             الألعاب 🎲
           </Link>
+          <Link href="/daily" className="hover:text-shemagh">
+            تحدي اليوم 📅
+          </Link>
           <Link href="/about" className="hover:text-shemagh">
             كيف نلعب؟
           </Link>
