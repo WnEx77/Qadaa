@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { type Category, fetchCategories } from "@/lib/questions";
-import type { PlayerMeta } from "@/lib/room";
+import { type PlayerMeta, ar } from "@/lib/room";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import Scene from "@/components/Scenes";
 import HostShell from "./HostShell";
@@ -12,7 +12,99 @@ export type GameChoice =
   | { kind: "board"; categories: Category[] }
   | { kind: "outsider"; categoryId: string | null }
   | { kind: "taboo" }
-  | { kind: "top10" };
+  | { kind: "top10" }
+  | { kind: "codenames" }
+  | { kind: "hive" }
+  | { kind: "mafia" };
+
+type Mode = "fastest" | "board" | "outsider";
+
+const GAMES: {
+  kind: GameChoice["kind"];
+  scene: string;
+  title: string;
+  desc: string;
+  who: string;
+  min: number;
+  bg: string;
+  mode?: Mode;
+}[] = [
+  {
+    kind: "fastest",
+    scene: "fastest",
+    title: "الأسرع يكسب",
+    desc: "١٠ أسئلة والخيارات على جوالاتكم. الصح الأسرع ياخذ أكثر.",
+    who: "🧍 كل واحد لحاله",
+    min: 1,
+    bg: "bg-mint",
+    mode: "fastest",
+  },
+  {
+    kind: "board",
+    scene: "board",
+    title: "لوحة التحدي",
+    desc: "٦ فئات × ٦ أسئلة، وكل فريق يختار بدوره ومعه وسائل مساعدة.",
+    who: "👥 فريقين",
+    min: 2,
+    bg: "bg-saffron",
+    mode: "board",
+  },
+  {
+    kind: "outsider",
+    scene: "outsider",
+    title: "برا السالفة",
+    desc: "الكل يعرف الكلمة إلا واحد. اسألوا بعض وصوّتوا واكشفوه.",
+    who: "🧍 كل واحد لحاله",
+    min: 3,
+    bg: "bg-white",
+    mode: "outsider",
+  },
+  {
+    kind: "taboo",
+    scene: "no-word",
+    title: "ولا كلمة",
+    desc: "وصّف الكلمة لفريقك بدون الكلمات الممنوعة، والفريق الثاني يراقب.",
+    who: "👥 فريقين · دقيقة لكل دور",
+    min: 2,
+    bg: "bg-rose",
+  },
+  {
+    kind: "top10",
+    scene: "top10",
+    title: "توب ١٠",
+    desc: "قائمة على الشاشة، وكل فريق يكتب جواب بدوره. الأصعب نقاطه أكثر.",
+    who: "👥 فريقين · ٣ جولات",
+    min: 2,
+    bg: "bg-sand",
+  },
+  {
+    kind: "codenames",
+    scene: "codenames",
+    title: "الشيفرة",
+    desc: "٢٥ كلمة. الجاسوس يشوف الألوان بجواله ويلمّح، وفريقه يختار.",
+    who: "👥 فريقين · ٢ بكل فريق",
+    min: 4,
+    bg: "bg-white",
+  },
+  {
+    kind: "hive",
+    scene: "hive",
+    title: "وصّلها",
+    desc: "خلية حروف. جاوب السؤال وخذ الحرف، وأول فريق يوصّل طرفيه يفوز.",
+    who: "👥 فريقين · جرس بالجوال",
+    min: 2,
+    bg: "bg-saffron",
+  },
+  {
+    kind: "mafia",
+    scene: "mafia",
+    title: "المافيا",
+    desc: "أدوار سرية بالجوالات. بالليل المافيا تختار، وبالنهار الكل يصوّت.",
+    who: "🧍 أدوار سرية · ٤ أو أكثر",
+    min: 4,
+    bg: "bg-mint",
+  },
+];
 
 export default function GamePicker({
   code,
@@ -27,7 +119,7 @@ export default function GamePicker({
 }) {
   const [cats, setCats] = useState<Category[] | null>(null);
   const [error, setError] = useState(false);
-  const [mode, setMode] = useState<"fastest" | "board" | "outsider" | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -44,59 +136,25 @@ export default function GamePicker({
       {error && <p className="rounded-2xl bg-rose p-4">ما قدرنا نجيب الفئات. تأكد من النت وحدّث الصفحة.</p>}
 
       {!mode && (
-        <div className="grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => setMode("fastest")}
-            className="flex -rotate-1 flex-col items-start gap-3 rounded-[34px] transition hover:scale-[1.01] bg-mint p-5 text-start hover:ring-4 hover:ring-coffee"
-          >
-            <Scene id="fastest" className="aspect-[16/9] w-full rounded-[24px] ring-4 ring-coffee/10" />
-            <span className="font-display text-5xl">الأسرع يكسب</span>
-            <span className="text-xl leading-relaxed">١٠ أسئلة. الخيارات على جوالاتكم، والصح الأسرع ياخذ نقاط أكثر.</span>
-            <span className="font-medium">👥 كل واحد لحاله، ونقاطه تنجمع لفريقه</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("board")}
-            className="flex rotate-1 flex-col items-start gap-3 rounded-[34px] transition hover:scale-[1.01] bg-saffron p-5 text-start hover:ring-4 hover:ring-coffee"
-          >
-            <Scene id="board" className="aspect-[16/9] w-full rounded-[24px] ring-4 ring-coffee/10" />
-            <span className="font-display text-5xl">لوحة التحدي</span>
-            <span className="text-xl leading-relaxed">٦ فئات × ٦ أسئلة. كل فريق يختار سؤال بدوره، ومعه وسائل مساعدة.</span>
-            <span className="font-medium">👥 فريقين · المقدّم يحكم من جواله أو من هنا</span>
-          </button>
-          <button
-            type="button"
-            disabled={players.length < 3}
-            onClick={() => setMode("outsider")}
-            className="flex rotate-[0.5deg] flex-col items-start gap-3 rounded-[34px] transition hover:scale-[1.01] bg-white p-5 text-start hover:ring-4 hover:ring-coffee disabled:opacity-50"
-          >
-            <Scene id="outsider" className="aspect-[16/9] w-full rounded-[24px] ring-4 ring-coffee/10" />
-            <span className="font-display text-5xl">برا السالفة</span>
-            <span className="text-xl leading-relaxed">الكل يعرف الكلمة إلا واحد. اسألوا بعض، وصوّتوا من جوالاتكم واكشفوه.</span>
-            <span className="font-medium">{players.length < 3 ? "⏳ تحتاج ٣ لاعبين أو أكثر" : "👥 ٣ لاعبين أو أكثر"}</span>
-          </button>
-          <button
-            type="button"
-            disabled={players.length < 2}
-            onClick={() => onChoose({ kind: "taboo" })}
-            className="flex -rotate-[0.5deg] flex-col items-start gap-3 rounded-[34px] transition hover:scale-[1.01] bg-rose p-5 text-start hover:ring-4 hover:ring-coffee disabled:opacity-50"
-          >
-            <Scene id="no-word" className="aspect-[16/9] w-full rounded-[24px] ring-4 ring-coffee/10" />
-            <span className="font-display text-5xl">ولا كلمة</span>
-            <span className="text-xl leading-relaxed">واحد يوصّف الكلمة لفريقه بدون الكلمات الممنوعة، والفريق الثاني يراقبه من جواله.</span>
-            <span className="font-medium">{players.length < 2 ? "⏳ تحتاج لاعب في كل فريق" : "👥 فريقين · دقيقة لكل دور"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onChoose({ kind: "top10" })}
-            className="flex rotate-[0.5deg] flex-col items-start gap-3 rounded-[34px] bg-white p-5 text-start transition hover:scale-[1.01] hover:ring-4 hover:ring-coffee"
-          >
-            <Scene id="top10" className="aspect-[16/9] w-full rounded-[24px] ring-4 ring-coffee/10" />
-            <span className="font-display text-5xl">توب ١٠</span>
-            <span className="text-xl leading-relaxed">قائمة على الشاشة، وكل فريق يكتب جواب من جواله بدوره. الأصعب نقاطه أكثر.</span>
-            <span className="font-medium">👥 فريقين أو فريق واحد · ٣ جولات</span>
-          </button>
+        <div className="anim-in grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {GAMES.map((g, i) => {
+            const short = players.length < g.min;
+            return (
+              <button
+                key={g.kind}
+                type="button"
+                disabled={short}
+                onClick={() => (g.mode ? setMode(g.mode) : onChoose({ kind: g.kind } as GameChoice))}
+                className={`pop-in flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:opacity-50 disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <Scene id={g.scene} className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10" />
+                <span className="px-1 font-display text-4xl">{g.title}</span>
+                <span className="px-1 text-lg leading-relaxed">{g.desc}</span>
+                <span className="mt-auto px-1 font-medium">{short ? `⏳ تحتاج ${ar(g.min)} لاعبين أو أكثر` : g.who}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

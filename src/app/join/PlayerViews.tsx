@@ -3,8 +3,14 @@
 import { useState } from "react";
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
+import { CN_STYLE } from "@/lib/codenames";
 import {
   type BoardState,
+  type CnColor,
+  type CodenamesState,
+  type HiveState,
+  type MafiaRole,
+  type MafiaState,
   type FastestState,
   type PlayerAction,
   type RoomState,
@@ -44,6 +50,38 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
   const answered = myPick !== null || game.answeredIds.includes(myId);
   const myTotal = game.scores[myId] ?? 0;
 
+  if (game.phase === "read") {
+    return (
+      <>
+        <div className="anim-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <span className="text-sm font-medium">
+            سؤال {ar(game.index + 1)} من {ar(game.total)} · {game.category}
+          </span>
+          <p className="font-display text-4xl leading-snug">{game.question}</p>
+          <span className="text-lg">الخيارات جاية… جهّز إصبعك ☝️</span>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-coffee/10">
+            <div className="read-bar h-full rounded-full bg-saffron" />
+          </div>
+        </div>
+        <MyScore score={myTotal} />
+      </>
+    );
+  }
+
+  if (game.phase === "countdown") {
+    return (
+      <>
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+          <span className="text-xl">السؤال الجاي بعد</span>
+          <span key={game.countdown} className="count-pop font-display text-[120px] leading-none text-shemagh">
+            {ar(game.countdown)}
+          </span>
+        </div>
+        <MyScore score={myTotal} />
+      </>
+    );
+  }
+
   if (game.phase === "reveal") {
     const got = game.roundPoints[myId];
     const correct = myPick !== null && myPick === game.correctIndex;
@@ -78,6 +116,7 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
           const st = OPTION_STYLES[i];
           return (
             <button
+              style={{ animationDelay: `${i * 60}ms` }}
               key={o}
               type="button"
               onClick={() => {
@@ -85,7 +124,7 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
                 navigator.vibrate?.(30);
                 send({ type: "answer", from: myId, questionId: game.questionId, option: i });
               }}
-              className={`flex flex-col items-center justify-center gap-2 rounded-[26px] p-3 ${st.cls} ${st.tilt} active:scale-95`}
+              className={`pop-in flex flex-col items-center justify-center gap-2 rounded-[26px] p-3 ${st.cls} ${st.tilt} active:scale-95`}
             >
               <span className="text-5xl leading-none">{st.mark}</span>
               <span className="font-display text-2xl leading-tight">{o}</span>
@@ -200,10 +239,15 @@ export function BoardPlayer({
   );
 }
 
-export function ResultsPlayer({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
+export function ResultsPlayer({ room, myTeam, myId }: { room: RoomState; myTeam: TeamId; myId: string | null }) {
+  if (room.results?.solo) return <SoloResults room={room} myId={myId} />;
+  return <TeamResults room={room} myTeam={myTeam} />;
+}
+
+function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
   const r = room.results!;
-  const tie = r.teamScores.a === r.teamScores.b;
-  const winner: TeamId = r.teamScores.a > r.teamScores.b ? "a" : "b";
+  const tie = !r.winnerTeam && r.teamScores.a === r.teamScores.b;
+  const winner: TeamId = r.winnerTeam ?? (r.teamScores.a > r.teamScores.b ? "a" : "b");
   const won = !tie && winner === myTeam;
   const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
   const [copied, setCopied] = useState(false);
@@ -599,6 +643,546 @@ export function Top10Player({
           </div>
         ))}
       </div>
+    </>
+  );
+}
+
+function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
+  const r = room.results!;
+  const rank = r.players.findIndex((p) => p.id === myId);
+  const me = rank >= 0 ? r.players[rank] : null;
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const lines = r.players.slice(0, 3).map((p, i) => `${["🥇", "🥈", "🥉"][i]} ${p.emoji} ${p.name}${r.kind === "mafia" ? "" : ` ${ar(p.score)}`}`);
+    const text = `قعدة ${GAME_TITLES[r.kind]}\n${r.headline ? `${r.headline}\n` : ""}${lines.join("\n")}\n${window.location.origin}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+      }
+    } catch {
+      /* ألغى المشاركة */
+    }
+  };
+  const won = rank === 0;
+  return (
+    <>
+      <Center
+        mood={won ? "wow" : "happy"}
+        title={r.headline ?? (won ? "أنت الأول! 🏆" : me ? `مركزك ${ar(rank + 1)} من ${ar(r.players.length)}` : "انتهت اللعبة")}
+        body={me && r.kind !== "mafia" ? `نقاطك: ${ar(me.score)}` : undefined}
+      />
+      <div className="flex flex-col gap-2">
+        <button type="button" onClick={share} className="h-14 rounded-2xl bg-white font-display text-2xl">
+          {copied ? "انتسخت ✅" : "📤 شارك النتيجة"}
+        </button>
+        <a
+          href={SUPPORT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-14 items-center justify-center rounded-2xl bg-saffron font-display text-2xl"
+        >
+          ☕ قهووا دلّول
+        </a>
+      </div>
+    </>
+  );
+}
+
+/* ———————————— الشيفرة ———————————— */
+
+export function CodenamesPlayer({
+  game,
+  room,
+  keyColors,
+  myId,
+  myTeam,
+  send,
+}: {
+  game: CodenamesState;
+  room: RoomState;
+  keyColors: CnColor[] | null;
+  myId: string;
+  myTeam: TeamId;
+  send: Send;
+}) {
+  const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
+  const amSpy = game.spymasters[myTeam] === myId;
+  const myTurn = game.turn === myTeam;
+  const canPick = game.phase === "guess" && myTurn && !amSpy;
+  const [word, setWord] = useState("");
+  const [count, setCount] = useState(1);
+  const [sel, setSel] = useState<number | null>(null);
+  const colors = game.key ?? (amSpy ? keyColors : null);
+  const selected = sel !== null && game.revealed[sel] === null && canPick ? sel : null;
+
+  const tint: Record<CnColor, string> = {
+    a: "bg-saffron/45 ring-2 ring-saffron",
+    b: "bg-mint ring-2 ring-cardamom/50",
+    n: "bg-white",
+    x: "bg-coffee/80 text-paper",
+  };
+
+  return (
+    <>
+      <div
+        className={`rounded-[20px] px-4 py-2.5 text-center font-display text-2xl ${amSpy ? "bg-coffee text-paper" : myTeam === "a" ? "bg-saffron" : "bg-mint"}`}
+      >
+        {amSpy ? "🕵️ أنت الجاسوس: تشوف الألوان" : `🔍 أنت تخمّن مع ${t(myTeam).name}`}
+      </div>
+
+      {game.phase === "over" ? (
+        <p className="text-center font-display text-3xl">
+          {game.winner === myTeam ? "فزتوا! 🏆" : "خسرتوا 😅"} {game.reason === "assassin" ? "(القاتل 💀)" : ""}
+        </p>
+      ) : game.phase === "clue" ? (
+        amSpy && myTurn ? (
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!word.trim()) return;
+              navigator.vibrate?.(30);
+              send({ type: "cn-clue", from: myId, word: word.trim(), count });
+            }}
+          >
+            <span className="text-center font-medium">دورك! اكتب كلمة وحدة تلمّح لكلمات فريقك</span>
+            <input
+              value={word}
+              onChange={(e) => setWord(e.target.value.replace(/\s+/g, ""))}
+              maxLength={20}
+              placeholder="التلميح…"
+              className="h-14 rounded-2xl bg-white px-4 text-center text-2xl outline-none focus:ring-[3px] focus:ring-coffee"
+            />
+            <div className="flex items-center justify-between gap-1">
+              {[1, 2, 3, 4, 5, 0].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setCount(n)}
+                  className={`h-12 flex-1 rounded-xl font-display text-2xl ${count === n ? "bg-coffee text-paper" : "bg-white"}`}
+                >
+                  {n === 0 ? "∞" : ar(n)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="submit"
+              disabled={!word.trim()}
+              className="h-14 rounded-[18px] bg-shemagh font-display text-2xl text-white disabled:opacity-50"
+            >
+              أرسل التلميح 📣
+            </button>
+          </form>
+        ) : (
+          <p className="text-center text-lg">⏳ جاسوس {t(game.turn).name} يفكّر بتلميح…</p>
+        )
+      ) : (
+        <div className="flex flex-col items-center gap-1 text-center">
+          {game.clue && (
+            <span className="rounded-[16px] bg-coffee px-4 py-1.5 font-display text-3xl text-paper">
+              {game.clue.word} · {game.clue.count === 0 ? "∞" : ar(game.clue.count)}
+            </span>
+          )}
+          <span className="text-sm">
+            {canPick ? "اضغط كلمة، وبعدين أكّد ✅" : myTurn ? "فريقك يختار…" : `الدور على ${t(game.turn).name}`}
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-5 gap-1.5">
+        {game.words.map((w, i) => {
+          const r = game.revealed[i];
+          const c = colors?.[i];
+          const base = r ? CN_STYLE[r] : c ? tint[c] : "bg-white";
+          return (
+            <button
+              key={i}
+              type="button"
+              disabled={!canPick || r !== null}
+              onClick={() => setSel(i)}
+              className={`grid min-h-[58px] place-items-center rounded-xl px-0.5 text-center text-[13px] font-bold leading-tight ${base} ${r ? "opacity-60 line-through" : ""} ${selected === i ? "scale-105 ring-[3px] ring-shemagh" : ""}`}
+            >
+              {r === "x" || (!r && c === "x") ? "💀" : ""}
+              {w}
+            </button>
+          );
+        })}
+      </div>
+
+      {canPick && (
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={selected === null}
+            onClick={() => {
+              if (selected === null) return;
+              navigator.vibrate?.(30);
+              send({ type: "cn-pick", from: myId, index: selected });
+              setSel(null);
+            }}
+            className="h-14 rounded-[18px] bg-shemagh font-display text-xl text-white disabled:opacity-40"
+          >
+            {selected !== null ? `✅ «${game.words[selected]}»` : "اختار كلمة"}
+          </button>
+          <button
+            type="button"
+            onClick={() => send({ type: "cn-pass", from: myId })}
+            className="h-14 rounded-[18px] bg-white font-display text-xl"
+          >
+            ✋ نوقف هنا
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ———————————— وصّلها ———————————— */
+
+export function HivePlayer({
+  game,
+  room,
+  myId,
+  myTeam,
+  isPresenter,
+  presenter,
+  send,
+}: {
+  game: HiveState;
+  room: RoomState;
+  myId: string;
+  myTeam: TeamId;
+  isPresenter: boolean;
+  presenter: PresenterInfo | null;
+  send: Send;
+}) {
+  const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
+  const [buzzedSeq, setBuzzedSeq] = useState(-1);
+  const count = (id: TeamId) => game.owner.filter((o) => o === id).length;
+  const myTeamTried = game.tried.includes(myTeam);
+  const letter = game.cell !== null ? game.letters[game.cell] : "";
+
+  const scores = (
+    <div className="grid grid-cols-2 gap-3">
+      {(["a", "b"] as TeamId[]).map((id) => (
+        <div key={id} className={`flex flex-col items-center rounded-[18px] p-2.5 ${id === "a" ? "bg-saffron" : "bg-mint"}`}>
+          <span className="text-sm">
+            {t(id).emoji} {t(id).name} {id === "a" ? "↔" : "↕"}
+          </span>
+          <span className="font-display text-3xl">{ar(count(id))} 🐝</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  const presenterBox =
+    isPresenter && presenter?.answer && (game.phase === "question" || game.phase === "buzzed") ? (
+      <div className="flex flex-col gap-2 rounded-[22px] bg-shemagh p-4 text-white">
+        <span className="text-sm">🎤 للمقدّم بس</span>
+        <span className="font-display text-2xl">الجواب: {presenter.answer}</span>
+        {game.phase === "buzzed" && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => send({ type: "judge", from: myId, winner: game.buzz?.team ?? "none" })}
+              className="h-12 rounded-xl bg-cardamom font-display text-xl"
+            >
+              ✅ صح
+            </button>
+            <button
+              type="button"
+              onClick={() => send({ type: "judge", from: myId, winner: "none" })}
+              className="h-12 rounded-xl bg-coffee font-display text-xl"
+            >
+              ❌ غلط
+            </button>
+          </div>
+        )}
+      </div>
+    ) : null;
+
+  if (game.phase === "question") {
+    const can = !myTeamTried && buzzedSeq !== game.seq;
+    return (
+      <>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <span className="rounded-full bg-coffee px-4 py-1 font-display text-xl text-paper">حرف «{letter}»</span>
+          <span className="font-display text-2xl leading-snug">{game.question}</span>
+        </div>
+        {presenterBox}
+        <button
+          type="button"
+          disabled={!can}
+          onClick={() => {
+            setBuzzedSeq(game.seq);
+            navigator.vibrate?.(60);
+            send({ type: "buzz", from: myId, seq: game.seq });
+          }}
+          className="pop-in grid flex-1 place-items-center rounded-full bg-shemagh font-display text-6xl text-white shadow-[0_10px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-[0_5px_0_var(--color-shemagh-dark)] disabled:opacity-40"
+        >
+          {myTeamTried ? "فريقك جرّب 😅" : buzzedSeq === game.seq ? "ضغطت! ⏳" : "🔔 جرس"}
+        </button>
+        {scores}
+      </>
+    );
+  }
+
+  if (game.phase === "buzzed" && game.buzz) {
+    const me = game.buzz.id === myId;
+    return (
+      <>
+        <Center
+          mood={me ? "wow" : "think"}
+          title={me ? "أنت أول! جاوب بصوت عالي 🗣️" : `🔔 ${game.buzz.name}`}
+          body={me ? `السؤال: ${game.question}` : `من ${t(game.buzz.team).name}`}
+        />
+        {presenterBox}
+        {scores}
+      </>
+    );
+  }
+
+  if (game.phase === "reveal") {
+    return (
+      <>
+        <Center mood="happy" title={`الجواب: ${game.answer ?? ""}`} body="عيونكم على الشاشة 📺" />
+        {scores}
+      </>
+    );
+  }
+
+  if (game.phase === "over" && game.winner) {
+    return (
+      <>
+        <Center mood={game.winner === myTeam ? "wow" : "sad"} title={game.winner === myTeam ? "وصّلتوها! 🏆" : "وصّلوها قبلكم 😅"} />
+        {scores}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Center
+        mood="happy"
+        title={game.turn === myTeam ? "دوركم تختارون حرف! 👆" : `الدور على ${t(game.turn).name}`}
+        body="الاختيار من الشاشة. جهّزوا أصابعكم للجرس 🔔"
+      />
+      {scores}
+    </>
+  );
+}
+
+/* ———————————— المافيا ———————————— */
+
+const MAFIA_ROLES: Record<MafiaRole, { name: string; emoji: string; bg: string; goal: string }> = {
+  mafia: { name: "مافيا", emoji: "🔪", bg: "bg-shemagh text-white", goal: "كل ليلة اختاروا واحد تطلّعونه، وبالنهار تمثّلوا إنكم أبرياء." },
+  doctor: { name: "الطبيب", emoji: "🩺", bg: "bg-mint", goal: "كل ليلة اختار واحد تحميه من المافيا (تقدر تحمي نفسك)." },
+  detective: { name: "المحقق", emoji: "🔎", bg: "bg-saffron", goal: "كل ليلة حقق مع واحد، ونقولك إذا هو مافيا أو لا." },
+  citizen: { name: "مواطن", emoji: "🙂", bg: "bg-white", goal: "ركّز بالنقاش وصوّت صح، وطلّعوا المافيا قبل لا تطلّعكم." },
+};
+
+export function MafiaPlayer({
+  game,
+  card,
+  myId,
+  send,
+}: {
+  game: MafiaState;
+  card: Extract<import("@/lib/room").PrivateData, { kind: "mafia-role" }> | null;
+  myId: string;
+  send: Send;
+}) {
+  const [peek, setPeek] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const alive = game.alive.includes(myId);
+  const role = card?.role ?? null;
+  const info = role ? MAFIA_ROLES[role] : null;
+  const others = game.players.filter((p) => game.alive.includes(p.id));
+  const stepKey = `${game.phase}-${game.round}`;
+  const acted = done === stepKey;
+
+  const roleCard = info && (
+    <button
+      type="button"
+      onClick={() => setPeek((v) => !v)}
+      className={`flex flex-col items-center gap-1 rounded-[24px] px-4 py-4 text-center ${peek ? info.bg : "bg-coffee text-paper"}`}
+    >
+      {peek ? (
+        <>
+          <span className="font-display text-4xl">
+            {info.emoji} {info.name}
+          </span>
+          <span className="text-sm leading-relaxed">{info.goal}</span>
+          {card!.mates.length > 0 && <span className="text-sm font-bold">معك بالمافيا: {card!.mates.join("، ")}</span>}
+          {card!.checks.length > 0 && (
+            <span className="text-sm font-bold">
+              {card!.checks.map((c) => `${c.name}: ${c.isMafia ? "🔪 مافيا!" : "✅ بريء"}`).join(" · ")}
+            </span>
+          )}
+          <span className="text-xs opacity-70">اضغط عشان تخبّيه</span>
+        </>
+      ) : (
+        <span className="font-display text-2xl">🤫 اضغط عشان تشوف دورك</span>
+      )}
+    </button>
+  );
+
+  if (!card) return <Center mood="think" title="نوزّع الأدوار…" />;
+
+  if (game.phase === "over") {
+    const iWon = game.winner === "mafia" ? role === "mafia" : role !== "mafia";
+    return (
+      <Center
+        mood={iWon ? "wow" : "sad"}
+        title={iWon ? "فزت! 🏆" : "خسرت 😅"}
+        body={game.winner === "mafia" ? "المافيا سيطرت على البلد 🔪" : "البلد نظفت من المافيا 🎉"}
+      />
+    );
+  }
+
+  if (!alive) {
+    return (
+      <>
+        <Center mood="sad" title="طلعت من اللعبة 👻" body="تقدر تتفرج، بس لا تتكلم عن دورك 🤐" />
+        {roleCard}
+      </>
+    );
+  }
+
+  if (game.phase === "roles") {
+    return (
+      <>
+        <Center mood="think" title="شوف دورك بسرية 🤫" body="لا تخلي أحد يشوف جوالك." />
+        {roleCard}
+        <button
+          type="button"
+          disabled={game.readyIds.includes(myId)}
+          onClick={() => send({ type: "ready", from: myId })}
+          className="h-14 rounded-[18px] bg-shemagh font-display text-2xl text-white disabled:opacity-50"
+        >
+          {game.readyIds.includes(myId) ? "تمام ✅ ننتظر الباقين" : "✅ شفت دوري"}
+        </button>
+      </>
+    );
+  }
+
+  if (game.phase === "night") {
+    const targets =
+      role === "mafia"
+        ? others.filter((p) => !card.mates.includes(`${p.emoji} ${p.name}`) && p.id !== myId)
+        : role === "detective"
+          ? others.filter((p) => p.id !== myId)
+          : role === "doctor"
+            ? others
+            : [];
+    const verb = role === "mafia" ? "مين تطلّعون الليلة؟ 🔪" : role === "doctor" ? "مين تحمي الليلة؟ 🩺" : "مين تحقق معه؟ 🔎";
+    if (role === "citizen" || acted) {
+      return (
+        <>
+          <Center mood="think" title={acted ? "تم ✅" : "نايم 😴"} body={acted ? "ننتظر الباقين… غمّض عيونك" : "غمّض عيونك لين يطلع الصبح"} />
+          {roleCard}
+        </>
+      );
+    }
+    return (
+      <>
+        <p className="text-center font-display text-3xl">{verb}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {targets.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                setDone(stepKey);
+                navigator.vibrate?.(30);
+                send({ type: "mafia-night", from: myId, target: p.id, round: game.round });
+              }}
+              className="h-16 rounded-2xl bg-white text-xl font-bold"
+            >
+              {p.emoji} {p.name}
+              {p.id === myId ? " (أنا)" : ""}
+            </button>
+          ))}
+        </div>
+        {roleCard}
+      </>
+    );
+  }
+
+  if (game.phase === "vote") {
+    if (acted || game.votedIds.includes(myId)) {
+      return (
+        <>
+          <Center mood="think" title="صوّتت ✅" body="ننتظر الباقين…" />
+          {roleCard}
+        </>
+      );
+    }
+    return (
+      <>
+        <p className="text-center font-display text-3xl">مين تطلّع؟ 🗳️</p>
+        <div className="grid grid-cols-2 gap-2">
+          {others
+            .filter((p) => p.id !== myId)
+            .map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  setDone(stepKey);
+                  navigator.vibrate?.(30);
+                  send({ type: "vote", from: myId, target: p.id });
+                }}
+                className="h-16 rounded-2xl bg-white text-xl font-bold"
+              >
+                {p.emoji} {p.name}
+              </button>
+            ))}
+          <button
+            type="button"
+            onClick={() => {
+              setDone(stepKey);
+              send({ type: "vote", from: myId, target: "skip" });
+            }}
+            className="col-span-2 h-14 rounded-2xl bg-sand text-lg font-bold"
+          >
+            ⏭️ ما أبي أطلّع أحد
+          </button>
+        </div>
+        {roleCard}
+      </>
+    );
+  }
+
+  if (game.phase === "day") {
+    return (
+      <>
+        <Center
+          mood="happy"
+          title="☀️ وقت النقاش"
+          body={
+            game.news?.killed
+              ? `انقتل ${game.players.find((p) => p.id === game.news!.killed)?.name ?? ""} بالليل 😱`
+              : "ما انقتل أحد الليلة"
+          }
+        />
+        {roleCard}
+      </>
+    );
+  }
+
+  // verdict
+  const out = game.eliminated ? game.players.find((p) => p.id === game.eliminated!.id) : null;
+  return (
+    <>
+      <Center
+        mood="wow"
+        title={out ? `طلع ${out.emoji} ${out.name}` : "ما طلع أحد 🤷"}
+        body={game.eliminated ? `وكان ${MAFIA_ROLES[game.eliminated.role].emoji} ${MAFIA_ROLES[game.eliminated.role].name}` : undefined}
+      />
+      {roleCard}
     </>
   );
 }

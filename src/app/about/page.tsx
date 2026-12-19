@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Dallool from "@/components/Dallool";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
+import { SUPPORT_EMAIL } from "@/lib/games";
 
 export const metadata: Metadata = {
   title: "عن قعدة | ألعاب الجمعات",
@@ -11,7 +12,7 @@ const faq = [
   { q: "وش نحتاج عشان نلعب؟", a: "شاشة كبيرة (تلفزيون أو لابتوب موصول بالشاشة)، وجوال لكل لاعب. ما يحتاج تحميل ولا حساب." },
   { q: "كم لاعب يقدر يلعب؟", a: "من ٢ وأكثر. أغلب الألعاب تنلعب فرق، وبعضها كل واحد لحاله." },
   { q: "مين يدير اللعبة؟", a: "واحد منكم يقدر يكون المقدّم: يشوف الأسئلة والأجوبة على جواله ويتحكم بالشاشة." },
-  { q: "لقيت سؤال غلط؟", a: "قولوا لنا، ودلّول يصلحه بسرعة." },
+  { q: "لقيت سؤال غلط؟", a: `راسلونا على ${SUPPORT_EMAIL}، ودلّول يصلحه بسرعة.` },
 ];
 
 export default function About() {
@@ -43,6 +44,20 @@ export default function About() {
               </details>
             ))}
           </div>
+        </section>
+
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] bg-white px-7 py-6">
+          <div className="flex flex-col gap-1">
+            <span className="font-display text-3xl">عندكم اقتراح أو مشكلة؟ ✉️</span>
+            <span className="text-lg">لعبة تبونها، سؤال غلط، أو أي شي ثاني. نقرأ كل رسالة.</span>
+          </div>
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            dir="ltr"
+            className="rounded-full bg-coffee px-5 py-2.5 font-medium text-paper"
+          >
+            {SUPPORT_EMAIL}
+          </a>
         </section>
 
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-[30px] bg-saffron px-7 py-6">

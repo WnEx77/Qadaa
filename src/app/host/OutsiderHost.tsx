@@ -137,7 +137,10 @@ export default function OutsiderHost({ ctx, code, categoryId }: { ctx: HostConte
       kind: "outsider",
       headline: outsiderWins ? `${name(outsiderId)} فاز وهو برا السالفة! 😎` : `كشفتوا ${name(outsiderId)}! 🎉`,
       teamScores,
-      players: players.map((p) => ({ name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] })).sort((a, b) => b.score - a.score),
+      players: players
+        .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] }))
+        .sort((a, b) => b.score - a.score),
+      solo: true,
     });
   };
 

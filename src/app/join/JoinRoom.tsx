@@ -7,6 +7,9 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import Dallool from "@/components/Dallool";
 import {
   BoardPlayer,
+  CodenamesPlayer,
+  HivePlayer,
+  MafiaPlayer,
   FastestPlayer,
   OutsiderPlayer,
   PickingView,
@@ -18,6 +21,8 @@ import {
 import {
   AVATARS,
   DEFAULT_TEAMS,
+  GAME_TITLES,
+  TEAM_GAMES,
   type Meta,
   type PlayerAction,
   type PlayerPresence,
@@ -129,6 +134,7 @@ export default function JoinRoom() {
   const team = myId ? room?.assign?.[myId] : undefined;
   const myTeam = teams.find((t) => t.id === team);
   const amPresenter = room?.presenterId && room.presenterId === myId;
+  const teamGame = !!room?.gameKind && TEAM_GAMES[room.gameKind] !== undefined && room.status !== "picking";
 
   if (phase === "form") {
     const ready = normalizeDigits(code).length === 4 && name.trim().length > 0;
@@ -254,7 +260,11 @@ export default function JoinRoom() {
           <span className="text-4xl leading-none">{emoji}</span>
           <div className="flex flex-col">
             <span className="text-lg font-bold">{name}</span>
-            <span className="text-sm">{myTeam ? `${myTeam.emoji} ${myTeam.name}` : "⏳ ننتظر الفريق"}</span>
+            {teamGame && myTeam && (
+              <span className="text-sm">
+                {myTeam.emoji} {myTeam.name}
+              </span>
+            )}
           </div>
         </div>
         <span dir="ltr" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium">
@@ -274,18 +284,29 @@ export default function JoinRoom() {
             <p className="font-display text-4xl">أنت داخل! ✅</p>
             <p className="text-lg">عيونك على التلفزيون، وننتظر المضيف يبدأ.</p>
           </div>
+        </>
+      )}
+
+      <div key={`${room?.status}-${g?.kind ?? ""}`} className="anim-in flex flex-1 flex-col gap-5">
+      {room?.status === "picking" && <PickingView />}
+      {room?.status === "teams" && (
+        <>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+            <Dallool mood="happy" className="h-[200px] w-[170px]" />
+            <p className="text-lg">بنلعب</p>
+            <p className="font-display text-4xl">{room.gameKind ? GAME_TITLES[room.gameKind] : ""}</p>
+            <p className="text-lg">المضيف يوزّع الفرق من الشاشة 👀</p>
+          </div>
           {myTeam && (
             <div
-              className={`rounded-[22px] px-4 py-4 text-center font-display text-2xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
+              key={team}
+              className={`pop-in rounded-[22px] px-4 py-5 text-center font-display text-3xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
             >
               فريقك: {myTeam.emoji} {myTeam.name}
-              <span className="mt-1 block font-sans text-sm font-normal">المضيف يوزّع الفرق من الشاشة</span>
             </div>
           )}
         </>
       )}
-
-      {room?.status === "picking" && <PickingView />}
       {room?.status === "playing" && !g && <PickingView />}
       {room?.status === "playing" && g?.kind === "fastest" && myId && (
         <FastestPlayer key={g.questionId} game={g} myId={myId} send={send} />
@@ -316,7 +337,39 @@ export default function JoinRoom() {
       {room?.status === "playing" && g?.kind === "top10" && myId && (
         <Top10Player key={`${g.listId}-${g.seq}`} game={g} room={room} myId={myId} myTeam={team ?? "a"} send={send} />
       )}
-      {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} />}
+      {room?.status === "playing" && g?.kind === "codenames" && myId && (
+        <CodenamesPlayer
+          key={g.gameId}
+          game={g}
+          room={room}
+          keyColors={secret?.kind === "codenames-key" && secret.gameId === g.gameId ? secret.colors : null}
+          myId={myId}
+          myTeam={team ?? "a"}
+          send={send}
+        />
+      )}
+      {room?.status === "playing" && g?.kind === "hive" && myId && (
+        <HivePlayer
+          game={g}
+          room={room}
+          myId={myId}
+          myTeam={team ?? "a"}
+          isPresenter={!!amPresenter}
+          presenter={presenter}
+          send={send}
+        />
+      )}
+      {room?.status === "playing" && g?.kind === "mafia" && myId && (
+        <MafiaPlayer
+          key={g.gameId}
+          game={g}
+          card={secret?.kind === "mafia-role" && secret.gameId === g.gameId ? secret : null}
+          myId={myId}
+          send={send}
+        />
+      )}
+      {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} myId={myId} />}
+      </div>
     </Shell>
   );
 }

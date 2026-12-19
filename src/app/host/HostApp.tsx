@@ -5,6 +5,8 @@ import { browser } from "react-dom";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   DEFAULT_TEAMS,
+  GAME_TITLES,
+  TEAM_GAMES,
   type GameState,
   type Meta,
   type PlayerAction,
@@ -29,6 +31,10 @@ import ResultsHost from "./ResultsHost";
 import OutsiderHost from "./OutsiderHost";
 import TabooHost from "./TabooHost";
 import Top10Host from "./Top10Host";
+import CodenamesHost from "./CodenamesHost";
+import HiveHost from "./HiveHost";
+import MafiaHost from "./MafiaHost";
+import TeamSetup from "./TeamSetup";
 
 export type Conn = "connecting" | "live" | "error";
 
@@ -94,8 +100,8 @@ export default function HostApp() {
   const presenterId = useMemo(() => players.find((p) => p.pin === pin)?.id ?? null, [players, pin]);
 
   const roomState: RoomState = useMemo(
-    () => ({ status, teams, assign, presenterId, game, results }),
-    [status, teams, assign, presenterId, game, results],
+    () => ({ status, gameKind: choice?.kind ?? null, teams, assign, presenterId, game, results }),
+    [status, choice, teams, assign, presenterId, game, results],
   );
   const roomStateRef = useRef(roomState);
   useEffect(() => {
@@ -211,10 +217,7 @@ export default function HostApp() {
         origin={origin}
         conn={conn}
         players={players}
-        teams={teams}
         presenterId={presenterId}
-        onRename={(id, name) => setTeams((t) => t.map((x) => (x.id === id ? { ...x, name } : x)))}
-        onMove={(playerId, team) => setAssign((a) => ({ ...a, [playerId]: team }))}
         onStart={() => setStatus("picking")}
       />
     );
@@ -229,7 +232,31 @@ export default function HostApp() {
         onChoose={(c) => {
           setChoice(c);
           setResults(null);
-          setStatus("playing");
+          setStatus(TEAM_GAMES[c.kind] !== undefined ? "teams" : "playing");
+        }}
+      />
+    );
+  }
+
+  if (status === "teams" && choice) {
+    return (
+      <TeamSetup
+        code={code}
+        gameTitle={GAME_TITLES[choice.kind]}
+        players={players}
+        teams={teams}
+        presenterId={presenterId}
+        minPerTeam={TEAM_GAMES[choice.kind] ?? 1}
+        onRename={(id, name) => setTeams((t) => t.map((x) => (x.id === id ? { ...x, name } : x)))}
+        onMove={(playerId, team) => setAssign((a) => ({ ...a, [playerId]: team }))}
+        onShuffle={() => {
+          const ids = present.map((p) => p.id).sort(() => Math.random() - 0.5);
+          setAssign((a) => ({ ...a, ...Object.fromEntries(ids.map((id, i) => [id, i % 2 ? "b" : "a"])) }));
+        }}
+        onStart={() => setStatus("playing")}
+        onBack={() => {
+          setChoice(null);
+          setStatus("picking");
         }}
       />
     );
@@ -250,6 +277,15 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "top10") {
     return <Top10Host ctx={ctx} code={code} />;
+  }
+  if (status === "playing" && choice?.kind === "codenames") {
+    return <CodenamesHost ctx={ctx} code={code} />;
+  }
+  if (status === "playing" && choice?.kind === "hive") {
+    return <HiveHost ctx={ctx} code={code} />;
+  }
+  if (status === "playing" && choice?.kind === "mafia") {
+    return <MafiaHost ctx={ctx} code={code} />;
   }
 
   if (status === "results" && results) {

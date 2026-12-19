@@ -64,6 +64,36 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "codenames",
+    scene: "codenames",
+    name: "الشيفرة",
+    emoji: "🗝️",
+    description: "٢٥ كلمة على الشاشة. الجاسوس يشوف الألوان بجواله ويلمّح لفريقه.",
+    players: "👥 فريقين · ٤ أو أكثر",
+    bg: "bg-sand",
+    tilt: "-rotate-1",
+  },
+  {
+    slug: "hive",
+    scene: "hive",
+    name: "وصّلها",
+    emoji: "🐝",
+    description: "خلية حروف وسؤال لكل حرف. اضغط الجرس، جاوب، ووصّل طرفي الخلية قبلهم.",
+    players: "👥 فريقين",
+    bg: "bg-saffron",
+    tilt: "rotate-1",
+  },
+  {
+    slug: "mafia",
+    scene: "mafia",
+    name: "المافيا",
+    emoji: "🎭",
+    description: "أدوار سرية بالجوالات. بالليل المافيا تختار، وبالنهار الكل يتناقش ويصوّت.",
+    players: "🧍 ٤ أو أكثر",
+    bg: "bg-mint",
+    tilt: "-rotate-[0.5deg]",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",
@@ -75,6 +105,9 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
 ];
+
+/** إيميل الدعم والتواصل */
+export const SUPPORT_EMAIL = "wnexgamer@gmail.com";
 
 /** رابط صفحة الدعم: يتغير من متغير البيئة NEXT_PUBLIC_SUPPORT_URL */
 export const SUPPORT_URL =

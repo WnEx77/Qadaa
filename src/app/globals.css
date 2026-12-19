@@ -50,3 +50,111 @@ body {
     rotate: 3deg;
   }
 }
+
+/* ───── الحركات: دخول الصفحات والشاشات والجولات ───── */
+@media (prefers-reduced-motion: no-preference) {
+  /* دخول شاشة أو جولة جديدة */
+  .anim-in {
+    animation: anim-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* عنصر ينط لما يطلع (لاعب دخل، خيار، بطاقة) */
+  .pop-in {
+    animation: pop-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  /* رقم العد التنازلي */
+  .count-pop {
+    animation: count-pop 0.9s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  /* لافتة «الجولة ٢» اللي تمر على الشاشة */
+  .splash {
+    animation: splash 1.6s ease-in-out both;
+  }
+  /* انقلاب بطاقة لما تنكشف */
+  .flip-in {
+    animation: flip-in 0.5s ease-out both;
+  }
+}
+
+/* شريط «اقرأوا السؤال»: يمتلي بثلاث ثواني (يشتغل حتى مع تقليل الحركة لأنه يوضّح الوقت) */
+.read-bar {
+  animation: read-bar 3s linear both;
+}
+
+@keyframes anim-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes count-pop {
+  0% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes splash {
+  0% {
+    opacity: 0;
+    transform: translateX(-60%) scale(0.9);
+  }
+  25%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60%) scale(0.9);
+  }
+}
+
+@keyframes flip-in {
+  from {
+    transform: rotateY(90deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes read-bar {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* اللافتة مخفية أصلاً، والحركة هي اللي تبينها (فمع تقليل الحركة ما تطلع) */
+.splash {
+  opacity: 0;
+}

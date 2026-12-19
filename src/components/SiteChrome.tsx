@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Dallool from "./Dallool";
-import { SUPPORT_URL } from "@/lib/games";
+import { SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/games";
 
 export function SupportButton({ className = "" }: { className?: string }) {
   return (
@@ -49,6 +49,9 @@ export function Footer() {
         <Link href="/about" className="underline">
           عن قعدة
         </Link>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+          ✉️ تواصل معنا: {SUPPORT_EMAIL}
+        </a>
         <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="underline">
           ادعمنا
         </a>

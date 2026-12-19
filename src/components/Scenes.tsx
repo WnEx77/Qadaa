@@ -143,6 +143,33 @@ function TapeX() {
   );
 }
 
+function Fedora() {
+  return (
+    <g {...line}>
+      <ellipse cx="110" cy="84" rx="62" ry="12" fill="#2A2A2A" />
+      <path d="M74 86 Q70 36 96 32 Q110 42 124 32 Q150 36 146 86 Z" fill="#2A2A2A" />
+      <path d="M75 72 L145 72" stroke={C.shemagh} strokeWidth="9" />
+    </g>
+  );
+}
+
+function Hex({ x, y, r = 22, fill, letter }: { x: number; y: number; r?: number; fill: string; letter?: string }) {
+  const pts = Array.from({ length: 6 }, (_, k) => {
+    const a = (Math.PI / 180) * (60 * k - 90);
+    return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`;
+  }).join(" ");
+  return (
+    <g>
+      <polygon points={pts} fill={fill} {...line} strokeWidth={3} />
+      {letter && (
+        <text x={x} y={y + 8} textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={INK}>
+          {letter}
+        </text>
+      )}
+    </g>
+  );
+}
+
 /* ───────── عناصر مشتركة بإحداثيات المشهد ───────── */
 
 function Sparkles({ pts, color = C.paper }: { pts: [number, number, number][]; color?: string }) {
@@ -358,6 +385,89 @@ const scenes: Record<string, React.ReactNode> = {
         {ar(10)}
       </text>
       <D x={36} y={50} w={118} mood="happy" />
+    </>
+  ),
+
+  codenames: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      <rect y="170" width="320" height="30" fill="#E3CFAF" />
+      {/* بطاقات الكلمات */}
+      {[0, 1, 2].map((r) =>
+        [0, 1, 2].map((c) => {
+          const k = r * 3 + c;
+          const fill = [C.paper, C.saffron, C.paper, C.mint, C.paper, "#E2D3B8", C.paper, C.saffron, INK][k];
+          return (
+            <g key={k} transform={`rotate(${(k % 3) - 1} ${190 + c * 40} ${50 + r * 40})`}>
+              <rect x={172 + c * 42} y={22 + r * 46} width="38" height="38" rx="7" fill={fill} {...line} strokeWidth={3} />
+              {fill === C.paper && <rect x={179 + c * 42} y={38 + r * 46} width="24" height="6" rx="3" fill="#D9C4A0" />}
+              {fill === INK && (
+                <text x={191 + c * 42} y={49 + r * 46} textAnchor="middle" fontSize="18">
+                  💀
+                </text>
+              )}
+            </g>
+          );
+        }),
+      )}
+      <D x={24} y={46} w={124} mood="think">
+        <Sunglasses />
+      </D>
+      <g transform="rotate(-12 150 120)" {...line} strokeWidth={3}>
+        <rect x="134" y="98" width="34" height="44" rx="6" fill={C.saffron} />
+        <text x="151" y="128" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={INK} stroke="none">
+          ؟
+        </text>
+      </g>
+    </>
+  ),
+  hive: (
+    <>
+      <rect width="320" height="200" fill="#FFE7B8" />
+      <rect y="172" width="320" height="28" fill="#F4C978" />
+      <Hex x={214} y={42} fill={C.saffron} letter="أ" />
+      <Hex x={252} y={42} fill={C.paper} letter="ب" />
+      <Hex x={290} y={42} fill={C.mint} letter="ت" />
+      <Hex x={195} y={75} fill={C.paper} letter="ج" />
+      <Hex x={233} y={75} fill={C.saffron} letter="ح" />
+      <Hex x={271} y={75} fill={C.paper} letter="د" />
+      <Hex x={214} y={108} fill={C.mint} letter="ر" />
+      <Hex x={252} y={108} fill={C.saffron} letter="س" />
+      <Hex x={290} y={108} fill={C.paper} letter="ع" />
+      <Hex x={233} y={141} fill={C.paper} letter="م" />
+      <Hex x={271} y={141} fill={C.saffron} letter="ن" />
+      {/* نحلة */}
+      <g transform="translate(150 42)" {...line} strokeWidth={2.5}>
+        <ellipse cx="-6" cy="-12" rx="10" ry="7" fill="#fff" fillOpacity="0.85" />
+        <ellipse cx="8" cy="-12" rx="10" ry="7" fill="#fff" fillOpacity="0.85" />
+        <ellipse cx="0" cy="0" rx="16" ry="11" fill={C.saffron} />
+        <path d="M-5 -10 L-5 10 M5 -10 L5 10" strokeWidth="4" />
+        <circle cx="14" cy="-2" r="2" fill={INK} stroke="none" />
+      </g>
+      <path d="M120 60 Q130 40 140 52" fill="none" stroke={INK} strokeWidth="2" strokeDasharray="4 5" />
+      <D x={24} y={44} w={124} mood="wow" />
+    </>
+  ),
+  mafia: (
+    <>
+      <rect width="320" height="200" fill="#1c1230" />
+      <path d="M262 26 A24 24 0 1 0 286 64 A18 18 0 1 1 262 26 Z" fill={C.saffron} />
+      <Sparkles pts={[[30, 30, 5], [120, 20, 4], [200, 50, 4], [300, 110, 3], [90, 80, 3]]} color={C.paper} />
+      <rect y="176" width="320" height="24" fill="#120b22" />
+      {/* قناعين */}
+      <g transform="translate(230 120) rotate(10)" {...line} strokeWidth={3}>
+        <path d="M-26 -22 Q0 -34 26 -22 Q28 12 0 26 Q-28 12 -26 -22 Z" fill={C.paper} />
+        <path d="M-15 -8 Q-9 -14 -3 -8 M3 -8 Q9 -14 15 -8" fill="none" />
+        <path d="M-10 8 Q0 16 10 8" fill="none" />
+      </g>
+      <g transform="translate(274 132) rotate(-14)" {...line} strokeWidth={3}>
+        <path d="M-24 -20 Q0 -32 24 -20 Q26 12 0 24 Q-26 12 -24 -20 Z" fill={C.shemagh} />
+        <path d="M-14 -6 Q-8 -1 -2 -6 M2 -6 Q8 -1 14 -6" fill="none" />
+        <path d="M-9 13 Q0 5 9 13" fill="none" />
+      </g>
+      <D x={34} y={46} w={124} mood="think">
+        <Fedora />
+      </D>
     </>
   ),
 

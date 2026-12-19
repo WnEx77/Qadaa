@@ -44,7 +44,9 @@ export type Meta = PlayerPresence | HostMeta;
 /** الأسرع يكسب: اللي تشوفه الجوالات */
 export type FastestState = {
   kind: "fastest";
-  phase: "loading" | "question" | "reveal";
+  /** read: السؤال لحاله ٣ ثواني · question: الخيارات · reveal: الجواب · countdown: ٣ ثواني قبل اللي بعده */
+  phase: "loading" | "read" | "question" | "reveal" | "countdown";
+  countdown: number;
   index: number;
   total: number;
   questionId: string;
@@ -136,24 +138,105 @@ export type Top10State = {
   seq: number;
 };
 
+/** الشيفرة (Codenames): a/b = الفريقين، n = محايد، x = القاتل */
+export type CnColor = "a" | "b" | "n" | "x";
+export type CodenamesState = {
+  kind: "codenames";
+  phase: "clue" | "guess" | "over";
+  gameId: string;
+  words: string[];
+  revealed: (CnColor | null)[];
+  turn: TeamId;
+  spymasters: Record<TeamId, string | null>;
+  clue: { word: string; count: number } | null;
+  guessesLeft: number;
+  remaining: Record<TeamId, number>;
+  winner: TeamId | null;
+  reason: "assassin" | "cleared" | null;
+  last: { index: number; name: string; color: CnColor } | null;
+  /** بآخر اللعبة تنكشف الألوان كلها للكل */
+  key: CnColor[] | null;
+};
+
+/** وصّلها (خلية الحروف) */
+export type HiveState = {
+  kind: "hive";
+  phase: "pick" | "question" | "buzzed" | "reveal" | "over";
+  letters: string[];
+  owner: (TeamId | null)[];
+  turn: TeamId;
+  cell: number | null;
+  question: string | null;
+  buzz: { id: string; name: string; team: TeamId } | null;
+  tried: TeamId[];
+  answer: string | null;
+  winner: TeamId | null;
+  path: number[] | null;
+  seq: number;
+};
+
+/** المافيا */
+export type MafiaRole = "mafia" | "doctor" | "detective" | "citizen";
+export type MafiaState = {
+  kind: "mafia";
+  phase: "roles" | "night" | "day" | "vote" | "verdict" | "over";
+  gameId: string;
+  round: number;
+  players: { id: string; name: string; emoji: string }[];
+  alive: string[];
+  readyIds: string[];
+  /** كم واحد خلّص دوره بالليل (بدون ما نقول مين) */
+  nightDone: number;
+  nightNeeded: number;
+  news: { killed: string | null; saved: boolean } | null;
+  secsLeft: number;
+  votedIds: string[];
+  tally: Record<string, number> | null;
+  eliminated: { id: string; role: MafiaRole } | null;
+  winner: "mafia" | "town" | null;
+  roles: Record<string, MafiaRole> | null;
+};
+
 /** رسالة خاصة لجوال واحد */
 export type PrivateData =
   | { kind: "outsider-card"; round: string; insider: boolean; word: string | null; category: string }
   | { kind: "taboo-card"; cardId: string; word: string; taboo: string[]; role: "describer" | "watcher" }
+  | { kind: "codenames-key"; gameId: string; colors: CnColor[] }
+  | {
+      kind: "mafia-role";
+      gameId: string;
+      role: MafiaRole;
+      mates: string[];
+      checks: { round: number; name: string; isMafia: boolean }[];
+    }
   | null;
 
-export type GameState = FastestState | BoardState | OutsiderState | TabooState | Top10State;
+export type GameState =
+  | FastestState
+  | BoardState
+  | OutsiderState
+  | TabooState
+  | Top10State
+  | CodenamesState
+  | HiveState
+  | MafiaState;
 
 export type Results = {
   kind: GameState["kind"];
   headline?: string;
   teamScores: Record<TeamId, number>;
-  players: { name: string; emoji: string; team: TeamId; score: number }[];
+  players: { id?: string; name: string; emoji: string; team: TeamId; score: number }[];
+  /** لعبة فردية: الترتيب بالنقاط للاعبين، مو للفرق */
+  solo?: boolean;
+  /** الفايز لو ما ينحسب بالنقاط (مثل الشيفرة: اللي يكشف القاتل يخسر) */
+  winnerTeam?: TeamId;
 };
 
 /** ما يرسله المضيف لكل الجوالات */
 export type RoomState = {
-  status: "lobby" | "picking" | "playing" | "results";
+  status: "lobby" | "picking" | "teams" | "playing" | "results";
+  /** اللعبة اللي اختاروها (تبان بالجوالات وقت توزيع الفرق) */
+  gameKind: GameState["kind"] | null;
   teams: Team[];
   /** توزيع اللاعبين على الفرق: id اللاعب → الفريق */
   assign: Record<string, TeamId>;
@@ -172,7 +255,12 @@ export type PlayerAction =
   | { type: "guess"; from: string; word: string }
   | { type: "start-turn"; from: string }
   | { type: "taboo"; from: string; cardId: string; result: "correct" | "skip" | "foul" }
-  | { type: "top10"; from: string; listId: string; text: string };
+  | { type: "top10"; from: string; listId: string; text: string }
+  | { type: "cn-clue"; from: string; word: string; count: number }
+  | { type: "cn-pick"; from: string; index: number }
+  | { type: "cn-pass"; from: string }
+  | { type: "buzz"; from: string; seq: number }
+  | { type: "mafia-night"; from: string; target: string; round: number };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -181,6 +269,18 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   outsider: "🕵️ برا السالفة",
   taboo: "🤐 ولا كلمة",
   top10: "🔟 توب ١٠",
+  codenames: "🗝️ الشيفرة",
+  hive: "🐝 وصّلها",
+  mafia: "🎭 المافيا",
+};
+
+/** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */
+export const TEAM_GAMES: Partial<Record<GameState["kind"], number>> = {
+  board: 1,
+  taboo: 1,
+  top10: 1,
+  codenames: 2,
+  hive: 1,
 };
 
 export const BOARD_VALUES = [200, 200, 400, 400, 600, 600] as const;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
+import RoundSplash from "@/components/RoundSplash";
 import { type PlayerAction, type TeamId, type Top10State, ar, otherTeam } from "@/lib/room";
 import { type Top10List, closeness, matchGuess, pickLists, slotPoints } from "@/lib/top10";
 import HostShell from "./HostShell";
@@ -238,7 +239,8 @@ export default function Top10Host({ ctx, code }: { ctx: HostContext; code: strin
         </span>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <RoundSplash key={`splash${core.round}`} text={`الجولة ${ar(core.round + 1)}`} sub={list.title} />
+      <div key={`head${core.round}`} className="anim-in flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-5xl leading-tight md:text-6xl">{list.title}</h1>
         <div className="flex gap-3">
           {(["a", "b"] as TeamId[]).map((t) => (
@@ -264,8 +266,8 @@ export default function Top10Host({ ctx, code }: { ctx: HostContext; code: strin
                 const fresh = last?.slot === i;
                 return (
                   <div
-                    key={i}
-                    className={`flex min-h-[64px] items-center gap-3 rounded-[20px] px-4 transition ${bg} ${fresh ? "scale-[1.03] ring-4 ring-shemagh" : ""}`}
+                    key={`${core.round}-${i}-${shown ? 1 : 0}`}
+                    className={`${shown ? "flip-in" : "pop-in"} flex min-h-[64px] items-center gap-3 rounded-[20px] px-4 transition ${bg} ${fresh ? "scale-[1.03] ring-4 ring-shemagh" : ""}`}
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper font-display text-2xl text-coffee">
                       {ar(i + 1)}

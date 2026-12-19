@@ -2,63 +2,92 @@
 
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
-import { type Results, type Team, type TeamId, ar } from "@/lib/room";
+import { GAME_TITLES, type Results, type Team, type TeamId, ar } from "@/lib/room";
 import HostShell from "./HostShell";
 
-const TITLES: Record<Results["kind"], string> = {
-  fastest: "⚡ الأسرع يكسب",
-  board: "🎯 لوحة التحدي",
-  outsider: "🕵️ برا السالفة",
-  taboo: "🤐 ولا كلمة",
-  top10: "🔟 توب ١٠",
-};
-
 export function winnerOf(r: Results): TeamId | "tie" {
+  if (r.winnerTeam) return r.winnerTeam;
   if (r.teamScores.a === r.teamScores.b) return "tie";
   return r.teamScores.a > r.teamScores.b ? "a" : "b";
 }
 
+const MEDALS = ["🥇", "🥈", "🥉"];
+
 export default function ResultsHost({ results, teams, onAgain }: { results: Results; teams: Team[]; onAgain: () => void }) {
   const w = winnerOf(results);
   const team = (t: TeamId) => teams.find((x) => x.id === t)!;
-  const top = results.kind === "fastest" || results.kind === "outsider" || results.kind === "top10" ? results.players.filter((p) => p.score > 0).slice(0, 3) : [];
+  const top =
+    results.kind === "fastest" || results.kind === "outsider" || results.kind === "top10"
+      ? results.players.filter((p) => p.score > 0).slice(0, 3)
+      : [];
+  const ranked = results.players.slice(0, 8);
+  const champ = ranked[0];
 
   return (
-    <HostShell title={TITLES[results.kind]}>
-      <div className="flex flex-1 flex-wrap items-center justify-center gap-10">
+    <HostShell title={GAME_TITLES[results.kind]}>
+      <div className="anim-in flex flex-1 flex-wrap items-center justify-center gap-10">
         <div className="flex flex-col items-center gap-2">
           <span className="rotate-2 rounded-[24px_24px_24px_6px] bg-white px-5 py-3 text-2xl font-medium">
-            {results.headline ?? (w === "tie" ? "تعادل! الجولة الجاية تحسم 😄" : `مبروك يا ${team(w).name}! 🎉`)}
+            {results.headline ??
+              (results.solo
+                ? champ
+                  ? `كفو يا ${champ.name}! 🎉`
+                  : "انتهت اللعبة 🎉"
+                : w === "tie"
+                  ? "تعادل! الجولة الجاية تحسم 😄"
+                  : `مبروك يا ${team(w).name}! 🎉`)}
           </span>
           <Dallool mood="wow" className="h-[300px] w-[255px]" />
         </div>
 
-        <div className="flex min-w-[320px] flex-col gap-4">
-          <h1 className="font-display text-6xl">{w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}</h1>
-          {(["a", "b"] as TeamId[])
-            .sort((x, y) => results.teamScores[y] - results.teamScores[x])
-            .map((t, i) => (
+        {results.solo ? (
+          <div className="flex min-w-[340px] flex-col gap-3">
+            {champ && results.kind !== "mafia" && (
+              <h1 className="font-display text-6xl">
+                🏆 {champ.emoji} {champ.name}
+              </h1>
+            )}
+            {ranked.map((p, i) => (
               <div
-                key={t}
-                className={`flex items-center justify-between gap-6 rounded-[24px] px-6 py-4 ${t === "a" ? "bg-saffron" : "bg-mint"} ${i === 0 ? "-rotate-1" : "rotate-1"}`}
+                key={(p.id ?? p.name) + i}
+                className={`pop-in flex items-center justify-between gap-6 rounded-[22px] px-6 py-3 ${i === 0 ? "-rotate-1 bg-saffron" : i === 1 ? "rotate-1 bg-mint" : i === 2 ? "bg-rose" : "bg-white"}`}
+                style={{ animationDelay: `${i * 90}ms` }}
               >
-                <span className="font-display text-4xl">
-                  {team(t).emoji} {team(t).name}
+                <span className="font-display text-3xl">
+                  {MEDALS[i] ?? `${ar(i + 1)}.`} {p.emoji} {p.name}
                 </span>
-                <span className="font-display text-5xl">{ar(results.teamScores[t])}</span>
+                {results.kind !== "mafia" && <span className="font-display text-4xl">{ar(p.score)}</span>}
               </div>
             ))}
-          {top.length > 0 && (
-            <div className="flex flex-col gap-2 rounded-[24px] bg-white p-4">
-              <span className="font-medium">{results.kind === "fastest" ? "أسرع اللاعبين ⚡" : results.kind === "top10" ? "أكثر واحد جاب أجوبة 🔟" : "أبطال الجولة 🕵️"}</span>
-              {top.map((p, i) => (
-                <span key={p.name + i} className="text-xl">
-                  {["🥇", "🥈", "🥉"][i]} {p.emoji} {p.name} · {ar(p.score)}
-                </span>
+          </div>
+        ) : (
+          <div className="flex min-w-[320px] flex-col gap-4">
+            <h1 className="font-display text-6xl">{w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}</h1>
+            {(["a", "b"] as TeamId[])
+              .sort((x, y) => results.teamScores[y] - results.teamScores[x])
+              .map((t, i) => (
+                <div
+                  key={t}
+                  className={`flex items-center justify-between gap-6 rounded-[24px] px-6 py-4 ${t === "a" ? "bg-saffron" : "bg-mint"} ${i === 0 ? "-rotate-1" : "rotate-1"}`}
+                >
+                  <span className="font-display text-4xl">
+                    {team(t).emoji} {team(t).name}
+                  </span>
+                  <span className="font-display text-5xl">{ar(results.teamScores[t])}</span>
+                </div>
               ))}
-            </div>
-          )}
-        </div>
+            {top.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-[24px] bg-white p-4">
+                <span className="font-medium">أبطال اللعبة ⭐</span>
+                {top.map((p, i) => (
+                  <span key={p.name + i} className="text-xl">
+                    {MEDALS[i]} {p.emoji} {p.name} · {ar(p.score)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-4">

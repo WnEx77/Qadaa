@@ -9,7 +9,9 @@ import type { HostContext } from "./HostApp";
 
 const TOTAL = 10;
 const DURATION_MS = 20_000;
-const REVEAL_MS = 7_000;
+const READ_MS = 3_000;
+const REVEAL_MS = 4_000;
+const COUNTDOWN = 3;
 
 export const OPTION_STYLES = [
   { mark: "🐪", cls: "bg-saffron text-coffee" },
@@ -49,6 +51,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
   const [roundPoints, setRoundPoints] = useState<Record<string, number>>({});
   const [scores, setScores] = useState<Record<string, number>>({});
   const [remaining, setRemaining] = useState(DURATION_MS);
+  const [count, setCount] = useState(COUNTDOWN);
   const startedAt = useRef(0);
   const revealedFor = useRef(-1);
   const answers = useRef(new Map<string, { option: number; at: number }>());
@@ -64,8 +67,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
         if (list.length === 0) throw new Error("no questions");
         markSeen(list.map((x) => x.id));
         setItems(list);
-        startedAt.current = Date.now();
-        setPhase("question");
+        setPhase("read");
       })
       .catch(() => setError(true));
   }, [category]);
@@ -96,10 +98,10 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
     const players = playersRef.current;
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     const list = players
-      .map((p) => ({ name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] ?? 0 }))
+      .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] ?? 0 }))
       .sort((x, y) => y.score - x.score);
     for (const p of list) teamScores[p.team] += p.score;
-    finish({ kind: "fastest", teamScores, players: list });
+    finish({ kind: "fastest", teamScores, players: list, solo: true });
   }, [scores, finish]);
 
   const next = useCallback(() => {
@@ -108,19 +110,18 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       const players = playersRef.current;
       const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
       const list = players
-        .map((p) => ({ name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] ?? 0 }))
+        .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] ?? 0 }))
         .sort((x, y) => y.score - x.score);
       for (const p of list) teamScores[p.team] += p.score;
-      finish({ kind: "fastest", teamScores, players: list });
+      finish({ kind: "fastest", teamScores, players: list, solo: true });
       return;
     }
     answers.current = new Map();
     setAnsweredIds([]);
     setRoundPoints({});
     setIndex((i) => i + 1);
-    startedAt.current = Date.now();
     setRemaining(DURATION_MS);
-    setPhase("question");
+    setPhase("read");
   }, [items, index, scores, finish]);
 
   // المؤقت
@@ -134,12 +135,36 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
     return () => clearInterval(t);
   }, [phase, reveal]);
 
-  // الانتقال التلقائي بعد كشف الجواب
+  // السؤال لحاله ٣ ثواني، بعدين تطلع الخيارات بالشاشة والجوالات مع بعض
+  useEffect(() => {
+    if (phase !== "read") return;
+    const t = setTimeout(() => {
+      startedAt.current = Date.now();
+      setRemaining(DURATION_MS);
+      setPhase("question");
+    }, READ_MS);
+    return () => clearTimeout(t);
+  }, [phase, index]);
+
+  // بعد كشف الجواب: عدّ تنازلي ٣ ثواني ثم السؤال اللي بعده
+  const isLast = !!items && index + 1 >= items.length;
   useEffect(() => {
     if (phase !== "reveal") return;
-    const t = setTimeout(next, REVEAL_MS);
+    const t = setTimeout(() => {
+      if (isLast) next();
+      else {
+        setCount(COUNTDOWN);
+        setPhase("countdown");
+      }
+    }, REVEAL_MS);
     return () => clearTimeout(t);
-  }, [phase, next]);
+  }, [phase, next, isLast]);
+
+  useEffect(() => {
+    if (phase !== "countdown") return;
+    const t = setTimeout(() => (count > 1 ? setCount(count - 1) : next()), 1000);
+    return () => clearTimeout(t);
+  }, [phase, count, next]);
 
   // إجابات الجوالات
   useEffect(() => {
@@ -161,19 +186,20 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
     publish({
       kind: "fastest",
       phase,
+      countdown: count,
       index,
       total: items!.length,
       questionId: item.id,
       category: item.category,
       question: item.question,
-      options: item.options,
+      options: phase === "read" ? [] : item.options,
       durationMs: DURATION_MS,
       answeredIds,
       correctIndex: phase === "reveal" ? item.correct : null,
       roundPoints: phase === "reveal" ? roundPoints : {},
       scores,
     });
-  }, [publish, item, items, phase, index, answeredIds, roundPoints, scores]);
+  }, [publish, item, items, phase, count, index, answeredIds, roundPoints, scores]);
 
   if (error) {
     return (
@@ -201,12 +227,12 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
   }
 
   const players = ctx.players;
-  const teamTotal = (t: TeamId) => players.filter((p) => p.team === t).reduce((s, p) => s + (scores[p.id] ?? 0), 0);
   const leaderboard = players
     .map((p) => ({ ...p, total: scores[p.id] ?? 0, round: roundPoints[p.id] }))
     .sort((a, b) => b.total - a.total)
     .slice(0, 6);
   const secs = Math.ceil(remaining / 1000);
+  const showOptions = phase === "question" || phase === "reveal";
 
   return (
     <HostShell
@@ -223,74 +249,91 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
         </span>
       }
     >
-      <div className="flex items-center justify-center gap-6">
-        {phase === "question" ? (
-          <span
-            className={`flex items-center gap-2 rounded-[20px] px-5 py-2 text-white ${secs <= 5 ? "bg-shemagh" : "bg-coffee"} rotate-2`}
-          >
-            <span className="text-3xl">⏱️</span>
-            <span className="font-display text-5xl leading-none">{ar(secs)}</span>
+      {phase === "countdown" ? (
+        <div className="anim-in flex flex-1 flex-col items-center justify-center gap-6">
+          <span className="text-3xl">السؤال الجاي بعد</span>
+          <span key={count} className="count-pop font-display text-[180px] leading-none text-shemagh">
+            {ar(count)}
           </span>
-        ) : (
-          <Dallool mood="wow" className="h-[96px] w-[82px]" />
-        )}
-        <h1 className="font-display text-5xl leading-snug md:text-[64px]">{item.question}</h1>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {item.options.map((o, i) => {
-          const st = OPTION_STYLES[i];
-          const isCorrect = phase === "reveal" && i === item.correct;
-          const faded = phase === "reveal" && !isCorrect;
-          return (
-            <div
-              key={o}
-              className={`flex min-h-[92px] items-center gap-4 rounded-[26px] px-7 ${st.cls} ${faded ? "opacity-30" : ""} ${isCorrect ? "scale-[1.03] ring-8 ring-coffee/30" : ""} transition`}
-            >
-              <span className="text-5xl">{st.mark}</span>
-              <span className="font-display text-4xl">{o}</span>
-              {isCorrect && <span className="ms-auto text-4xl">✅</span>}
-            </div>
-          );
-        })}
-      </div>
-
-      {phase === "question" ? (
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2 text-3xl">
-            <span className="text-lg font-medium">جاوبوا:</span>
-            {players.map((p) => (
-              <span key={p.id} className={answeredIds.includes(p.id) ? "" : "opacity-25 grayscale"} title={p.name}>
-                {p.emoji}
-              </span>
-            ))}
-          </div>
-          <div className="flex gap-3 font-display text-2xl">
-            {ctx.teams.map((t) => (
-              <span key={t.id} className={`rounded-2xl px-4 py-2 ${t.id === "a" ? "bg-saffron" : "bg-mint"}`}>
-                {t.emoji} {ar(teamTotal(t.id))}
+          <div className="flex flex-wrap justify-center gap-2">
+            {leaderboard.map((p, i) => (
+              <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
+                {["🥇", "🥈", "🥉"][i] ?? ""} {p.emoji} {p.name} · <b>{ar(p.total)}</b>
               </span>
             ))}
           </div>
         </div>
       ) : (
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {leaderboard.map((p, i) => (
-              <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
-                {p.emoji} {p.name} · <b>{ar(p.total)}</b>
-                {p.round ? <span className="text-cardamom"> +{ar(p.round)}</span> : null}
+        <>
+          <div key={`q${index}`} className="anim-in flex items-center justify-center gap-6">
+            {phase === "question" ? (
+              <span
+                className={`flex items-center gap-2 rounded-[20px] px-5 py-2 text-white ${secs <= 5 ? "bg-shemagh" : "bg-coffee"} rotate-2`}
+              >
+                <span className="text-3xl">⏱️</span>
+                <span className="font-display text-5xl leading-none">{ar(secs)}</span>
               </span>
-            ))}
+            ) : phase === "read" ? (
+              <Dallool mood="think" className="h-[96px] w-[82px]" />
+            ) : (
+              <Dallool mood="wow" className="h-[96px] w-[82px]" />
+            )}
+            <h1 className={`font-display leading-snug ${phase === "read" ? "text-6xl md:text-[80px]" : "text-5xl md:text-[64px]"}`}>
+              {item.question}
+            </h1>
           </div>
-          <button
-            type="button"
-            onClick={next}
-            className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
-          >
-            {index + 1 >= items!.length ? "النتيجة 🏆" : "التالي ←"}
-          </button>
-        </div>
+
+          {phase === "read" && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-4">
+              <span className="text-2xl">اقرأوا السؤال… الخيارات جاية 👀</span>
+              <div className="h-4 w-[420px] max-w-full overflow-hidden rounded-full bg-coffee/10">
+                <div key={`bar${index}`} className="read-bar h-full rounded-full bg-saffron" />
+              </div>
+            </div>
+          )}
+
+          {showOptions && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {item.options.map((o, i) => {
+                const st = OPTION_STYLES[i];
+                const isCorrect = phase === "reveal" && i === item.correct;
+                const faded = phase === "reveal" && !isCorrect;
+                return (
+                  <div
+                    key={o}
+                    className={`pop-in flex min-h-[92px] items-center gap-4 rounded-[26px] px-7 ${st.cls} ${faded ? "opacity-30" : ""} ${isCorrect ? "scale-[1.03] ring-8 ring-coffee/30" : ""} transition`}
+                    style={{ animationDelay: `${i * 70}ms` }}
+                  >
+                    <span className="text-5xl">{st.mark}</span>
+                    <span className="font-display text-4xl">{o}</span>
+                    {isCorrect && <span className="ms-auto text-4xl">✅</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {phase === "question" && (
+            <div className="mt-auto flex flex-wrap items-center gap-2 text-3xl">
+              <span className="text-lg font-medium">جاوبوا:</span>
+              {players.map((p) => (
+                <span key={p.id} className={answeredIds.includes(p.id) ? "" : "opacity-25 grayscale"} title={p.name}>
+                  {p.emoji}
+                </span>
+              ))}
+            </div>
+          )}
+          {phase === "reveal" && (
+            <div className="mt-auto flex flex-wrap gap-2">
+              {leaderboard.map((p, i) => (
+                <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
+                  {p.emoji} {p.name} · <b>{ar(p.total)}</b>
+                  {p.round ? <span className="text-cardamom"> +{ar(p.round)}</span> : null}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </HostShell>
   );
