@@ -11,14 +11,19 @@ export type OptionDef = {
   choices: { value: number; label: string }[];
 };
 
-const secs = (...list: number[]) => list.map((v) => ({ value: v, label: `${ar(v)} ثانية` }));
+/** العدد مع المعدود بالعربي: ٢ = المثنى، ٣–١٠ = الجمع، ١١ وفوق = المفرد */
+const counted = (n: number, one: string, two: string, few: string) =>
+  n === 1 ? `${one} واحد` : n === 2 ? two : n <= 10 ? `${ar(n)} ${few}` : `${ar(n)} ${one}`;
+const secs = (...list: number[]) =>
+  list.map((v) => ({ value: v, label: v === 60 ? "دقيقة" : counted(v, "ثانية", "ثانيتين", "ثواني") }));
 const mins = (...list: number[]) =>
   list.map((m) => ({ value: m * 60, label: m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : `${ar(m)} دقايق` }));
-const nums = (unit: string, ...list: number[]) => list.map((v) => ({ value: v, label: `${ar(v)} ${unit}` }));
+const nums = (one: string, two: string, few: string, ...list: number[]) =>
+  list.map((v) => ({ value: v, label: counted(v, one, two, few) }));
 
 export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   fastest: [
-    { key: "count", label: "كم سؤال؟", def: 10, choices: nums("أسئلة", 5, 10, 15, 20) },
+    { key: "count", label: "كم سؤال؟", def: 10, choices: nums("سؤال", "سؤالين", "أسئلة", 5, 10, 15, 20) },
     { key: "seconds", label: "وقت السؤال", hint: "من بعد ما تطلع الخيارات", def: 20, choices: secs(10, 15, 20, 30) },
   ],
   board: [
@@ -27,10 +32,10 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   outsider: [{ key: "seconds", label: "وقت الأسئلة قبل التصويت", def: 180, choices: mins(2, 3, 5) }],
   taboo: [
     { key: "seconds", label: "وقت كل دور", def: 60, choices: [...secs(45, 60, 90), { value: 120, label: "دقيقتين" }] },
-    { key: "turns", label: "كم دور لكل فريق؟", def: 2, choices: nums("أدوار", 1, 2, 3, 4) },
+    { key: "turns", label: "كم دور لكل فريق؟", def: 2, choices: nums("دور", "دورين", "أدوار", 1, 2, 3, 4) },
   ],
   top10: [
-    { key: "rounds", label: "كم جولة؟", def: 3, choices: nums("جولات", 2, 3, 5) },
+    { key: "rounds", label: "كم جولة؟", def: 3, choices: nums("جولة", "جولتين", "جولات", 2, 3, 5) },
     { key: "seconds", label: "وقت كل دور", def: 30, choices: secs(20, 30, 45, 60) },
   ],
   codenames: [
