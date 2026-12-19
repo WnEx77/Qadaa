@@ -107,7 +107,7 @@ export const games: Game[] = [
 ];
 
 /** إيميل الدعم والتواصل */
-export const SUPPORT_EMAIL = "wnexgamer@gmail.com";
+export const SUPPORT_EMAIL = "qaada.support@gmail.com";
 
 /** رابط صفحة الدعم: يتغير من متغير البيئة NEXT_PUBLIC_SUPPORT_URL */
 export const SUPPORT_URL =

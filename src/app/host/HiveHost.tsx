@@ -10,6 +10,7 @@ import { type HiveState, type PlayerAction, type TeamId, ar, otherTeam } from "@
 import { markSeenIds } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
 type Core = Omit<HiveState, "kind" | "letters"> & { q: HiveQuestion | null };
 
@@ -32,7 +33,8 @@ const center = (i: number) => {
 const VB_W = PAD * 2 + W * SIZE + W / 2;
 const VB_H = PAD * 2 + R * 2 + H * (SIZE - 1);
 
-export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string }) {
+export default function HiveHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+  const [answerSeconds] = useState(() => opt("hive", options, "seconds"));
   const { players, teams, onAction, publish, finish, sendPresenter } = ctx;
   const [pool, setPool] = useState<Record<string, HiveQuestion[]> | null>(null);
   const [letters, setLetters] = useState<string[]>([]);
@@ -152,12 +154,32 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
     sendPresenter(core.q && core.phase !== "pick" ? { question: core.q.question, answer: core.q.answer } : null);
   }, [sendPresenter, core.q, core.phase]);
 
+  // وقت الجواب بعد الجرس: لو خلص تنحسب غلط
+  const [secs, setSecs] = useState(answerSeconds);
+  const buzzKey = core.phase === "buzzed" ? core.seq * 10 + core.tried.length : -1;
+  const timeLeft = answerSeconds && buzzKey >= 0 ? secs : null;
+  useEffect(() => {
+    if (!answerSeconds || buzzKey < 0) return;
+    const endsAt = Date.now() + answerSeconds * 1000;
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setSecs(s);
+      if (s === 0) {
+        clearInterval(t);
+        judge(false);
+      }
+    };
+    const t = setInterval(tick, 250);
+    tick();
+    return () => clearInterval(t);
+  }, [answerSeconds, buzzKey, judge]);
+
   useEffect(() => {
     if (!letters.length) return;
     const { q, ...rest } = core;
     void q;
-    publish({ kind: "hive", letters, ...rest });
-  }, [publish, core, letters]);
+    publish({ kind: "hive", letters, ...rest, timeLeft: core.phase === "buzzed" ? timeLeft : null });
+  }, [publish, core, letters, timeLeft]);
 
   useEffect(() => {
     if (core.phase === "buzzed") sfx.buzz();
@@ -314,6 +336,14 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
                   >
                     🔔 {core.buzz.name}
                   </span>
+                  {timeLeft !== null && (
+                    <span
+                      className={`count-pop self-start rounded-full px-5 py-2 font-display text-4xl ${timeLeft <= 3 ? "bg-shemagh text-white" : "bg-sand"}`}
+                      key={timeLeft}
+                    >
+                      ⏱️ {ar(timeLeft)}
+                    </span>
+                  )}
                   <span className="text-xl">جاوب بصوت عالي، والمضيف يحكم 👇</span>
                   <div className="flex flex-wrap gap-2">
                     <button

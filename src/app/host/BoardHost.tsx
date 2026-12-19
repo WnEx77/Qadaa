@@ -18,11 +18,11 @@ import {
 } from "@/lib/room";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
 type QA = { id: string; question: string; answer: string };
 const ROWS = BOARD_VALUES.length;
 const FULL_HELPERS: Helpers = { double: true, block: true, swap: true };
-const ANSWER_SECONDS = 60;
 
 /** يجيب ٣ أسئلة لكل صعوبة في كل فئة: اثنين للوحة وواحد احتياط لـ«تغيير السؤال» */
 async function loadBoard(categories: Category[]) {
@@ -39,7 +39,18 @@ async function loadBoard(categories: Category[]) {
   return { grid, spares };
 }
 
-export default function BoardHost({ ctx, code, categories }: { ctx: HostContext; code: string; categories: Category[] }) {
+export default function BoardHost({
+  ctx,
+  code,
+  categories,
+  options,
+}: {
+  ctx: HostContext;
+  code: string;
+  categories: Category[];
+  options?: GameOptions;
+}) {
+  const ANSWER_SECONDS = opt("board", options, "seconds");
   const [error, setError] = useState(false);
   const [phase, setPhase] = useState<BoardState["phase"]>("loading");
   const [cells, setCells] = useState<CellStatus[][]>(() => categories.map(() => Array(ROWS).fill(null)));
@@ -265,7 +276,11 @@ export default function BoardHost({ ctx, code, categories }: { ctx: HostContext;
               <span className="rounded-full bg-saffron px-4 py-1 font-display text-2xl">{ar(current.value)}</span>
               {current.doubled && <span className="rounded-full bg-shemagh px-4 py-1 text-white">✖️٢ مدبّلة</span>}
               {current.blocked && <span className="rounded-full bg-coffee px-4 py-1 text-paper">🚫 {teamName(current.blocked)} محظورين</span>}
-              {phase === "question" && <span className="rounded-full bg-sand px-4 py-1">⏱️ {ar(seconds)}</span>}
+              {phase === "question" && (
+                <span className={`rounded-full px-4 py-1 ${seconds === 0 ? "bg-shemagh text-white" : "bg-sand"}`}>
+                  {seconds === 0 ? "⏰ خلص الوقت" : `⏱️ ${ar(seconds)}`}
+                </span>
+              )}
             </div>
             <h1 className="font-display text-5xl leading-snug md:text-6xl">{current.question}</h1>
             {showAnswer && currentQA && (

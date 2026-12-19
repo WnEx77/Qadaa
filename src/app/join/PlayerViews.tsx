@@ -946,6 +946,13 @@ export function HivePlayer({
           title={me ? "أنت أول! جاوب بصوت عالي 🗣️" : `🔔 ${game.buzz.name}`}
           body={me ? `السؤال: ${game.question}` : `من ${t(game.buzz.team).name}`}
         />
+        {typeof game.timeLeft === "number" && (
+          <span
+            className={`self-center rounded-full px-5 py-1.5 font-display text-3xl ${game.timeLeft <= 3 ? "bg-shemagh text-white" : "bg-sand"}`}
+          >
+            ⏱️ {ar(game.timeLeft)}
+          </span>
+        )}
         {presenterBox}
         {scores}
       </>

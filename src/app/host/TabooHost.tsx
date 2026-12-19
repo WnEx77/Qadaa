@@ -8,14 +8,17 @@ import { TABOO_CARDS } from "@/lib/words";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
-const DURATION_MS = 60_000;
-const TURNS_PER_TEAM = 2;
 const MAX_SKIPS = 3;
 
 type Card = (typeof TABOO_CARDS)[number] & { id: string };
 
-export default function TabooHost({ ctx, code }: { ctx: HostContext; code: string }) {
+export default function TabooHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+  const [{ DURATION_MS, TURNS_PER_TEAM }] = useState(() => ({
+    DURATION_MS: opt("taboo", options, "seconds") * 1000,
+    TURNS_PER_TEAM: opt("taboo", options, "turns"),
+  }));
   const { players, teams, sendPrivate, onAction, publish, finish } = ctx;
   // البطاقات اللي ما انلعبت على هذا الجهاز أول
   const [deck] = useState<Card[]>(() =>
@@ -80,7 +83,7 @@ export default function TabooHost({ ctx, code }: { ctx: HostContext; code: strin
     setRemaining(DURATION_MS);
     setPhase("play");
     drawCard();
-  }, [phase, drawCard]);
+  }, [phase, drawCard, DURATION_MS]);
 
   const endTurn = useCallback(() => {
     setPhase("turnEnd");
@@ -161,7 +164,7 @@ export default function TabooHost({ ctx, code }: { ctx: HostContext; code: strin
       turnFouls,
       history: phase === "turnEnd" ? history : [],
     });
-  }, [publish, phase, turn, totalTurns, team, describer?.id, scores, turnCorrect, skips, turnFouls, history]);
+  }, [publish, phase, turn, totalTurns, team, describer?.id, scores, turnCorrect, skips, turnFouls, history, DURATION_MS]);
 
   const secs = Math.ceil(remaining / 1000);
 
@@ -207,7 +210,7 @@ export default function TabooHost({ ctx, code }: { ctx: HostContext; code: strin
                 onClick={startTurn}
                 className="self-start rounded-[18px] bg-shemagh px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
               >
-                ابدأ الدقيقة ⏱️
+                ابدأ الدور ⏱️
               </button>
             </>
           )}

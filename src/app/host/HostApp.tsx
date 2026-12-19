@@ -326,29 +326,29 @@ export default function HostApp() {
   }
 
   if (status === "playing" && choice?.kind === "fastest") {
-    return wrap(<FastestHost ctx={ctx} code={code} category={choice.category} />);
+    return wrap(<FastestHost ctx={ctx} code={code} category={choice.category} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "board") {
-    return wrap(<BoardHost ctx={ctx} code={code} categories={choice.categories} />);
+    return wrap(<BoardHost ctx={ctx} code={code} categories={choice.categories} options={choice.options} />);
   }
 
   if (status === "playing" && choice?.kind === "outsider") {
-    return wrap(<OutsiderHost ctx={ctx} code={code} categoryId={choice.categoryId} />);
+    return wrap(<OutsiderHost ctx={ctx} code={code} categoryId={choice.categoryId} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "taboo") {
-    return wrap(<TabooHost ctx={ctx} code={code} />);
+    return wrap(<TabooHost ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "top10") {
-    return wrap(<Top10Host ctx={ctx} code={code} />);
+    return wrap(<Top10Host ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "codenames") {
-    return wrap(<CodenamesHost ctx={ctx} code={code} />);
+    return wrap(<CodenamesHost ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "hive") {
-    return wrap(<HiveHost ctx={ctx} code={code} />);
+    return wrap(<HiveHost ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "mafia") {
-    return wrap(<MafiaHost ctx={ctx} code={code} />);
+    return wrap(<MafiaHost ctx={ctx} code={code} options={choice.options} />);
   }
 
   if (status === "results" && results) {

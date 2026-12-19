@@ -8,9 +8,8 @@ import { type PlayerAction, type TeamId, type Top10State, ar, otherTeam } from "
 import { type Top10List, closeness, matchGuess, pickLists, slotPoints } from "@/lib/top10";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
-const ROUNDS = 3;
-const TURN_MS = 30_000;
 /** لو تكررت المحاولات الغلط هالكثر ورا بعض، تنتهي الجولة */
 const MAX_MISSES = 8;
 
@@ -38,7 +37,11 @@ const startCore = (round: number, size: number, turn: TeamId, prev?: Core): Core
   seq: (prev?.seq ?? 0) + 1,
 });
 
-export default function Top10Host({ ctx, code }: { ctx: HostContext; code: string }) {
+export default function Top10Host({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+  const [{ ROUNDS, TURN_MS }] = useState(() => ({
+    ROUNDS: opt("top10", options, "rounds"),
+    TURN_MS: opt("top10", options, "seconds") * 1000,
+  }));
   const { players, teams, onAction, publish, finish } = ctx;
   const [lists] = useState<Top10List[]>(() => pickLists(ROUNDS));
   const [core, setCore] = useState<Core>(() => startCore(0, lists[0].answers.length, "a"));
@@ -127,7 +130,7 @@ export default function Top10Host({ ctx, code }: { ctx: HostContext; code: strin
   // كل ما تغيّر الدور، المؤقت يبدأ من جديد
   useEffect(() => {
     endsAt.current = Date.now() + TURN_MS;
-  }, [core.seq]);
+  }, [core.seq, TURN_MS]);
 
   // المؤقت: لو خلص الوقت، الدور يروح للفريق الثاني
   useEffect(() => {
@@ -152,7 +155,7 @@ export default function Top10Host({ ctx, code }: { ctx: HostContext; code: strin
       }
     }, 250);
     return () => clearInterval(t);
-  }, [core.phase]);
+  }, [core.phase, TURN_MS]);
 
   // نرسل الحالة للجوالات
   useEffect(() => {

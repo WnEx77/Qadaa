@@ -12,9 +12,25 @@ export type Feedback = {
   page?: string | null;
 };
 
+/** يوصل الرسالة لإيميل الدعم مباشرة عن طريق FormSubmit */
+async function emailIt(subject: string, fields: Record<string, string>): Promise<boolean> {
+  try {
+    const res = await fetch(`https://formsubmit.co/ajax/${SUPPORT_EMAIL}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", ...fields }),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json().catch(() => null)) as { success?: string | boolean } | null;
+    return data?.success === true || data?.success === "true";
+  } catch {
+    return false;
+  }
+}
+
 /**
- * يرسل البلاغ أو الاقتراح لجدول feedback في Supabase.
- * لو الجدول مو موجود أو صار خطأ، يرجّع رابط إيميل جاهز بدل ما يضيع الكلام.
+ * يرسل البلاغ أو الاقتراح لإيميل الدعم مباشرة، ويحفظه بجدول feedback في Supabase.
+ * لو الاثنين فشلوا، يرجّع رابط إيميل جاهز بدل ما يضيع الكلام.
  */
 export async function sendFeedback(f: Feedback): Promise<{ ok: true } | { ok: false; mailto: string }> {
   const row = {
@@ -27,13 +43,31 @@ export async function sendFeedback(f: Feedback): Promise<{ ok: true } | { ok: fa
     name: f.name?.trim().slice(0, 40) || null,
     page: f.page?.slice(0, 60) ?? null,
   };
-  try {
-    const { error } = await supabase().from("feedback").insert(row);
-    if (!error) return { ok: true };
-  } catch {
-    /* نكمل للإيميل */
-  }
-  const subject = f.kind === "report" ? "🚩 بلاغ عن سؤال في قعدة" : "💡 اقتراح سؤال لقعدة";
+  const subject =
+    f.kind === "report" ? "🚩 بلاغ عن سؤال في قعدة" : f.page === "feedback" ? "💬 رأي في قعدة" : "💡 اقتراح سؤال لقعدة";
+  const fields: Record<string, string> = Object.fromEntries(
+    [
+      ["النوع", f.kind === "report" ? "بلاغ" : f.page === "feedback" ? "رأي" : "اقتراح"],
+      ["السؤال", row.question_text ?? ""],
+      ["الفئة", row.category ?? ""],
+      ["الجواب المقترح", row.suggested_answer ?? ""],
+      ["الملاحظة", row.message],
+      ["الاسم", row.name ?? ""],
+      ["الصفحة", row.page ?? ""],
+      ["رقم السؤال", row.question_id ?? ""],
+    ].filter(([, v]) => v),
+  );
+  const saveIt = async () => {
+    try {
+      const { error } = await supabase().from("feedback").insert(row);
+      return !error;
+    } catch {
+      return false;
+    }
+  };
+  const [mailed, saved] = await Promise.all([emailIt(subject, fields), saveIt()]);
+  if (mailed || saved) return { ok: true };
+
   const body = [
     f.questionText ? `السؤال: ${f.questionText}` : "",
     f.category ? `الفئة: ${f.category}` : "",

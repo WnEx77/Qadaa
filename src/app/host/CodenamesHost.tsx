@@ -8,6 +8,7 @@ import { CN_STYLE, makeBoard } from "@/lib/codenames";
 import { type CnColor, type CodenamesState, type PlayerAction, type TeamId, ar, otherTeam } from "@/lib/room";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
 type Core = {
   phase: CodenamesState["phase"];
@@ -21,7 +22,8 @@ type Core = {
   turnNo: number;
 };
 
-export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: string }) {
+export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+  const [turnSeconds] = useState(() => opt("codenames", options, "seconds"));
   const { players, teams, onAction, publish, sendPrivate, finish } = ctx;
   const [setup] = useState(() => {
     const start: TeamId = Math.random() < 0.5 ? "a" : "b";
@@ -125,6 +127,28 @@ export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: s
   }, [onAction, pick]);
 
   const left = remaining(core.revealed);
+
+  // مؤقت الدور (لو المضيف اختار وقت): يبدأ مع كل دور جديد، ولو خلص ينتقل الدور
+  const [secsLeft, setSecsLeft] = useState(turnSeconds);
+  const turnNo = core.turnNo;
+  const isOver = core.phase === "over";
+  useEffect(() => {
+    if (!turnSeconds || isOver) return;
+    const endsAt = Date.now() + turnSeconds * 1000;
+    const tick = () => {
+      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      setSecsLeft(s);
+      if (s === 0) {
+        clearInterval(t);
+        sfx.wrong();
+        setCore((c) => (c.phase !== "over" && c.turnNo === turnNo ? endTurn(c) : c));
+      }
+    };
+    const t = setInterval(tick, 250);
+    tick();
+    return () => clearInterval(t);
+     
+  }, [turnNo, isOver, turnSeconds]);
 
   // صوت لكل بطاقة تنكشف
   const lastPick = core.last;
@@ -273,7 +297,15 @@ export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: s
                 </span>
               )}
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
+              {turnSeconds > 0 && (
+                <span
+                  className={`rounded-full px-4 py-2 font-display text-2xl ${secsLeft <= 10 ? "bg-shemagh text-white" : "bg-sand"}`}
+                  aria-label="الوقت الباقي للدور"
+                >
+                  ⏱️ {ar(Math.floor(secsLeft / 60))}:{ar(secsLeft % 60).padStart(2, "٠")}
+                </span>
+              )}
               {core.phase === "clue" && (
                 <button
                   type="button"

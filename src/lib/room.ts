@@ -173,6 +173,8 @@ export type HiveState = {
   winner: TeamId | null;
   path: number[] | null;
   seq: number;
+  /** الثواني الباقية للجواب بعد الجرس (لو المضيف اختار وقت) */
+  timeLeft?: number | null;
 };
 
 /** المافيا */

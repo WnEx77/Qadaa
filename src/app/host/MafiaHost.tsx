@@ -7,8 +7,8 @@ import RoundSplash from "@/components/RoundSplash";
 import { type MafiaRole, type MafiaState, type PlayerAction, ar } from "@/lib/room";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
-const DAY_SECONDS = 120;
 
 export const ROLE_INFO: Record<MafiaRole, { name: string; emoji: string; bg: string }> = {
   mafia: { name: "مافيا", emoji: "🔪", bg: "bg-shemagh text-white" },
@@ -49,7 +49,8 @@ type Core = {
   checked: { round: number; target: string }[];
 };
 
-export default function MafiaHost({ ctx, code }: { ctx: HostContext; code: string }) {
+export default function MafiaHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+  const [DAY_SECONDS] = useState(() => opt("mafia", options, "seconds"));
   const { onAction, publish, sendPrivate, finish } = ctx;
   // اللاعبين وقت بداية اللعبة: اللي يدخل بعدها يتفرج بس
   const [players] = useState<Player[]>(() => ctx.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })));

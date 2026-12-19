@@ -34,7 +34,7 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 
 - زر 🚩 «فيه غلط؟» يطلع بعد كشف الجواب (الأسرع يكسب، لوحة التحدي، وصّلها، ومراجعة تحدي اليوم)، وصفحة `/suggest` لاقتراح أسئلة.
 - كلها تنحفظ في جدول `feedback` في Supabase (Table Editor ← feedback). الزوار يرسلون بس، وما يقدرون يقرون شي.
-- لو الجدول مو موجود، الموقع يفتح إيميل جاهز لـ wnexgamer@gmail.com بدل ما يضيع البلاغ.
+- لو الجدول مو موجود، الموقع يفتح إيميل جاهز لـ qaada.support@gmail.com بدل ما يضيع البلاغ.
 
 ## الإحصائيات
 
@@ -68,7 +68,7 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 الترتيب: اللاعبين يدخلون ← تختارون اللعبة ← لو لعبة فرق تطلع شاشة توزيع الفرق ← تبدأ اللعبة.
 ألعاب الفرق وأقل عدد بكل فريق في `TEAM_GAMES` داخل `src/lib/room.ts`.
 
-للتواصل: wnexgamer@gmail.com
+للتواصل: qaada.support@gmail.com
 
 ## المراحل
 

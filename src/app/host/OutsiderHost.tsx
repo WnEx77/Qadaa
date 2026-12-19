@@ -7,8 +7,8 @@ import { OUTSIDER_CATEGORIES, shuffle } from "@/lib/words";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
-const ASK_SECONDS = 180;
 
 type Setup = { round: string; players: PlayerMeta[]; outsiderId: string; word: string; category: (typeof OUTSIDER_CATEGORIES)[number] };
 
@@ -23,7 +23,18 @@ function makeSetup(players: PlayerMeta[], categoryId: string | null): Setup {
   return { round: crypto.randomUUID(), players: shuffle(players), outsiderId: outsider.id, word, category };
 }
 
-export default function OutsiderHost({ ctx, code, categoryId }: { ctx: HostContext; code: string; categoryId: string | null }) {
+export default function OutsiderHost({
+  ctx,
+  code,
+  categoryId,
+  options,
+}: {
+  ctx: HostContext;
+  code: string;
+  categoryId: string | null;
+  options?: GameOptions;
+}) {
+  const [ASK_SECONDS] = useState(() => opt("outsider", options, "seconds"));
   const [setup] = useState(() => makeSetup(ctx.players, categoryId));
   const [phase, setPhase] = useState<OutsiderState["phase"]>("cards");
   const [readyIds, setReadyIds] = useState<string[]>([]);

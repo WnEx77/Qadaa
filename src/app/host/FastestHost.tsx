@@ -8,9 +8,8 @@ import { type Category, fetchCategories, fetchQuestions, markSeen, shuffledOptio
 import { type FastestState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
+import { type GameOptions, opt } from "@/lib/options";
 
-const TOTAL = 10;
-const DURATION_MS = 20_000;
 const READ_MS = 3_000;
 const REVEAL_MS = 4_000;
 const COUNTDOWN = 3;
@@ -24,7 +23,7 @@ export const OPTION_STYLES = [
 
 type Item = { id: string; category: string; question: string; options: string[]; correct: number };
 
-async function loadItems(category: Category | null): Promise<Item[]> {
+async function loadItems(category: Category | null, TOTAL: number): Promise<Item[]> {
   const cats = await fetchCategories();
   const label = (id: string) => {
     const c = cats.find((x) => x.id === id);
@@ -44,7 +43,21 @@ async function loadItems(category: Category | null): Promise<Item[]> {
   });
 }
 
-export default function FastestHost({ ctx, code, category }: { ctx: HostContext; code: string; category: Category | null }) {
+export default function FastestHost({
+  ctx,
+  code,
+  category,
+  options,
+}: {
+  ctx: HostContext;
+  code: string;
+  category: Category | null;
+  options?: GameOptions;
+}) {
+  const [{ total, DURATION_MS }] = useState(() => ({
+    total: opt("fastest", options, "count"),
+    DURATION_MS: opt("fastest", options, "seconds") * 1000,
+  }));
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState(false);
   const [index, setIndex] = useState(0);
@@ -64,7 +77,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
 
   // تحميل الأسئلة
   useEffect(() => {
-    loadItems(category)
+    loadItems(category, total)
       .then((list) => {
         if (list.length === 0) throw new Error("no questions");
         markSeen(list.map((x) => x.id));
@@ -72,7 +85,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
         setPhase("read");
       })
       .catch(() => setError(true));
-  }, [category]);
+  }, [category, total]);
 
   const item = items?.[index];
 
@@ -93,7 +106,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       return next;
     });
     setPhase("reveal");
-  }, [item, index]);
+  }, [item, index, DURATION_MS]);
 
   const { finish, onAction, publish } = ctx;
   const endNow = useCallback(() => {
@@ -124,7 +137,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
     setIndex((i) => i + 1);
     setRemaining(DURATION_MS);
     setPhase("read");
-  }, [items, index, scores, finish]);
+  }, [items, index, scores, finish, DURATION_MS]);
 
   // المؤقت
   useEffect(() => {
@@ -135,7 +148,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       if (left <= 0) reveal();
     }, 250);
     return () => clearInterval(t);
-  }, [phase, reveal]);
+  }, [phase, reveal, DURATION_MS]);
 
   // أصوات: الخيارات طلعت، كشف الجواب، وتكّات العد التنازلي
   useEffect(() => {
@@ -155,7 +168,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       setPhase("question");
     }, READ_MS);
     return () => clearTimeout(t);
-  }, [phase, index]);
+  }, [phase, index, DURATION_MS]);
 
   // بعد كشف الجواب: عدّ تنازلي ٣ ثواني ثم السؤال اللي بعده
   const isLast = !!items && index + 1 >= items.length;
@@ -210,7 +223,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       roundPoints: phase === "reveal" ? roundPoints : {},
       scores,
     });
-  }, [publish, item, items, phase, count, index, answeredIds, roundPoints, scores]);
+  }, [publish, item, items, phase, count, index, answeredIds, roundPoints, scores, DURATION_MS]);
 
   if (error) {
     return (
