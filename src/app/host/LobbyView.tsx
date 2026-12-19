@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Dallool from "@/components/Dallool";
 import type { PlayerMeta, Team, TeamId } from "@/lib/room";
@@ -31,8 +31,48 @@ export default function LobbyView({
   onStart: () => void;
 }) {
   const [showPin, setShowPin] = useState(false);
-  const [dragging, setDragging] = useState<string | null>(null);
+  // سحب بالماوس أو اللمس (pointer events): يشتغل على اللابتوب والتلفزيون والجوال
+  const [drag, setDrag] = useState<{ id: string; label: string; x: number; y: number } | null>(null);
   const [over, setOver] = useState<TeamId | null>(null);
+  const dragging = drag?.id ?? null;
+  const overRef = useRef<TeamId | null>(null);
+  const onMoveRef = useRef(onMove);
+  useEffect(() => {
+    onMoveRef.current = onMove;
+  }, [onMove]);
+
+  useEffect(() => {
+    if (!dragging) return;
+    const teamAt = (x: number, y: number) =>
+      ((document.elementFromPoint(x, y)?.closest("[data-team]") as HTMLElement | null)?.dataset.team as TeamId | undefined) ??
+      null;
+    const move = (e: PointerEvent) => {
+      setDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY } : d));
+      const t = teamAt(e.clientX, e.clientY);
+      overRef.current = t;
+      setOver(t);
+    };
+    const up = (e: PointerEvent) => {
+      const t = teamAt(e.clientX, e.clientY) ?? overRef.current;
+      if (t) onMoveRef.current(dragging, t);
+      overRef.current = null;
+      setOver(null);
+      setDrag(null);
+    };
+    const cancel = () => {
+      overRef.current = null;
+      setOver(null);
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+    };
+  }, [dragging]);
   const joinUrl = `${origin}/join?code=${code}`;
   const byTeam = (id: TeamId) => players.filter((p) => p.team === id);
   const canStart = players.length >= 1;
@@ -78,22 +118,7 @@ export default function LobbyView({
             {teams.map((t) => (
               <div
                 key={t.id}
-                onDragOver={(e) => {
-                  if (!dragging) return;
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                  if (over !== t.id) setOver(t.id);
-                }}
-                onDragLeave={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const id = e.dataTransfer.getData("text/plain") || dragging;
-                  if (id) onMove(id, t.id);
-                  setDragging(null);
-                  setOver(null);
-                }}
+                data-team={t.id}
                 className={`flex flex-col gap-3 rounded-[28px] p-5 transition ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${over === t.id ? "scale-[1.02] ring-[4px] ring-coffee" : ""}`}
               >
                 <label className="flex items-center gap-2 font-display text-[34px]">
@@ -115,17 +140,12 @@ export default function LobbyView({
                 {byTeam(t.id).map((p, i) => (
                   <span
                     key={p.id}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", p.id);
-                      e.dataTransfer.effectAllowed = "move";
-                      setDragging(p.id);
+                    onPointerDown={(e) => {
+                      if ((e.target as HTMLElement).closest("button")) return;
+                      e.preventDefault();
+                      setDrag({ id: p.id, label: `${p.emoji} ${p.name}`, x: e.clientX, y: e.clientY });
                     }}
-                    onDragEnd={() => {
-                      setDragging(null);
-                      setOver(null);
-                    }}
-                    className={`flex cursor-grab items-center gap-2 self-start rounded-2xl bg-paper px-4 py-2.5 text-xl font-medium active:cursor-grabbing ${dragging === p.id ? "opacity-40" : ""} ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}
+                    className={`flex cursor-grab touch-none select-none items-center gap-2 self-start rounded-2xl bg-paper px-4 py-2.5 text-xl font-medium active:cursor-grabbing ${dragging === p.id ? "opacity-40" : ""} ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}
                   >
                     <span aria-hidden className="text-base opacity-40">⠿</span>
                     {p.emoji} {p.name}
@@ -145,6 +165,15 @@ export default function LobbyView({
             ))}
           </div>
         </section>
+
+        {drag && (
+          <span
+            className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rotate-3 rounded-2xl bg-paper px-4 py-2.5 text-xl font-medium shadow-[0_10px_30px_rgba(59,36,24,0.35)] ring-[3px] ring-coffee"
+            style={{ left: drag.x, top: drag.y }}
+          >
+            {drag.label}
+          </span>
+        )}
 
         <section className="hidden flex-[0_0_220px] flex-col items-center justify-end gap-1.5 xl:flex">
           <span className="rotate-3 rounded-[22px_22px_6px_22px] bg-white px-4 py-3 text-[17px] font-medium leading-normal">
