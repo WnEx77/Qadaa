@@ -54,7 +54,7 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
                 style={{ animationDelay: `${i * 90}ms` }}
               >
                 <span className="font-display text-3xl">
-                  {MEDALS[i] ?? `${ar(i + 1)}.`} {p.emoji} {p.name}
+                  {results.kind === "mafia" ? (p.score ? "🏆" : "💀") : (MEDALS[i] ?? `${ar(i + 1)}.`)} {p.emoji} {p.name}
                 </span>
                 {results.kind !== "mafia" && <span className="font-display text-4xl">{ar(p.score)}</span>}
               </div>
@@ -81,7 +81,7 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
                 <span className="font-medium">أبطال اللعبة ⭐</span>
                 {top.map((p, i) => (
                   <span key={p.name + i} className="text-xl">
-                    {MEDALS[i]} {p.emoji} {p.name} · {ar(p.score)}
+                    {MEDALS[i]} {p.emoji} {p.name} – {ar(p.score)}
                   </span>
                 ))}
               </div>

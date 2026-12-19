@@ -217,9 +217,14 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
         {/* الخلية */}
         <div className="flex flex-col items-center gap-2">
           <span className="rounded-full bg-saffron px-4 py-1 text-[15px] font-bold">
-            {teamName("a")} يوصّلون ↔ يمين ويسار · {ar(count("a"))}
+            {teamName("a")} يوصّلون ↔ يمين ويسار – {ar(count("a"))}
           </span>
-          <svg viewBox={`0 0 ${VB_W} ${VB_H}`} className="w-[min(640px,92vw)]" role="img" aria-label="خلية الحروف">
+          <svg
+            viewBox={`0 0 ${VB_W} ${VB_H}`}
+            style={{ height: "min(64vh, 560px)", maxWidth: "92vw" }}
+            role="img"
+            aria-label="خلية الحروف"
+          >
             {/* حدود الفرق */}
             <rect x="0" y="0" width={VB_W} height="12" rx="6" fill="#9ED8A4" />
             <rect x="0" y={VB_H - 12} width={VB_W} height="12" rx="6" fill="#9ED8A4" />
@@ -261,7 +266,7 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
             })}
           </svg>
           <span className="rounded-full bg-mint px-4 py-1 text-[15px] font-bold">
-            {teamName("b")} يوصّلون ↕ فوق وتحت · {ar(count("b"))}
+            {teamName("b")} يوصّلون ↕ فوق وتحت – {ar(count("b"))}
           </span>
         </div>
 

@@ -69,7 +69,7 @@ export const games: Game[] = [
     name: "الشيفرة",
     emoji: "🗝️",
     description: "٢٥ كلمة على الشاشة. الجاسوس يشوف الألوان بجواله ويلمّح لفريقه.",
-    players: "👥 فريقين · ٤ أو أكثر",
+    players: "👥 فريقين – ٤ أو أكثر",
     bg: "bg-sand",
     tilt: "-rotate-1",
   },

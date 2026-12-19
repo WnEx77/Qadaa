@@ -55,7 +55,7 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
       <>
         <div className="anim-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <span className="text-sm font-medium">
-            سؤال {ar(game.index + 1)} من {ar(game.total)} · {game.category}
+            سؤال {ar(game.index + 1)} من {ar(game.total)} – {game.category}
           </span>
           <p className="font-display text-4xl leading-snug">{game.question}</p>
           <span className="text-lg">الخيارات جاية… جهّز إصبعك ☝️</span>
@@ -109,7 +109,7 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
   return (
     <>
       <p className="text-center font-medium">
-        سؤال {ar(game.index + 1)} من {ar(game.total)} · السؤال على التلفزيون 👀
+        سؤال {ar(game.index + 1)} من {ar(game.total)} – السؤال على التلفزيون 👀
       </p>
       <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-3">
         {game.options.map((o, i) => {
@@ -186,8 +186,8 @@ export function BoardPlayer({
         <div className="-rotate-1 rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">🎤 أنت المقدّم</div>
         <div className="flex flex-col gap-3 rounded-[26px] bg-white p-5">
           <span className="text-sm">
-            {game.categories[game.current.cat].emoji} {game.categories[game.current.cat].name} · {ar(game.current.value)}
-            {game.current.doubled ? " · ✖️٢" : ""}
+            {game.categories[game.current.cat].emoji} {game.categories[game.current.cat].name} – {ar(game.current.value)}
+            {game.current.doubled ? " – ✖️٢" : ""}
           </span>
           <p className="font-display text-2xl leading-snug">{presenter?.question ?? game.current.question}</p>
           <p className="rounded-2xl bg-cardamom px-4 py-2 font-display text-2xl text-white">✅ {presenter?.answer ?? "…"}</p>
@@ -253,7 +253,7 @@ function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
-    const text = `قعدة ${GAME_TITLES[r.kind]}\n${t("a").emoji} ${t("a").name} ${ar(r.teamScores.a)} · ${t("b").emoji} ${t("b").name} ${ar(r.teamScores.b)}\n${window.location.origin}`;
+    const text = `قعدة ${GAME_TITLES[r.kind]}\n${t("a").emoji} ${t("a").name} ${ar(r.teamScores.a)} – ${t("b").emoji} ${t("b").name} ${ar(r.teamScores.b)}\n${window.location.origin}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -270,7 +270,7 @@ function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
       <Center
         mood={won || tie ? "wow" : "sad"}
         title={tie ? "تعادل! 🤝" : won ? "فزتوا! 🏆" : "المرة الجاية لكم 💪"}
-        body={`${t("a").emoji} ${ar(r.teamScores.a)} · ${t("b").emoji} ${ar(r.teamScores.b)}`}
+        body={`${t("a").emoji} ${ar(r.teamScores.a)} – ${t("b").emoji} ${ar(r.teamScores.b)}`}
       />
       <div className="flex flex-col gap-2">
         <button type="button" onClick={share} className="h-14 rounded-2xl bg-white font-display text-2xl">
@@ -595,7 +595,7 @@ export function Top10Player({
     <>
       <div className="flex flex-col gap-1 rounded-[22px] bg-white px-4 py-3 text-center">
         <span className="text-sm">
-          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} · لقيتوا {ar(found)} من {ar(game.slots.length)}
+          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} – لقيتوا {ar(found)} من {ar(game.slots.length)}
         </span>
         <span className="font-display text-2xl leading-snug">{game.title}</span>
       </div>
@@ -782,7 +782,7 @@ export function CodenamesPlayer({
         <div className="flex flex-col items-center gap-1 text-center">
           {game.clue && (
             <span className="rounded-[16px] bg-coffee px-4 py-1.5 font-display text-3xl text-paper">
-              {game.clue.word} · {game.clue.count === 0 ? "∞" : ar(game.clue.count)}
+              {game.clue.word} – {game.clue.count === 0 ? "∞" : ar(game.clue.count)}
             </span>
           )}
           <span className="text-sm">
@@ -1018,7 +1018,7 @@ export function MafiaPlayer({
           {card!.mates.length > 0 && <span className="text-sm font-bold">معك بالمافيا: {card!.mates.join("، ")}</span>}
           {card!.checks.length > 0 && (
             <span className="text-sm font-bold">
-              {card!.checks.map((c) => `${c.name}: ${c.isMafia ? "🔪 مافيا!" : "✅ بريء"}`).join(" · ")}
+              {card!.checks.map((c) => `${c.name}: ${c.isMafia ? "🔪 مافيا!" : "✅ بريء"}`).join(" – ")}
             </span>
           )}
           <span className="text-xs opacity-70">اضغط عشان تخبّيه</span>

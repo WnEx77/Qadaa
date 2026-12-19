@@ -245,7 +245,7 @@ export default function MafiaHost({ ctx, code }: { ctx: HostContext; code: strin
         .sort((x, y) => Number(won(y.id)) - Number(won(x.id)))
         .map((p) => ({
           id: p.id,
-          name: `${p.name} · ${ROLE_INFO[roles[p.id]].emoji} ${ROLE_INFO[roles[p.id]].name}`,
+          name: `${p.name} – ${ROLE_INFO[roles[p.id]].emoji} ${ROLE_INFO[roles[p.id]].name}`,
           emoji: p.emoji,
           team: "a",
           score: won(p.id) ? 1 : 0,
@@ -264,7 +264,7 @@ export default function MafiaHost({ ctx, code }: { ctx: HostContext; code: strin
         right={
           <span className="flex items-center gap-2">
             <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium text-coffee">
-              {core.phase === "roles" ? "توزيع الأدوار" : `الليلة ${ar(core.round)}`} · 👥 {ar(aliveCount)} عايشين
+              {core.phase === "roles" ? "توزيع الأدوار" : `الليلة ${ar(core.round)}`} – 👥 {ar(aliveCount)} عايشين
             </span>
             <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] text-coffee underline">
               إنهاء
@@ -385,7 +385,7 @@ export default function MafiaHost({ ctx, code }: { ctx: HostContext; code: strin
                       .sort((a, b) => b[1] - a[1])
                       .map(([id, n]) => (
                         <span key={id} className="rounded-full bg-white px-4 py-1.5 text-lg">
-                          {id === "skip" ? "⏭️ ولا أحد" : name(id)} · {ar(n)}
+                          {id === "skip" ? "⏭️ ولا أحد" : name(id)} – {ar(n)}
                         </span>
                       ))}
                   </div>
@@ -406,7 +406,7 @@ export default function MafiaHost({ ctx, code }: { ctx: HostContext; code: strin
                 <div className="flex flex-wrap gap-2">
                   {players.map((p) => (
                     <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${ROLE_INFO[roles[p.id]].bg}`}>
-                      {p.emoji} {p.name} · {ROLE_INFO[roles[p.id]].emoji} {ROLE_INFO[roles[p.id]].name}
+                      {p.emoji} {p.name} – {ROLE_INFO[roles[p.id]].emoji} {ROLE_INFO[roles[p.id]].name}
                       {!core.alive.includes(p.id) && " 👻"}
                     </span>
                   ))}

@@ -44,7 +44,7 @@ export function Header() {
 export function Footer() {
   return (
     <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-4 px-6 pb-10 pt-6 text-[15px] md:px-8">
-      <span>صُنع بحب للجمعات ☕ · © ٢٠٢٦ قعدة</span>
+      <span>صُنع بحب للجمعات ☕ – © ٢٠٢٦ قعدة</span>
       <span className="flex flex-wrap gap-5">
         <Link href="/about" className="underline">
           عن قعدة

@@ -241,7 +241,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       right={
         <span className="flex items-center gap-2">
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-            {item.category} · سؤال {ar(index + 1)} من {ar(items!.length)}
+            {item.category} – سؤال {ar(index + 1)} من {ar(items!.length)}
           </span>
           <button type="button" onClick={endNow} className="rounded-full bg-white px-4 py-2 text-[15px] underline">
             إنهاء
@@ -258,7 +258,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
           <div className="flex flex-wrap justify-center gap-2">
             {leaderboard.map((p, i) => (
               <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
-                {["🥇", "🥈", "🥉"][i] ?? ""} {p.emoji} {p.name} · <b>{ar(p.total)}</b>
+                {["🥇", "🥈", "🥉"][i] ?? ""} {p.emoji} {p.name} – <b>{ar(p.total)}</b>
               </span>
             ))}
           </div>
@@ -327,7 +327,7 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
             <div className="mt-auto flex flex-wrap gap-2">
               {leaderboard.map((p, i) => (
                 <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
-                  {p.emoji} {p.name} · <b>{ar(p.total)}</b>
+                  {p.emoji} {p.name} – <b>{ar(p.total)}</b>
                   {p.round ? <span className="text-cardamom"> +{ar(p.round)}</span> : null}
                 </span>
               ))}

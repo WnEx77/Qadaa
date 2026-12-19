@@ -78,7 +78,7 @@ export default function TeamSetup({
   const canStart = short.length === 0;
 
   return (
-    <HostShell title={`👥 وزّعوا الفرق · ${gameTitle}`} code={code}>
+    <HostShell title={`👥 وزّعوا الفرق – ${gameTitle}`} code={code}>
       <div className="anim-in flex flex-1 flex-wrap gap-8">
         <section className="flex min-w-[300px] flex-1 flex-col gap-3">
           <span className="text-[17px] font-medium">

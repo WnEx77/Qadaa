@@ -157,7 +157,9 @@ export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: s
       headline:
         core.reason === "assassin"
           ? `${teamName(otherTeam(w))} كشفوا القاتل 💀`
-          : `${teamName(w)} لقوا كل كلماتهم! 🗝️`,
+          : core.reason === "cleared"
+            ? `${teamName(w)} لقوا كل كلماتهم! 🗝️`
+            : `${teamName(w)} كانوا أقرب للفوز 🗝️`,
       winnerTeam: w,
       teamScores: { a: found("a"), b: found("b") },
       players: playersRef.current.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: 0 })),
@@ -252,7 +254,7 @@ export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: s
                 <span className="flex flex-wrap items-center gap-3">
                   {core.clue && (
                     <span className="rounded-[18px] bg-coffee px-5 py-2 font-display text-4xl text-paper">
-                      {core.clue.word} · {core.clue.count === 0 ? "∞" : ar(core.clue.count)}
+                      {core.clue.word} – {core.clue.count === 0 ? "∞" : ar(core.clue.count)}
                     </span>
                   )}
                   <span className="text-xl">

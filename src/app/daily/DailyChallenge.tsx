@@ -130,7 +130,7 @@ export default function DailyChallenge() {
   if (phase === "intro") {
     const s = streak(key);
     return (
-      <Middle mood="happy" title={`تحدي اليوم · ${dateLabel(key)}`} body="١٠ أسئلة، نفسها للكل اليوم. ٢٠ ثانية لكل سؤال، وكل ما جاوبت أسرع نقاطك أكثر.">
+      <Middle mood="happy" title={`تحدي اليوم – ${dateLabel(key)}`} body="١٠ أسئلة، نفسها للكل اليوم. ٢٠ ثانية لكل سؤال، وكل ما جاوبت أسرع نقاطك أكثر.">
         {s > 0 && <span className="rounded-full bg-white px-4 py-2 font-medium">🔥 سلسلتك {daysLabel(s)}، لا تقطعها!</span>}
         <button
           type="button"
@@ -157,7 +157,7 @@ export default function DailyChallenge() {
     <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6">
       <div className="flex items-center justify-between gap-3">
         <span className="rounded-full bg-white px-4 py-1.5 text-sm font-medium">
-          {item.category} · {ar(index + 1)} من {ar(items!.length)}
+          {item.category} – {ar(index + 1)} من {ar(items!.length)}
         </span>
         <span className="font-display text-2xl">⭐ {ar(score)}</span>
       </div>
@@ -233,8 +233,8 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
   const pad = (n: number) => ar(n).padStart(2, "٠");
 
   const shareText = [
-    "☕ قعدة · تحدي اليوم",
-    `${dateLabel(dateKey)} · ${ar(correct)}/${ar(result.marks.length)} · ⭐ ${ar(result.score)}`,
+    "☕ قعدة – تحدي اليوم",
+    `${dateLabel(dateKey)} – ${ar(correct)}/${ar(result.marks.length)} – ⭐ ${ar(result.score)}`,
     result.marks.map((x) => MARK_EMOJI[x]).join(""),
     ...(s > 1 ? [`🔥 سلسلة ${daysLabel(s)}`] : []),
     `${location.origin}/daily`,
@@ -260,7 +260,7 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
       <Dallool mood={correct >= 5 ? "wow" : "sad"} className="h-[190px] w-[160px]" />
       <h1 className="font-display text-4xl">{title}</h1>
       <div className="flex w-full flex-col items-center gap-3 rounded-[30px] bg-white p-6">
-        <span className="text-lg">تحدي اليوم · {dateLabel(dateKey)}</span>
+        <span className="text-lg">تحدي اليوم – {dateLabel(dateKey)}</span>
         <span className="font-display text-6xl leading-none">
           {ar(correct)}/{ar(result.marks.length)}
         </span>

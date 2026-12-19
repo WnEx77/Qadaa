@@ -44,7 +44,7 @@ export type Meta = PlayerPresence | HostMeta;
 /** الأسرع يكسب: اللي تشوفه الجوالات */
 export type FastestState = {
   kind: "fastest";
-  /** read: السؤال لحاله ٣ ثواني · question: الخيارات · reveal: الجواب · countdown: ٣ ثواني قبل اللي بعده */
+  /** read: السؤال لحاله ٣ ثواني – question: الخيارات – reveal: الجواب – countdown: ٣ ثواني قبل اللي بعده */
   phase: "loading" | "read" | "question" | "reveal" | "countdown";
   countdown: number;
   index: number;
