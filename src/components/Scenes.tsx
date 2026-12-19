@@ -1,0 +1,776 @@
+import Dallool, { type Mood } from "./Dallool";
+
+/**
+ * مشاهد دلّول: رسمة لكل لعبة ولكل فئة.
+ * كل مشهد ٣٢٠×٢٠٠، ودلّول داخله بنفس شكله في باقي الموقع.
+ */
+
+const INK = "#3B2418";
+const C = {
+  saffron: "#FFC93C",
+  shemagh: "#D62839",
+  cardamom: "#3FA34D",
+  coffee: INK,
+  paper: "#FFF6E9",
+  mint: "#CDEBCF",
+  rose: "#FFD9DD",
+  sand: "#F3E6D1",
+  gold: "#F2C35B",
+  goldDark: "#C98F2A",
+  sky: "#CFE8F5",
+  night: "#2B1B12",
+};
+const line = { stroke: INK, strokeWidth: 4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+const ar = (n: number | string) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
+
+/** دلّول داخل المشهد: x,y أعلى يسار، w العرض */
+function D({
+  x,
+  y,
+  w = 120,
+  mood = "happy",
+  children,
+}: {
+  x: number;
+  y: number;
+  w?: number;
+  mood?: Mood;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Dallool x={x} y={y} width={w} height={(w * 260) / 220} mood={mood}>
+      {children}
+    </Dallool>
+  );
+}
+
+/* ───────── إكسسوارات (بإحداثيات دلّول ٢٢٠×٢٦٠) ───────── */
+
+function DetectiveHat() {
+  return (
+    <g {...line}>
+      <ellipse cx="110" cy="86" rx="58" ry="11" fill="#8C5A32" />
+      <path d="M72 88 Q72 26 110 24 Q148 26 148 88 Z" fill="#A8794B" />
+      <path d="M73 74 L147 74" stroke={INK} strokeWidth="8" />
+      <path d="M110 24 L110 14" />
+    </g>
+  );
+}
+
+function SafariHat() {
+  return (
+    <g {...line}>
+      <ellipse cx="110" cy="86" rx="66" ry="13" fill="#E8D3A6" />
+      <path d="M76 88 Q76 30 110 28 Q144 30 144 88 Z" fill={C.sand} />
+      <path d="M77 76 L143 76" stroke={C.cardamom} strokeWidth="8" />
+    </g>
+  );
+}
+
+function HardHat() {
+  return (
+    <g {...line}>
+      <path d="M66 90 Q66 24 110 22 Q154 24 154 90 Z" fill={C.saffron} />
+      <path d="M56 90 L164 90 L164 100 L56 100 Z" fill={C.saffron} />
+      <path d="M110 24 L110 90 M92 30 L96 90 M128 30 L124 90" strokeWidth="3" />
+    </g>
+  );
+}
+
+/** غترة حمراء وعقال */
+function Ghutra() {
+  return (
+    <g {...line}>
+      <path
+        d="M68 96 Q60 26 110 22 Q160 26 152 96 L168 150 L148 146 L138 100 L82 100 L72 146 L52 150 Z"
+        fill="url(#shmg)"
+      />
+      <ellipse cx="110" cy="56" rx="40" ry="9" fill="none" stroke={INK} strokeWidth="7" />
+      <ellipse cx="110" cy="68" rx="42" ry="9" fill="none" stroke={INK} strokeWidth="7" />
+    </g>
+  );
+}
+
+function Goggles() {
+  return (
+    <g {...line}>
+      <path d="M58 158 L74 158 M146 158 L162 158" strokeWidth="7" stroke="#3FA34D" />
+      <circle cx="91" cy="160" r="19" fill="#BFE8FF" fillOpacity="0.35" strokeWidth="5" />
+      <circle cx="129" cy="160" r="19" fill="#BFE8FF" fillOpacity="0.35" strokeWidth="5" />
+      <path d="M108 160 L112 160" strokeWidth="5" />
+    </g>
+  );
+}
+
+function Sunglasses() {
+  return (
+    <g {...line}>
+      <path d="M72 148 L108 148 L106 166 Q90 176 76 166 Z" fill={INK} />
+      <path d="M112 148 L148 148 L144 166 Q130 176 114 166 Z" fill={INK} />
+      <path d="M108 152 L112 152 M72 150 L60 146 M148 150 L160 146" />
+      <path d="M80 154 L90 154" stroke="#fff" strokeWidth="3" />
+      <path d="M120 154 L130 154" stroke="#fff" strokeWidth="3" />
+    </g>
+  );
+}
+
+function ReadingGlasses() {
+  return (
+    <g {...line} fill="none">
+      <circle cx="91" cy="162" r="16" />
+      <circle cx="129" cy="162" r="16" />
+      <path d="M107 160 Q110 156 113 160 M75 158 L62 152 M145 158 L158 152" />
+    </g>
+  );
+}
+
+function Medal() {
+  return (
+    <g {...line}>
+      <path d="M84 130 L104 196 L116 196 L136 130 L124 130 L110 180 L96 130 Z" fill={C.shemagh} />
+      <circle cx="110" cy="206" r="16" fill={C.saffron} />
+      <path d="M110 197 L112 204 L119 204 L113 209 L115 216 L110 211 L105 216 L107 209 L101 204 L108 204 Z" fill={C.goldDark} strokeWidth="1.5" />
+    </g>
+  );
+}
+
+function TapeX() {
+  return (
+    <g {...line} strokeWidth="3">
+      <rect x="84" y="180" width="52" height="13" rx="3" fill={C.sand} transform="rotate(-18 110 186)" />
+      <rect x="84" y="180" width="52" height="13" rx="3" fill={C.sand} transform="rotate(18 110 186)" />
+    </g>
+  );
+}
+
+/* ───────── عناصر مشتركة بإحداثيات المشهد ───────── */
+
+function Sparkles({ pts, color = C.paper }: { pts: [number, number, number][]; color?: string }) {
+  return (
+    <g fill={color}>
+      {pts.map(([x, y, r], i) => (
+        <path key={i} d={`M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z`} />
+      ))}
+    </g>
+  );
+}
+
+function Finjan({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} {...line} strokeWidth={3.5}>
+      <path d="M-16 -18 L16 -18 L11 4 Q0 10 -11 4 Z" fill={C.paper} />
+      <path d="M-15 -12 L15 -12" stroke={C.shemagh} strokeWidth="3" />
+      <ellipse cx="0" cy="-18" rx="16" ry="4" fill="#8C5A32" />
+    </g>
+  );
+}
+
+function Dice({ x, y, s = 1, r = 0, fill = C.paper, pips = 5 }: { x: number; y: number; s?: number; r?: number; fill?: string; pips?: number }) {
+  const P: Record<number, [number, number][]> = {
+    1: [[0, 0]],
+    3: [[-9, -9], [0, 0], [9, 9]],
+    5: [[-9, -9], [9, -9], [0, 0], [-9, 9], [9, 9]],
+    6: [[-9, -10], [9, -10], [-9, 0], [9, 0], [-9, 10], [9, 10]],
+  };
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}>
+      <rect x="-20" y="-20" width="40" height="40" rx="9" fill={fill} {...line} />
+      {(P[pips] ?? P[5]).map(([a, b], i) => (
+        <circle key={i} cx={a} cy={b} r="4" fill={INK} />
+      ))}
+    </g>
+  );
+}
+
+function Palm({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`} {...line}>
+      <path d="M-5 0 Q-2 -50 4 -96 L12 -96 Q8 -50 7 0 Z" fill="#A8794B" />
+      <path d="M8 -96 Q-30 -112 -52 -86 Q-26 -98 8 -92 Z" fill={C.cardamom} />
+      <path d="M8 -96 Q46 -114 66 -86 Q40 -98 8 -92 Z" fill={C.cardamom} />
+      <path d="M8 -96 Q-18 -132 -44 -126 Q-14 -116 8 -94 Z" fill={C.cardamom} />
+      <path d="M8 -96 Q34 -134 58 -124 Q30 -116 8 -94 Z" fill={C.cardamom} />
+      <circle cx="2" cy="-88" r="5" fill="#8C5A32" />
+      <circle cx="12" cy="-86" r="5" fill="#8C5A32" />
+    </g>
+  );
+}
+
+/* ───────── المشاهد ───────── */
+
+const scenes: Record<string, React.ReactNode> = {
+  /* الألعاب */
+  board: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      <rect y="160" width="320" height="40" fill="#E3CFAF" />
+      {/* التلفزيون ولوحة التحدي */}
+      <rect x="160" y="16" width="148" height="96" rx="10" fill={INK} />
+      <rect x="168" y="24" width="132" height="80" rx="5" fill="#4A2E20" />
+      {[0, 1, 2].map((c) =>
+        [0, 1].map((r) => {
+          const done = (c + r) % 3 === 0;
+          return (
+            <g key={`${c}${r}`}>
+              <rect
+                x={174 + c * 42}
+                y={30 + r * 36}
+                width="36"
+                height="30"
+                rx="5"
+                fill={done ? (r ? C.mint : C.saffron) : C.paper}
+              />
+              <text x={192 + c * 42} y={51 + r * 36} textAnchor="middle" fontFamily="Lalezar" fontSize="15" fill={INK}>
+                {ar((r + 1) * 200 + (c === 2 ? 200 : 0))}
+              </text>
+            </g>
+          );
+        }),
+      )}
+      <path d="M220 112 L216 130 M248 112 L252 130 M206 130 L262 130" {...line} />
+      {/* الكنبة من ورا */}
+      <path d="M8 104 Q8 88 26 88 L136 88 Q154 88 154 104 L154 150 L8 150 Z" fill={C.shemagh} {...line} />
+      <D x={24} y={14} w={112} mood="wow" />
+      {/* الكنبة من قدام */}
+      <path d="M2 140 Q2 120 18 120 Q30 120 30 136 L132 136 Q132 120 144 120 Q160 120 160 140 L160 176 L2 176 Z" fill={C.shemagh} {...line} />
+      <path d="M30 150 L132 150" stroke="#B01F2E" strokeWidth="3" />
+      <path d="M12 176 L12 186 M150 176 L150 186" {...line} />
+      <Finjan x={292} y={168} />
+    </>
+  ),
+  fastest: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <g stroke={INK} strokeWidth="4" strokeLinecap="round" opacity="0.35">
+        <path d="M14 60 L70 60 M24 88 L64 88 M8 116 L58 116 M20 144 L60 144" />
+      </g>
+      <path d="M244 18 L214 96 L240 96 L222 170 L290 78 L262 78 L284 18 Z" fill={C.saffron} {...line} />
+      {/* ساعة الإيقاف */}
+      <g {...line}>
+        <rect x="58" y="22" width="16" height="10" rx="2" fill={C.shemagh} />
+        <circle cx="66" cy="62" r="28" fill={C.paper} />
+        <path d="M66 62 L66 44 M66 62 L80 70" />
+      </g>
+      <D x={96} y={50} w={118} mood="happy">
+        {/* جوال باليد */}
+        <g transform="rotate(14 205 112)" {...line}>
+          <rect x="186" y="72" width="40" height="72" rx="8" fill={INK} />
+          <rect x="191" y="80" width="30" height="13" rx="3" fill={C.shemagh} />
+          <rect x="191" y="96" width="30" height="13" rx="3" fill="#2F7DD1" />
+          <rect x="191" y="112" width="30" height="13" rx="3" fill={C.saffron} />
+          <rect x="191" y="128" width="30" height="10" rx="3" fill={C.cardamom} />
+        </g>
+      </D>
+      <Sparkles pts={[[300, 140, 8], [30, 180, 6], [190, 24, 7]]} color={C.paper} />
+    </>
+  ),
+  outsider: (
+    <>
+      <rect width="320" height="200" fill={C.night} />
+      <path d="M200 0 L320 0 L320 200 L120 200 Z" fill={C.saffron} opacity="0.18" />
+      <ellipse cx="220" cy="186" rx="80" ry="12" fill={C.saffron} opacity="0.25" />
+      {/* ثلاث فناجيل وواحد شاهي مختلف */}
+      <Finjan x={34} y={176} />
+      <Finjan x={76} y={176} />
+      <g {...line} strokeWidth={3.5}>
+        <path d="M104 146 L128 146 L124 180 L108 180 Z" fill="#C0392B" fillOpacity="0.85" />
+        <path d="M104 146 L128 146" />
+      </g>
+      <Finjan x={160} y={176} />
+      <g>
+        <circle cx="116" cy="118" r="17" fill={C.paper} {...line} strokeWidth={3} />
+        <text x="116" y="128" textAnchor="middle" fontFamily="Lalezar" fontSize="26" fill={C.shemagh}>
+          ؟
+        </text>
+      </g>
+      <D x={184} y={52} w={118} mood="think">
+        <DetectiveHat />
+      </D>
+      {/* عدسة مكبرة */}
+      <g {...line}>
+        <path d="M250 150 L282 182" strokeWidth="9" />
+        <path d="M250 150 L282 182" stroke="#8C5A32" strokeWidth="4" />
+        <circle cx="238" cy="138" r="20" fill="#BFE8FF" fillOpacity="0.45" strokeWidth="6" />
+      </g>
+      <Sparkles pts={[[30, 30, 5], [90, 50, 4], [150, 20, 5], [60, 90, 3]]} color={C.saffron} />
+    </>
+  ),
+  top10: (
+    <>
+      <rect width="320" height="200" fill={C.rose} />
+      <rect x="150" y="14" width="156" height="172" rx="14" fill={C.paper} {...line} />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i}>
+          <circle cx="282" cy={38 + i * 32} r="12" fill={i === 0 ? C.saffron : C.sand} {...line} strokeWidth={3} />
+          <text x="282" y={44 + i * 32} textAnchor="middle" fontFamily="Lalezar" fontSize="15" fill={INK}>
+            {ar(i + 1)}
+          </text>
+          <rect x={164 + i * 14} y={30 + i * 32} width={96 - i * 14} height="16" rx="8" fill={[C.shemagh, C.saffron, C.cardamom, "#2F7DD1", "#B07CC6"][i]} />
+        </g>
+      ))}
+      <D x={18} y={50} w={118} mood="happy" />
+      <g fill={C.shemagh}>
+        <rect x="30" y="30" width="8" height="8" transform="rotate(20 34 34)" />
+        <rect x="120" y="22" width="8" height="8" fill={C.cardamom} transform="rotate(-15 124 26)" />
+        <circle cx="100" cy="44" r="4" fill="#2F7DD1" />
+        <rect x="16" y="88" width="8" height="8" fill={C.saffron} transform="rotate(35 20 92)" />
+      </g>
+    </>
+  ),
+  "no-word": (
+    <>
+      <rect width="320" height="200" fill={C.paper} />
+      <rect y="168" width="320" height="32" fill={C.sand} />
+      {/* فقاعة كلام فيها كلمة ممنوعة */}
+      <g {...line}>
+        <path d="M168 24 Q168 12 180 12 L292 12 Q304 12 304 24 L304 82 Q304 94 292 94 L214 94 L196 112 L200 94 L180 94 Q168 94 168 82 Z" fill="#fff" />
+      </g>
+      <rect x="186" y="34" width="62" height="12" rx="6" fill={C.sand} />
+      <rect x="186" y="58" width="96" height="12" rx="6" fill={C.sand} />
+      <rect x="256" y="34" width="32" height="12" rx="6" fill={C.sand} />
+      <g {...line} stroke={C.shemagh} strokeWidth="7">
+        <circle cx="236" cy="52" r="30" fill="none" />
+        <path d="M215 31 L257 73" />
+      </g>
+      <D x={40} y={46} w={120} mood="wow">
+        <TapeX />
+      </D>
+      {/* ساعة رملية */}
+      <g transform="translate(262 128)" {...line}>
+        <path d="M-20 0 L20 0 M-20 52 L20 52" strokeWidth="6" />
+        <path d="M-15 2 L15 2 Q15 20 2 26 Q15 32 15 50 L-15 50 Q-15 32 -2 26 Q-15 20 -15 2 Z" fill="#E6F6FF" />
+        <path d="M-9 12 L9 12 L1 24 L-1 24 Z M-11 48 Q0 34 11 48 Z" fill={C.saffron} strokeWidth="2" />
+      </g>
+    </>
+  ),
+  daily: (
+    <>
+      <rect width="320" height="200" fill={C.night} />
+      <path d="M268 22 A26 26 0 1 0 292 62 A20 20 0 1 1 268 22 Z" fill={C.saffron} />
+      <Sparkles pts={[[30, 30, 6], [110, 20, 4], [200, 40, 5], [300, 120, 4], [150, 70, 3]]} color={C.paper} />
+      {/* التقويم */}
+      <g {...line}>
+        <rect x="164" y="60" width="96" height="104" rx="10" fill={C.paper} />
+        <path d="M164 70 Q164 60 174 60 L250 60 Q260 60 260 70 L260 88 L164 88 Z" fill={C.shemagh} />
+        <path d="M186 52 L186 68 M238 52 L238 68" strokeWidth="6" />
+      </g>
+      <text x="212" y="146" textAnchor="middle" fontFamily="Lalezar" fontSize="46" fill={INK}>
+        {ar(10)}
+      </text>
+      <D x={36} y={50} w={118} mood="happy" />
+    </>
+  ),
+
+  /* فئات الأسئلة */
+  geography: (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      <rect y="170" width="320" height="30" fill="#BFD9A8" />
+      <g {...line}>
+        <path d="M70 170 L110 170 M90 150 L90 170" strokeWidth="6" />
+        <path d="M44 100 A48 48 0 0 0 136 100" fill="none" stroke={C.goldDark} strokeWidth="6" />
+        <circle cx="90" cy="96" r="42" fill="#5BB3E6" />
+        <path d="M62 74 Q78 66 86 80 Q80 96 66 92 Q58 84 62 74 Z M96 92 Q114 86 120 102 Q114 122 100 118 Q92 106 96 92 Z M82 112 Q90 116 86 128 Q76 126 78 116 Z" fill={C.cardamom} strokeWidth="3" />
+      </g>
+      <D x={176} y={52} w={118} mood="wow">
+        <SafariHat />
+      </D>
+    </>
+  ),
+  capitals: (
+    <>
+      <rect width="320" height="200" fill="#FFE7B8" />
+      <circle cx="56" cy="52" r="26" fill={C.saffron} />
+      <g fill="#E4B57A" {...line} strokeWidth={3}>
+        <rect x="8" y="110" width="36" height="70" />
+        <rect x="190" y="90" width="34" height="90" />
+        <path d="M244 180 L244 50 Q262 26 280 50 L280 180 Z" />
+        <rect x="286" y="104" width="30" height="76" />
+      </g>
+      <path d="M252 62 Q262 52 272 62 L272 78 L252 78 Z" fill="#FFE7B8" />
+      <g fill={C.paper}>
+        {[0, 1, 2].map((i) => (
+          <rect key={i} x="16" y={122 + i * 18} width="8" height="8" />
+        ))}
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x="200" y={102 + i * 18} width="14" height="8" />
+        ))}
+      </g>
+      <rect y="178" width="320" height="22" fill="#B9A17F" />
+      <D x={66} y={48} w={124} mood="happy" />
+    </>
+  ),
+  saudi: (
+    <>
+      <rect width="320" height="200" fill="#FFE2A8" />
+      <circle cx="262" cy="46" r="24" fill={C.saffron} />
+      <path d="M0 150 Q80 118 160 150 Q240 178 320 140 L320 200 L0 200 Z" fill="#F0C27A" />
+      <path d="M0 176 Q100 150 200 178 Q260 192 320 172 L320 200 L0 200 Z" fill="#E3AE5F" />
+      <Palm x={262} y={176} s={0.95} />
+      <Palm x={34} y={170} s={0.7} />
+      <rect x="0" y="0" width="320" height="10" fill={C.cardamom} />
+      <D x={96} y={40} w={124} mood="happy">
+        <Ghutra />
+      </D>
+    </>
+  ),
+  football: (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      <rect y="140" width="320" height="60" fill="#5DBB63" />
+      <path d="M0 160 L320 160 M0 182 L320 182" stroke="#7ED283" strokeWidth="8" />
+      {/* المرمى */}
+      <g {...line}>
+        <path d="M200 146 L200 44 L312 44 L312 146" fill="none" stroke="#fff" strokeWidth="8" />
+        <path d="M200 146 L200 44 L312 44 L312 146" fill="none" />
+      </g>
+      <g stroke="#fff" strokeWidth="2" opacity="0.8">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <path key={i} d={`M${210 + i * 22} 48 L${210 + i * 22} 144`} />
+        ))}
+        {[0, 1, 2, 3].map((i) => (
+          <path key={`h${i}`} d={`M204 ${66 + i * 22} L308 ${66 + i * 22}`} />
+        ))}
+      </g>
+      <D x={50} y={40} w={124} mood="wow" />
+      <g transform="translate(172 162)" {...line} strokeWidth={3}>
+        <circle r="18" fill="#fff" />
+        <path d="M0 -7 L7 -2 L4 6 L-4 6 L-7 -2 Z" fill={INK} />
+        <path d="M0 -7 L0 -18 M7 -2 L17 -6 M4 6 L10 15 M-4 6 L-10 15 M-7 -2 L-17 -6" strokeWidth={2.5} />
+      </g>
+      <path d="M140 150 L120 154 M146 164 L124 170" {...line} opacity="0.4" />
+    </>
+  ),
+  "islamic-history": (
+    <>
+      <rect width="320" height="200" fill="#1F2E4A" />
+      <path d="M48 28 A20 20 0 1 0 68 56 A15 15 0 1 1 48 28 Z" fill={C.saffron} />
+      <Sparkles pts={[[110, 24, 4], [150, 50, 3], [20, 80, 3]]} color={C.paper} />
+      <g fill="#2E4370" {...line} strokeWidth={3}>
+        <rect x="204" y="40" width="20" height="140" />
+        <path d="M200 44 L214 14 L228 44 Z" />
+        <path d="M228 180 L228 116 Q262 60 296 116 L296 180 Z" />
+        <rect x="290" y="70" width="14" height="110" />
+      </g>
+      <path d="M262 70 L262 58" {...line} stroke={C.saffron} />
+      <rect y="178" width="320" height="22" fill="#2A2030" />
+      {/* فانوس */}
+      <g transform="translate(160 0)" {...line} strokeWidth={3}>
+        <path d="M0 0 L0 30" />
+        <path d="M-12 30 L12 30 L16 40 L-16 40 Z" fill={C.goldDark} />
+        <path d="M-14 40 L14 40 L10 76 L-10 76 Z" fill={C.saffron} />
+        <path d="M-12 76 L12 76 L8 84 L-8 84 Z" fill={C.goldDark} />
+      </g>
+      <D x={40} y={52} w={118} mood="think">
+        <ReadingGlasses />
+      </D>
+    </>
+  ),
+  science: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <rect y="166" width="320" height="34" fill="#A9D5AC" />
+      {/* دورق */}
+      <g {...line}>
+        <path d="M228 60 L228 100 L196 160 Q190 172 204 172 L276 172 Q290 172 284 160 L252 100 L252 60 Z" fill="#E6F6FF" />
+        <path d="M216 134 L264 134 L280 162 Q284 170 274 170 L206 170 Q196 170 200 162 Z" fill="#8BE06B" strokeWidth="0" />
+        <path d="M222 60 L258 60" strokeWidth="6" />
+      </g>
+      <g fill="#8BE06B" {...line} strokeWidth={3}>
+        <circle cx="236" cy="44" r="7" />
+        <circle cx="250" cy="26" r="9" />
+        <circle cx="232" cy="14" r="5" />
+      </g>
+      {/* ذرة */}
+      <g transform="translate(40 50)" fill="none" stroke={C.shemagh} strokeWidth="3">
+        <ellipse rx="26" ry="10" />
+        <ellipse rx="26" ry="10" transform="rotate(60)" />
+        <ellipse rx="26" ry="10" transform="rotate(-60)" />
+        <circle r="5" fill={C.shemagh} />
+      </g>
+      <D x={70} y={44} w={124} mood="wow">
+        <Goggles />
+      </D>
+    </>
+  ),
+  food: (
+    <>
+      <rect width="320" height="200" fill={C.rose} />
+      <D x={110} y={-4} w={100} mood="happy" />
+      {/* صحن كبسة */}
+      <g {...line}>
+        <ellipse cx="160" cy="166" rx="128" ry="26" fill="#fff" />
+        <path d="M58 160 Q70 118 160 112 Q250 118 262 160 Q160 178 58 160 Z" fill="#F4B860" />
+        <path d="M120 136 Q138 118 162 128 Q176 138 164 150 Q140 156 122 148 Z" fill="#B8642E" />
+        <path d="M162 140 L184 130 Q192 126 194 134 Q192 140 184 140 Z" fill="#F7E7C9" strokeWidth="3" />
+      </g>
+      <g fill="#7A3E1A">
+        <circle cx="90" cy="148" r="3" />
+        <circle cx="214" cy="140" r="3" />
+        <circle cx="230" cy="152" r="3" />
+        <circle cx="104" cy="134" r="3" />
+      </g>
+      <g fill={C.cardamom}>
+        <circle cx="196" cy="146" r="4" />
+        <circle cx="80" cy="156" r="4" />
+      </g>
+      <path d="M88 112 Q82 100 90 90 M234 112 Q228 98 236 88" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.8" />
+    </>
+  ),
+  proverbs: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      {/* لفيفة */}
+      <g {...line}>
+        <path d="M166 34 L294 34 L294 150 L166 150 Z" fill={C.paper} />
+        <rect x="156" y="22" width="148" height="18" rx="9" fill="#E3C38F" />
+        <rect x="156" y="144" width="148" height="18" rx="9" fill="#E3C38F" />
+      </g>
+      <text x="278" y="80" textAnchor="end" fontFamily="Lalezar" fontSize="38" fill={C.shemagh}>
+        «
+      </text>
+      <text x="186" y="136" fontFamily="Lalezar" fontSize="38" fill={C.shemagh}>
+        »
+      </text>
+      <rect x="190" y="74" width="80" height="9" rx="4" fill="#D9C4A0" />
+      <rect x="182" y="92" width="96" height="9" rx="4" fill="#D9C4A0" />
+      <rect x="206" y="110" width="64" height="9" rx="4" fill="#D9C4A0" />
+      <D x={24} y={50} w={118} mood="think">
+        <ReadingGlasses />
+      </D>
+      <Finjan x={140} y={186} s={0.9} />
+    </>
+  ),
+  cars: (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      <circle cx="276" cy="40" r="20" fill={C.saffron} />
+      <rect y="158" width="320" height="42" fill="#6B6B6B" />
+      <path d="M10 180 L50 180 M90 180 L130 180 M170 180 L210 180 M250 180 L290 180" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+      <path d="M0 158 L320 158" stroke="#4E4E4E" strokeWidth="4" />
+      {/* دلّول يسوق */}
+      <D x={112} y={22} w={110} mood="happy">
+        <Sunglasses />
+      </D>
+      <g {...line}>
+        {/* جسم السيارة */}
+        <path d="M44 150 L44 124 Q44 112 58 110 L104 104 L130 78 Q138 70 150 70 L156 70 L156 104 L268 108 Q286 110 288 126 L288 150 Q288 158 280 158 L52 158 Q44 158 44 150 Z" fill={C.shemagh} />
+        <path d="M120 104 L140 82 L150 82 L150 104 Z" fill="#BFE8FF" />
+        <path d="M156 116 L156 152" stroke="#B01F2E" strokeWidth="3" />
+        <path d="M278 118 L288 120 L288 130 L278 130 Z" fill={C.saffron} strokeWidth="3" />
+        <path d="M44 130 L54 130 L54 140 L44 140 Z" fill="#FF8F6B" strokeWidth="3" />
+        <circle cx="92" cy="158" r="20" fill={INK} />
+        <circle cx="92" cy="158" r="8" fill="#BDBDBD" />
+        <circle cx="240" cy="158" r="20" fill={INK} />
+        <circle cx="240" cy="158" r="8" fill="#BDBDBD" />
+      </g>
+      <path d="M198 92 Q206 84 214 92" fill="none" {...line} />
+      <g stroke={INK} strokeWidth="4" strokeLinecap="round" opacity="0.35">
+        <path d="M6 118 L30 118 M12 134 L32 134 M2 102 L22 102" />
+      </g>
+    </>
+  ),
+  general: (
+    <>
+      <rect width="320" height="200" fill={C.saffron} />
+      <g stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.7">
+        <path d="M160 20 L160 6 M118 36 L106 26 M202 36 L214 26 M104 72 L90 70 M216 72 L230 70" />
+      </g>
+      {/* لمبة */}
+      <g {...line}>
+        <path d="M160 26 Q196 26 196 62 Q196 80 180 92 L180 104 L140 104 L140 92 Q124 80 124 62 Q124 26 160 26 Z" fill={C.paper} />
+        <rect x="142" y="104" width="36" height="8" rx="3" fill="#BDBDBD" />
+        <rect x="146" y="112" width="28" height="7" rx="3" fill="#BDBDBD" />
+        <path d="M150 90 L152 66 L160 76 L168 66 L170 90" fill="none" stroke={C.goldDark} strokeWidth="3" />
+      </g>
+      <D x={98} y={96} w={88} mood="wow" />
+      {/* كتب */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="222" y="160" width="84" height="18" rx="3" fill={C.shemagh} />
+        <rect x="230" y="142" width="70" height="18" rx="3" fill={C.cardamom} />
+        <rect x="226" y="124" width="76" height="18" rx="3" fill="#2F7DD1" />
+        <rect x="14" y="160" width="70" height="18" rx="3" fill={C.paper} />
+        <rect x="20" y="142" width="58" height="18" rx="3" fill={C.coffee} />
+      </g>
+      <rect y="178" width="320" height="22" fill="#E8A92A" />
+    </>
+  ),
+
+  /* منوّع / دلّول يختار */
+  mix: (
+    <>
+      <rect width="320" height="200" fill={C.shemagh} />
+      <g opacity="0.25" fill={C.paper}>
+        <text x="40" y="70" fontFamily="Lalezar" fontSize="44">؟</text>
+        <text x="270" y="170" fontFamily="Lalezar" fontSize="52">؟</text>
+        <text x="250" y="60" fontFamily="Lalezar" fontSize="30">؟</text>
+      </g>
+      <Dice x={236} y={102} s={1.6} r={-14} pips={5} />
+      <Dice x={74} y={150} s={1.2} r={18} pips={3} fill={C.saffron} />
+      <D x={100} y={44} w={120} mood="wow" />
+    </>
+  ),
+
+  /* فئات برا السالفة */
+  places: (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      <path d="M0 150 Q160 120 320 150 L320 200 L0 200 Z" fill="#BFD9A8" />
+      <g {...line}>
+        <rect x="236" y="40" width="10" height="130" fill="#A8794B" />
+        <path d="M200 50 L280 50 L294 62 L280 74 L200 74 Z" fill={C.saffron} />
+        <path d="M286 86 L206 86 L192 98 L206 110 L286 110 Z" fill={C.paper} />
+        <path d="M200 122 L270 122 L282 132 L270 142 L200 142 Z" fill={C.mint} />
+      </g>
+      <g transform="translate(56 64)" {...line}>
+        <path d="M0 40 Q-26 10 -26 -6 A26 26 0 0 1 26 -6 Q26 10 0 40 Z" fill={C.shemagh} />
+        <circle cy="-6" r="10" fill={C.paper} />
+      </g>
+      <D x={84} y={50} w={116} mood="happy" />
+    </>
+  ),
+  animals: (
+    <>
+      <rect width="320" height="200" fill="#FFE2A8" />
+      <circle cx="56" cy="40" r="20" fill={C.saffron} />
+      <path d="M0 160 Q160 140 320 160 L320 200 L0 200 Z" fill="#E9B970" />
+      {/* جمل */}
+      <g {...line}>
+        <path d="M198 176 L198 130 M212 176 L214 132 M262 176 L262 130 M276 176 L274 128" strokeWidth="8" />
+        <path d="M198 176 L198 130 M212 176 L214 132 M262 176 L262 130 M276 176 L274 128" stroke="#C98B4E" strokeWidth="3" />
+        <path d="M186 132 Q184 104 206 100 Q216 70 234 96 Q248 66 266 98 Q290 100 288 132 Z" fill="#D9A066" />
+        <path d="M190 116 Q172 112 168 84 Q166 66 176 52 L196 50 Q200 60 192 66 Q186 84 200 104 Z" fill="#D9A066" />
+        <path d="M168 50 Q160 52 160 58 Q162 64 172 64 L196 62 Q198 52 190 48 Z" fill="#D9A066" />
+      </g>
+      <circle cx="180" cy="55" r="3" fill={INK} />
+      <path d="M176 46 L180 40 L184 46" fill="#D9A066" {...line} strokeWidth={3} />
+      <D x={40} y={48} w={118} mood="happy" />
+    </>
+  ),
+  jobs: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      <rect y="168" width="320" height="32" fill="#D7C3A3" />
+      <g {...line}>
+        <path d="M256 168 L272 100 L288 168 Z" fill="#FF8F3C" />
+        <path d="M262 142 L282 142 M267 120 L277 120" stroke="#fff" strokeWidth="6" />
+        <rect x="248" y="164" width="48" height="8" rx="2" fill="#FF8F3C" />
+      </g>
+      {/* صندوق عدة */}
+      <g {...line}>
+        <rect x="18" y="138" width="80" height="40" rx="5" fill={C.shemagh} />
+        <path d="M42 138 L42 124 L74 124 L74 138" fill="none" strokeWidth="6" />
+        <rect x="50" y="152" width="16" height="8" rx="2" fill={C.saffron} strokeWidth="3" />
+      </g>
+      <D x={110} y={36} w={124} mood="happy">
+        <HardHat />
+        {/* مفتاح ربط */}
+        <g transform="rotate(-30 198 128)" {...line}>
+          <rect x="192" y="100" width="12" height="56" rx="5" fill="#BDBDBD" />
+          <path d="M186 100 Q186 84 198 82 L198 92 L206 92 L206 82 Q216 84 214 100 Z" fill="#BDBDBD" />
+        </g>
+      </D>
+    </>
+  ),
+  home: (
+    <>
+      <rect width="320" height="200" fill="#FFE9D6" />
+      <rect y="160" width="320" height="40" fill="#D9B48C" />
+      {/* نافذة */}
+      <g {...line}>
+        <rect x="200" y="24" width="90" height="76" rx="6" fill={C.sky} />
+        <path d="M245 24 L245 100 M200 62 L290 62" />
+        <path d="M192 18 Q220 40 214 106 L196 106 Z M298 18 Q270 40 276 106 L294 106 Z" fill={C.shemagh} strokeWidth="3" />
+      </g>
+      {/* أبجورة */}
+      <g {...line}>
+        <path d="M262 170 L262 126" strokeWidth="5" />
+        <path d="M246 172 L278 172" strokeWidth="6" />
+        <path d="M244 126 L280 126 L272 100 L252 100 Z" fill={C.saffron} />
+      </g>
+      {/* نبتة */}
+      <g {...line}>
+        <path d="M24 176 L48 176 L44 150 L28 150 Z" fill="#A8794B" />
+        <path d="M36 150 Q20 120 30 100 Q40 124 36 150 Q50 118 62 112 Q54 136 36 150" fill={C.cardamom} strokeWidth="3" />
+      </g>
+      <ellipse cx="150" cy="178" rx="96" ry="12" fill={C.shemagh} opacity="0.85" />
+      <D x={92} y={48} w={118} mood="happy" />
+    </>
+  ),
+  sports: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <rect y="164" width="320" height="36" fill="#E0835B" />
+      <path d="M0 176 L320 176 M0 190 L320 190" stroke="#fff" strokeWidth="3" />
+      {/* كأس */}
+      <g {...line}>
+        <path d="M222 30 L290 30 Q290 92 256 100 Q222 92 222 30 Z" fill={C.saffron} />
+        <path d="M222 40 Q200 40 202 58 Q204 74 226 76 M290 40 Q312 40 310 58 Q308 74 286 76" fill="none" strokeWidth="5" />
+        <path d="M250 100 L262 100 L264 126 L248 126 Z" fill={C.goldDark} />
+        <rect x="232" y="126" width="48" height="16" rx="3" fill={INK} />
+        <path d="M256 46 L260 58 L272 58 L262 66 L266 78 L256 70 L246 78 L250 66 L240 58 L252 58 Z" fill={C.paper} strokeWidth="2" />
+      </g>
+      <D x={56} y={40} w={124} mood="wow">
+        <Medal />
+      </D>
+      <Sparkles pts={[[206, 20, 7], [300, 108, 6], [30, 30, 6]]} color={C.paper} />
+    </>
+  ),
+  countries: (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      {/* زينة أعلام بدون رموز */}
+      <path d="M0 18 Q160 54 320 18" fill="none" stroke={INK} strokeWidth="3" />
+      {[C.shemagh, C.saffron, C.cardamom, "#2F7DD1", C.paper, "#B07CC6", C.shemagh, C.saffron].map((c, i) => {
+        const x = 20 + i * 38;
+        const y = 18 + 36 * (1 - ((x - 160) / 160) ** 2) * 0.9;
+        return <path key={i} d={`M${x - 12} ${y} L${x + 12} ${y} L${x} ${y + 26} Z`} fill={c} {...line} strokeWidth={2.5} />;
+      })}
+      <rect y="168" width="320" height="32" fill="#BFD9A8" />
+      <g {...line}>
+        <circle cx="250" cy="120" r="44" fill="#5BB3E6" />
+        <path d="M222 96 Q238 88 246 102 Q240 118 226 114 Q218 106 222 96 Z M256 114 Q274 108 280 124 Q274 144 260 140 Q252 128 256 114 Z" fill={C.cardamom} strokeWidth="3" />
+        <path d="M250 164 L250 176 M228 178 L272 178" strokeWidth="6" />
+      </g>
+      <D x={60} y={46} w={120} mood="happy" />
+    </>
+  ),
+  drinks: (
+    <>
+      <rect width="320" height="200" fill="#FFE7B8" />
+      <rect y="166" width="320" height="34" fill="#E6C48C" />
+      {/* عصير */}
+      <g {...line}>
+        <path d="M228 168 L220 70 L280 70 L272 168 Z" fill="#E6F6FF" />
+        <path d="M226 100 L274 100 L270 164 L230 164 Z" fill="#FF8F3C" strokeWidth="0" />
+        <path d="M260 70 L276 26 L290 26" fill="none" stroke={C.shemagh} strokeWidth="6" />
+        <circle cx="230" cy="70" r="12" fill="#FFD43C" strokeWidth="3" />
+      </g>
+      {/* استكانة شاهي */}
+      <g {...line}>
+        <path d="M36 140 Q32 124 42 114 L74 114 Q84 124 80 140 Q76 168 58 168 Q40 168 36 140 Z" fill="#C0392B" fillOpacity="0.85" />
+        <ellipse cx="58" cy="172" rx="32" ry="6" fill={C.paper} />
+      </g>
+      <path d="M52 104 Q46 92 54 82 M66 104 Q60 92 68 82" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      <D x={96} y={46} w={120} mood="happy" />
+    </>
+  ),
+};
+
+/** لكل اسم رسمة؛ لو الاسم مو معروف يطلع مشهد منوّع */
+export const SCENE_IDS = Object.keys(scenes);
+
+export default function Scene({ id, className, label }: { id: string; className?: string; label?: string }) {
+  return (
+    <svg
+      viewBox="0 0 320 200"
+      className={className}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      preserveAspectRatio="xMidYMid slice"
+    >
+      {scenes[id] ?? scenes.mix}
+    </svg>
+  );
+}

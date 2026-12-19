@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Dallool from "@/components/Dallool";
+import Scene from "@/components/Scenes";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
 import { games } from "@/lib/games";
 
@@ -64,16 +65,16 @@ export default function Home() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-4xl md:text-[54px]">وش نلعب الليلة؟ 🎯</h2>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-6 gap-y-7">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-x-7 gap-y-8">
             {games.map((g) => (
               <article
                 key={g.slug}
-                className={`flex flex-col gap-2.5 rounded-[30px] p-6 ${g.bg} ${g.text ?? ""} ${g.tilt}`}
+                className={`flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 transition hover:-translate-y-1 ${g.bg} ${g.text ?? ""} ${g.tilt}`}
               >
-                <span className="text-[58px] leading-none">{g.emoji}</span>
-                <h3 className={`font-display text-4xl ${g.slug === "daily" ? "text-saffron" : ""}`}>{g.name}</h3>
-                <p className="leading-relaxed">{g.description}</p>
-                <span className="text-[15px] font-medium">{g.players} · ✅ مجانية</span>
+                <Scene id={g.scene} label={g.name} className="mb-1 aspect-[16/10] w-full rounded-[24px]" />
+                <h3 className={`px-2 font-display text-4xl ${g.slug === "daily" ? "text-saffron" : ""}`}>{g.name}</h3>
+                <p className="px-2 leading-relaxed">{g.description}</p>
+                <span className="px-2 text-[15px] font-medium">{g.players} · ✅ مجانية</span>
               </article>
             ))}
           </div>

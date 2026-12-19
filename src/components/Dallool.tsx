@@ -73,10 +73,22 @@ export default function Dallool({
   mood = "happy",
   className,
   title = "دلّول",
+  x,
+  y,
+  width,
+  height,
+  children,
 }: {
   mood?: Mood;
   className?: string;
   title?: string;
+  /** لما يكون داخل مشهد: مكانه وحجمه بإحداثيات المشهد */
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  /** إكسسوارات فوقه (قبعة، نظارة…) بإحداثيات دلّول ٢٢٠×٢٦٠ */
+  children?: React.ReactNode;
 }) {
   const f = FACES[mood];
   const ink = "#3B2418";
@@ -114,7 +126,17 @@ export default function Dallool({
   }, [f.px, f.py]);
 
   return (
-    <svg ref={svgRef} viewBox="0 0 220 260" className={className} role="img" aria-label={title}>
+    <svg
+      ref={svgRef}
+      viewBox="0 0 220 260"
+      className={className}
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      overflow="visible"
+      {...(x === undefined ? { role: "img", "aria-label": title } : { "aria-hidden": true })}
+    >
       <defs>
         <pattern id="shmg" width="10" height="10" patternUnits="userSpaceOnUse">
           <rect width="10" height="10" fill="#D62839" />
@@ -150,6 +172,7 @@ export default function Dallool({
       <ellipse cx="146" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
       <path d={f.mouth} fill={ink} stroke={ink} strokeWidth="3" strokeLinejoin="round" />
       {f.tongue && <path d={f.tongue} fill="#FF6B81" />}
+      {children}
     </svg>
   );
 }

@@ -2,6 +2,8 @@ export type Game = {
   slug: string;
   name: string;
   emoji: string;
+  /** اسم رسمة دلّول في Scenes */
+  scene: string;
   description: string;
   players: string;
   bg: string;
@@ -13,6 +15,7 @@ export type Game = {
 export const games: Game[] = [
   {
     slug: "challenge-board",
+    scene: "board",
     name: "لوحة التحدي",
     emoji: "🎯",
     description: "٦ فئات تختارونها، وكل سؤال بنقاطه. دبّلها، أو احظر الفريق الثاني.",
@@ -22,6 +25,7 @@ export const games: Game[] = [
   },
   {
     slug: "fastest",
+    scene: "fastest",
     name: "الأسرع يكسب",
     emoji: "⚡",
     description: "السؤال على الشاشة والخيارات على جوالك. الصح الأسرع ياخذ أكثر.",
@@ -31,6 +35,7 @@ export const games: Game[] = [
   },
   {
     slug: "outsider",
+    scene: "outsider",
     name: "برا السالفة",
     emoji: "🕵️",
     description: "الكل يعرف الكلمة إلا واحد. تناقشوا، صوّتوا، واكشفوه.",
@@ -40,6 +45,7 @@ export const games: Game[] = [
   },
   {
     slug: "top10",
+    scene: "top10",
     name: "توب ١٠",
     emoji: "🔟",
     description: "خمّنوا القائمة كاملة. كل ما كانت الإجابة أصعب، نقاطها أكثر.",
@@ -49,6 +55,7 @@ export const games: Game[] = [
   },
   {
     slug: "no-word",
+    scene: "no-word",
     name: "ولا كلمة",
     emoji: "🤐",
     description: "وصّف لفريقك بدون الكلمات الممنوعة، قبل ما يخلص الوقت.",
@@ -58,6 +65,7 @@ export const games: Game[] = [
   },
   {
     slug: "daily",
+    scene: "daily",
     name: "تحدي اليوم",
     emoji: "📅",
     description: "١٠ أسئلة جديدة كل يوم، نفسها للكل. شارك نتيجتك في القروب.",
