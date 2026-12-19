@@ -92,6 +92,16 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
   }, [item, index]);
 
   const { finish, onAction, publish } = ctx;
+  const endNow = useCallback(() => {
+    const players = playersRef.current;
+    const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
+    const list = players
+      .map((p) => ({ name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] ?? 0 }))
+      .sort((x, y) => y.score - x.score);
+    for (const p of list) teamScores[p.team] += p.score;
+    finish({ kind: "fastest", teamScores, players: list });
+  }, [scores, finish]);
+
   const next = useCallback(() => {
     if (!items) return;
     if (index + 1 >= items.length) {
@@ -203,8 +213,13 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
       title="⚡ الأسرع يكسب"
       code={code}
       right={
-        <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          {item.category} · سؤال {ar(index + 1)} من {ar(items!.length)}
+        <span className="flex items-center gap-2">
+          <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
+            {item.category} · سؤال {ar(index + 1)} من {ar(items!.length)}
+          </span>
+          <button type="button" onClick={endNow} className="rounded-full bg-white px-4 py-2 text-[15px] underline">
+            إنهاء
+          </button>
         </span>
       }
     >

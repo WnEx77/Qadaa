@@ -21,11 +21,14 @@ export default function HostShell({
             قعدة
           </Link>
           <span className="font-display text-[34px] leading-none">{title}</span>
-          {right ?? (
-            <span dir="ltr" className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-              {code ? `غرفة ${code}` : ""}
-            </span>
-          )}
+          {right ??
+            (code ? (
+              <span dir="ltr" className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
+                غرفة {code}
+              </span>
+            ) : (
+              <span />
+            ))}
         </header>
         {children}
       </div>
