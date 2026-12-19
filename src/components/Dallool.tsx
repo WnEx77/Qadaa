@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 export type Mood = "happy" | "wow" | "think" | "sad";
 
 type Face = {
@@ -76,8 +80,41 @@ export default function Dallool({
 }) {
   const f = FACES[mood];
   const ink = "#3B2418";
+  const svgRef = useRef<SVGSVGElement>(null);
+  const eyesRef = useRef<SVGGElement>(null);
+
+  // العيون تلحق الماوس: نحرّك البؤبؤ مباشرة بدون إعادة رسم
+  useEffect(() => {
+    const svg = svgRef.current;
+    const eyes = eyesRef.current;
+    if (!svg || !eyes || !window.matchMedia("(pointer: fine)").matches) return;
+    let frame = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = svg.getBoundingClientRect();
+        if (!r.width) return;
+        const scale = r.width / 220;
+        const cx = r.left + 110 * scale;
+        const cy = r.top + 160 * scale;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const pull = Math.min(1, dist / (160 * scale));
+        const x = (dx / dist) * 5 * pull - f.px;
+        const y = (dy / dist) * 5 * pull - (f.py - 160);
+        eyes.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+      });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(frame);
+    };
+  }, [f.px, f.py]);
+
   return (
-    <svg viewBox="0 0 220 260" className={className} role="img" aria-label={title}>
+    <svg ref={svgRef} viewBox="0 0 220 260" className={className} role="img" aria-label={title}>
       <defs>
         <pattern id="shmg" width="10" height="10" patternUnits="userSpaceOnUse">
           <rect width="10" height="10" fill="#D62839" />
@@ -103,10 +140,12 @@ export default function Dallool({
       <path d={f.browR} stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round" />
       <ellipse cx="91" cy="160" rx="12" ry={f.eyeRy} fill="#fff" stroke={ink} strokeWidth="4" />
       <ellipse cx="129" cy="160" rx="12" ry={f.eyeRy} fill="#fff" stroke={ink} strokeWidth="4" />
-      <circle cx={91 + f.px} cy={f.py} r="5.5" fill={ink} />
-      <circle cx={129 + f.px} cy={f.py} r="5.5" fill={ink} />
-      <circle cx={93 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
-      <circle cx={131 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+      <g ref={eyesRef} style={{ transition: "transform 120ms ease-out" }}>
+        <circle cx={91 + f.px} cy={f.py} r="5.5" fill={ink} />
+        <circle cx={129 + f.px} cy={f.py} r="5.5" fill={ink} />
+        <circle cx={93 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+        <circle cx={131 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+      </g>
       <ellipse cx="74" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
       <ellipse cx="146" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
       <path d={f.mouth} fill={ink} stroke={ink} strokeWidth="3" strokeLinejoin="round" />

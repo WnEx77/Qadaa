@@ -9,10 +9,12 @@ import {
   type Meta,
   type PlayerAction,
   type PlayerMeta,
+  type PlayerPresence,
   type PrivateData,
   type Results,
   type RoomState,
   type Team,
+  type TeamId,
   channelName,
   deviceId,
   flattenPresence,
@@ -56,7 +58,8 @@ export default function HostApp() {
   const [{ code, pin }] = useState(loadOrCreateRoom);
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
-  const [players, setPlayers] = useState<PlayerMeta[]>([]);
+  const [present, setPresent] = useState<PlayerPresence[]>([]);
+  const [assign, setAssign] = useState<Record<string, TeamId>>({});
   const [teams, setTeams] = useState<Team[]>(DEFAULT_TEAMS);
   const [status, setStatus] = useState<RoomState["status"]>("lobby");
   const [choice, setChoice] = useState<GameChoice | null>(null);
@@ -67,11 +70,17 @@ export default function HostApp() {
   const presenterMsgRef = useRef<{ question: string; answer: string } | null>(null);
   const privateRef = useRef(new Map<string, PrivateData>());
 
+  /** اللاعبين مع فرقهم حسب توزيع الشاشة */
+  const players: PlayerMeta[] = useMemo(
+    () => present.map((p) => ({ ...p, team: assign[p.id] ?? "a" })),
+    [present, assign],
+  );
+
   const presenterId = useMemo(() => players.find((p) => p.pin === pin)?.id ?? null, [players, pin]);
 
   const roomState: RoomState = useMemo(
-    () => ({ status, teams, presenterId, game, results }),
-    [status, teams, presenterId, game, results],
+    () => ({ status, teams, assign, presenterId, game, results }),
+    [status, teams, assign, presenterId, game, results],
   );
   const roomStateRef = useRef(roomState);
   useEffect(() => {
@@ -99,7 +108,22 @@ export default function HostApp() {
 
     ch.on("presence", { event: "sync" }, () => {
       const all = flattenPresence(ch.presenceState<Meta>() as unknown as Record<string, Meta[]>);
-      setPlayers(all.filter((m): m is PlayerMeta => m.role === "player"));
+      const list = all.filter((m): m is PlayerPresence => m.role === "player");
+      setPresent(list);
+      // اللي يدخل جديد يروح للفريق الأقل، والمضيف يقدر يسحبه بعدين
+      setAssign((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const pl of list) {
+          if (next[pl.id]) continue;
+          const here = list.filter((x) => next[x.id]);
+          const a = here.filter((x) => next[x.id] === "a").length;
+          const b = here.length - a;
+          next[pl.id] = a <= b ? "a" : "b";
+          changed = true;
+        }
+        return changed ? next : prev;
+      });
     })
       .on("presence", { event: "join" }, () => {
         broadcast(roomStateRef.current);
@@ -175,6 +199,7 @@ export default function HostApp() {
         teams={teams}
         presenterId={presenterId}
         onRename={(id, name) => setTeams((t) => t.map((x) => (x.id === id ? { ...x, name } : x)))}
+        onMove={(playerId, team) => setAssign((a) => ({ ...a, [playerId]: team }))}
         onStart={() => setStatus("picking")}
       />
     );

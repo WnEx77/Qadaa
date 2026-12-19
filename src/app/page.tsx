@@ -3,13 +3,6 @@ import Dallool from "@/components/Dallool";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
 import { games } from "@/lib/games";
 
-const playerOptions = [
-  { label: "🧍🧍 ٢", value: 2 },
-  { label: "🧍🧍🧍 ٣", value: 3 },
-  { label: "👨‍👩‍👧‍👦 ٤", value: 4 },
-  { label: "🎉 +٥", value: 5 },
-];
-
 const steps = [
   { emoji: "📺", title: "١. افتحوه على التلفزيون", body: "من اللابتوب أو متصفح الشاشة، واختاروا لعبتكم." },
   { emoji: "📱", title: "٢. امسحوا الباركود", body: "كل واحد من جواله، بدون تحميل ولا حساب." },
@@ -32,20 +25,6 @@ export default function Home() {
             <p className="max-w-[520px] text-lg leading-relaxed md:text-[21px]">
               أسئلة وتحديات على شاشة التلفزيون، وجوالاتكم هي الجرس. بدون تحميل، وتبدأون في دقيقة.
             </p>
-            <div className="flex flex-col gap-2.5">
-              <span className="font-medium">كم واحد بالقعدة؟</span>
-              <div className="flex flex-wrap gap-2.5">
-                {playerOptions.map((p) => (
-                  <button
-                    key={p.value}
-                    type="button"
-                    className="h-[52px] rounded-2xl bg-paper px-4 text-lg hover:ring-[3px] hover:ring-coffee"
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/host"
@@ -69,7 +48,6 @@ export default function Home() {
                 </button>
               </form>
             </div>
-            <span className="text-sm">🚧 الألعاب توصل قريب، الحين تقدرون تجربون الغرف.</span>
           </div>
           <div className="flex min-w-0 flex-[0_1_380px] flex-col items-center">
             <span className="-rotate-3 self-start rounded-[26px_26px_26px_6px] bg-white px-5 py-4 text-xl font-medium leading-normal">
@@ -123,7 +101,7 @@ export default function Home() {
           <div className="flex flex-[1_1_360px] flex-col gap-1.5">
             <h2 className="font-display text-4xl leading-tight md:text-[44px]">كل الألعاب ببلاش! 😳</h2>
             <p className="text-lg leading-relaxed">
-              انبسطتوا؟ اسقوا دلّول فنجال ☕ ودعمكم يخلينا نضيف ألعاب وأسئلة جديدة.
+              انبسطتوا؟ قهووا دلّول ☕ دعمكم يخلينا نضيف ألعاب وأسئلة جديدة.
             </p>
           </div>
           <SupportButton className="px-7 py-4 font-display text-[24px] shadow-[0_6px_0_var(--color-saffron-dark)]" />

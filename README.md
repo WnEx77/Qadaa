@@ -16,7 +16,7 @@ npm run dev
 انسخ `.env.example` إلى `.env.local` وحط رابط صفحتك في Buy Me a Coffee:
 
 ```
-NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/اسمك
+NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 ```
 
 وفي Vercel: Settings ← Environment Variables، وأضف نفس المتغير.

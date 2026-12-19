@@ -67,7 +67,7 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
           rel="noopener noreferrer"
           className="rounded-full bg-saffron px-5 py-3 text-lg font-medium"
         >
-          ☕ انبسطتوا؟ اسقوا دلّول فنجال
+          ☕ انبسطتوا؟ قهووا دلّول
         </a>
         <button
           type="button"

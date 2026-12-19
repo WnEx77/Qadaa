@@ -10,7 +10,7 @@ export function SupportButton({ className = "" }: { className?: string }) {
       rel="noopener noreferrer"
       className={`inline-flex items-center gap-2 rounded-full bg-saffron px-5 py-2.5 font-medium text-coffee hover:brightness-95 ${className}`}
     >
-      ☕ اسقِ دلّول قهوة
+      ☕ قهووا دلّول
     </a>
   );
 }

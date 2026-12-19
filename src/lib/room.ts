@@ -29,13 +29,17 @@ export type PlayerMeta = {
   id: string;
   name: string;
   emoji: string;
+  /** الفريق تحدده الشاشة، مو الجوال */
   team: TeamId;
   pin?: string;
 };
 
+/** اللي يرسله الجوال في الحضور: بدون فريق */
+export type PlayerPresence = Omit<PlayerMeta, "team">;
+
 export type HostMeta = { role: "host"; id: string };
 
-export type Meta = PlayerMeta | HostMeta;
+export type Meta = PlayerPresence | HostMeta;
 
 /** الأسرع يكسب: اللي تشوفه الجوالات */
 export type FastestState = {
@@ -132,6 +136,8 @@ export type Results = {
 export type RoomState = {
   status: "lobby" | "picking" | "playing" | "results";
   teams: Team[];
+  /** توزيع اللاعبين على الفرق: id اللاعب → الفريق */
+  assign: Record<string, TeamId>;
   presenterId: string | null;
   game: GameState | null;
   results: Results | null;

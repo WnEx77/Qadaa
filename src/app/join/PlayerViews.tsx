@@ -236,7 +236,7 @@ export function ResultsPlayer({ room, myTeam }: { room: RoomState; myTeam: TeamI
           rel="noopener noreferrer"
           className="flex h-14 items-center justify-center rounded-2xl bg-saffron font-display text-2xl"
         >
-          ☕ اسقوا دلّول فنجال
+          ☕ قهووا دلّول
         </a>
       </div>
     </>

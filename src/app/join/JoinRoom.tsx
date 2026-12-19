@@ -19,10 +19,9 @@ import {
   DEFAULT_TEAMS,
   type Meta,
   type PlayerAction,
-  type PlayerMeta,
+  type PlayerPresence,
   type PrivateData,
   type RoomState,
-  type TeamId,
   channelName,
   deviceId,
   flattenPresence,
@@ -50,7 +49,6 @@ export default function JoinRoom() {
   const [name, setName] = useState(profile.name ?? "");
   const [emoji, setEmoji] = useState(profile.emoji ?? AVATARS[0]);
   const [myId, setMyId] = useState<string | null>(null);
-  const [team, setTeam] = useState<TeamId>("a");
   const [isPresenter, setIsPresenter] = useState(false);
   const [pin, setPin] = useState("");
   const [phase, setPhase] = useState<Phase>("form");
@@ -58,7 +56,7 @@ export default function JoinRoom() {
   const [presenter, setPresenter] = useState<PresenterInfo | null>(null);
   const [secret, setSecret] = useState<PrivateData>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const meRef = useRef<PlayerMeta | null>(null);
+  const meRef = useRef<PlayerPresence | null>(null);
 
   useEffect(() => () => void channelRef.current?.unsubscribe(), []);
 
@@ -67,12 +65,11 @@ export default function JoinRoom() {
     if (cleanCode.length !== 4 || !name.trim()) return;
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), emoji }));
 
-    const me: PlayerMeta = {
+    const me: PlayerPresence = {
       role: "player",
       id: deviceId(),
       name: name.trim().slice(0, 16),
       emoji,
-      team,
       ...(isPresenter && pin ? { pin: normalizeDigits(pin) } : {}),
     };
     meRef.current = me;
@@ -118,14 +115,6 @@ export default function JoinRoom() {
       });
   };
 
-  const switchTeam = async (t: TeamId) => {
-    setTeam(t);
-    if (meRef.current && channelRef.current) {
-      meRef.current = { ...meRef.current, team: t };
-      await channelRef.current.track(meRef.current);
-    }
-  };
-
   const leave = () => {
     channelRef.current?.unsubscribe();
     channelRef.current = null;
@@ -136,6 +125,7 @@ export default function JoinRoom() {
   const send = (a: PlayerAction) => channelRef.current?.send({ type: "broadcast", event: "action", payload: a });
 
   const teams = room?.teams ?? DEFAULT_TEAMS;
+  const team = myId ? room?.assign?.[myId] : undefined;
   const myTeam = teams.find((t) => t.id === team);
   const amPresenter = room?.presenterId && room.presenterId === myId;
 
@@ -194,22 +184,6 @@ export default function JoinRoom() {
             </div>
           </fieldset>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 font-medium">فريقك</legend>
-            <div className="grid grid-cols-2 gap-3">
-              {DEFAULT_TEAMS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={team === t.id}
-                  onClick={() => setTeam(t.id)}
-                  className={`h-16 rounded-2xl font-display text-2xl ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${team === t.id ? "ring-[3px] ring-coffee" : "opacity-70"}`}
-                >
-                  {t.emoji} {t.name}
-                </button>
-              ))}
-            </div>
-          </fieldset>
 
           <label className="flex items-center gap-3">
             <input
@@ -279,9 +253,7 @@ export default function JoinRoom() {
           <span className="text-4xl leading-none">{emoji}</span>
           <div className="flex flex-col">
             <span className="text-lg font-bold">{name}</span>
-            <span className="text-sm">
-              {myTeam?.emoji} {myTeam?.name}
-            </span>
+            <span className="text-sm">{myTeam ? `${myTeam.emoji} ${myTeam.name}` : "⏳ ننتظر الفريق"}</span>
           </div>
         </div>
         <span dir="ltr" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium">
@@ -301,22 +273,14 @@ export default function JoinRoom() {
             <p className="font-display text-4xl">أنت داخل! ✅</p>
             <p className="text-lg">عيونك على التلفزيون، وننتظر المضيف يبدأ.</p>
           </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">تبي تغيّر فريقك؟</span>
-            <div className="grid grid-cols-2 gap-3">
-              {teams.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={team === t.id}
-                  onClick={() => switchTeam(t.id)}
-                  className={`h-14 rounded-2xl font-display text-xl ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${team === t.id ? "ring-[3px] ring-coffee" : "opacity-60"}`}
-                >
-                  {t.emoji} {t.name}
-                </button>
-              ))}
+          {myTeam && (
+            <div
+              className={`rounded-[22px] px-4 py-4 text-center font-display text-2xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
+            >
+              فريقك: {myTeam.emoji} {myTeam.name}
+              <span className="mt-1 block font-sans text-sm font-normal">المضيف يوزّع الفرق من الشاشة</span>
             </div>
-          </div>
+          )}
         </>
       )}
 
@@ -344,11 +308,11 @@ export default function JoinRoom() {
           room={room}
           card={secret?.kind === "taboo-card" ? secret : null}
           myId={myId}
-          myTeam={team}
+          myTeam={team ?? "a"}
           send={send}
         />
       )}
-      {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team} />}
+      {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} />}
     </Shell>
   );
 }

@@ -16,6 +16,7 @@ export default function LobbyView({
   teams,
   presenterId,
   onRename,
+  onMove,
   onStart,
 }: {
   code: string;
@@ -26,9 +27,12 @@ export default function LobbyView({
   teams: Team[];
   presenterId: string | null;
   onRename: (id: TeamId, name: string) => void;
+  onMove: (playerId: string, team: TeamId) => void;
   onStart: () => void;
 }) {
   const [showPin, setShowPin] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<TeamId | null>(null);
   const joinUrl = `${origin}/join?code=${code}`;
   const byTeam = (id: TeamId) => players.filter((p) => p.team === id);
   const canStart = players.length >= 1;
@@ -66,31 +70,80 @@ export default function LobbyView({
           </span>
         </section>
 
-        <section className="grid min-w-[300px] flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
-          {teams.map((t) => (
-            <div key={t.id} className={`flex flex-col gap-3 rounded-[28px] p-5 ${t.id === "a" ? "bg-saffron" : "bg-mint"}`}>
-              <label className="flex items-center gap-2 font-display text-[34px]">
-                <span>{t.emoji}</span>
-                <input
-                  aria-label={`اسم الفريق ${t.name}`}
-                  value={t.name}
-                  onChange={(e) => onRename(t.id, e.target.value)}
-                  className="w-full min-w-0 bg-transparent outline-none focus:underline"
-                  maxLength={16}
-                />
-              </label>
-              {byTeam(t.id).length === 0 && <span className="text-[17px] opacity-80">⏳ بانتظار لاعبين…</span>}
-              {byTeam(t.id).map((p, i) => (
-                <span
-                  key={p.id}
-                  className={`self-start rounded-2xl bg-paper px-4 py-2.5 text-xl font-medium ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}
-                >
-                  {p.emoji} {p.name}
-                  {p.id === presenterId && <span className="ms-2 text-sm text-shemagh">🎤 المقدّم</span>}
-                </span>
-              ))}
-            </div>
-          ))}
+        <section className="flex min-w-[300px] flex-1 flex-col gap-3">
+          <span className="text-[15px] font-medium">
+            ✋ اسحبوا الأسامي بين الفريقين، واضغطوا على اسم الفريق تغيّرونه
+          </span>
+          <div className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
+            {teams.map((t) => (
+              <div
+                key={t.id}
+                onDragOver={(e) => {
+                  if (!dragging) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (over !== t.id) setOver(t.id);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const id = e.dataTransfer.getData("text/plain") || dragging;
+                  if (id) onMove(id, t.id);
+                  setDragging(null);
+                  setOver(null);
+                }}
+                className={`flex flex-col gap-3 rounded-[28px] p-5 transition ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${over === t.id ? "scale-[1.02] ring-[4px] ring-coffee" : ""}`}
+              >
+                <label className="flex items-center gap-2 font-display text-[34px]">
+                  <span>{t.emoji}</span>
+                  <input
+                    aria-label={`اسم الفريق ${t.name}`}
+                    value={t.name}
+                    onChange={(e) => onRename(t.id, e.target.value)}
+                    className="w-full min-w-0 rounded-xl bg-transparent px-1 outline-none hover:bg-white/40 focus:bg-white/60"
+                    maxLength={16}
+                  />
+                  <span aria-hidden className="text-xl opacity-60">✏️</span>
+                </label>
+                {byTeam(t.id).length === 0 && (
+                  <span className="rounded-2xl border-[3px] border-dashed border-coffee/30 px-4 py-6 text-center text-[17px] opacity-80">
+                    {dragging ? "حطّه هنا 👇" : "⏳ ما فيه أحد… اسحبوا لاعب لهنا"}
+                  </span>
+                )}
+                {byTeam(t.id).map((p, i) => (
+                  <span
+                    key={p.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", p.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      setDragging(p.id);
+                    }}
+                    onDragEnd={() => {
+                      setDragging(null);
+                      setOver(null);
+                    }}
+                    className={`flex cursor-grab items-center gap-2 self-start rounded-2xl bg-paper px-4 py-2.5 text-xl font-medium active:cursor-grabbing ${dragging === p.id ? "opacity-40" : ""} ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}
+                  >
+                    <span aria-hidden className="text-base opacity-40">⠿</span>
+                    {p.emoji} {p.name}
+                    {p.id === presenterId && <span className="text-sm text-shemagh">🎤 المقدّم</span>}
+                    <button
+                      type="button"
+                      onClick={() => onMove(p.id, t.id === "a" ? "b" : "a")}
+                      aria-label={`انقل ${p.name} للفريق الثاني`}
+                      title="انقله للفريق الثاني"
+                      className="ms-1 rounded-full bg-white px-2 text-base hover:bg-sand"
+                    >
+                      ⇄
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="hidden flex-[0_0_220px] flex-col items-center justify-end gap-1.5 xl:flex">
