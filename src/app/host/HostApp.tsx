@@ -40,6 +40,16 @@ function loadOrCreateRoom() {
   return fresh;
 }
 
+/** توزيع الفرق وأسماؤها: ينحفظون للتبويب عشان تحديث الشاشة ما يلخبطهم */
+const TEAMS_KEY = "qadaa-host-teams";
+function loadTeams(): { teams: Team[]; assign: Record<string, TeamId> } {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(TEAMS_KEY) ?? "null");
+    if (saved?.teams?.length === 2 && saved.assign) return saved;
+  } catch {}
+  return { teams: DEFAULT_TEAMS, assign: {} };
+}
+
 /** اللي تحتاجه كل لعبة من الشاشة */
 export type HostContext = {
   players: PlayerMeta[];
@@ -59,8 +69,12 @@ export default function HostApp() {
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
   const [present, setPresent] = useState<PlayerPresence[]>([]);
-  const [assign, setAssign] = useState<Record<string, TeamId>>({});
-  const [teams, setTeams] = useState<Team[]>(DEFAULT_TEAMS);
+  const [assign, setAssign] = useState<Record<string, TeamId>>(saved.assign);
+  useEffect(() => {
+    sessionStorage.setItem(TEAMS_KEY, JSON.stringify({ teams, assign }));
+  }, [teams, assign]);
+  const [saved] = useState(loadTeams);
+  const [teams, setTeams] = useState<Team[]>(saved.teams);
   const [status, setStatus] = useState<RoomState["status"]>("lobby");
   const [choice, setChoice] = useState<GameChoice | null>(null);
   const [game, setGame] = useState<GameState | null>(null);

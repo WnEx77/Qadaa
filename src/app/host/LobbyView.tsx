@@ -79,6 +79,7 @@ export default function LobbyView({
 
   const newRoom = () => {
     sessionStorage.removeItem("qadaa-host");
+    sessionStorage.removeItem("qadaa-host-teams");
     window.location.reload();
   };
 
