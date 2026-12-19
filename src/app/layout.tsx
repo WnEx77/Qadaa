@@ -1,12 +1,35 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
 import { ReportModal } from "@/components/ReportButton";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "قعدة | ألعاب الجمعات",
-  description:
-    "ألعاب أسئلة وتحديات على شاشة التلفزيون، وجوالاتكم هي الجرس. بدون تحميل، وتبدأون في دقيقة.",
+  description: SITE_DESCRIPTION,
+  applicationName: "قعدة",
+  openGraph: {
+    type: "website",
+    locale: "ar_SA",
+    siteName: "قعدة",
+    title: "قعدة | ألعاب الجمعات ☕",
+    description: SITE_DESCRIPTION,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "قعدة: ألعاب الجمعات مع دلّول" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "قعدة | ألعاب الجمعات ☕",
+    description: SITE_DESCRIPTION,
+    images: ["/og.png"],
+  },
+  appleWebApp: { title: "قعدة", capable: true, statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#D62839",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

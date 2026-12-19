@@ -102,6 +102,9 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
         >
           ☕ انبسطتوا؟ قهووا دلّول
         </a>
+        <a href="/feedback" target="_blank" className="rounded-full bg-white px-5 py-3 text-lg font-medium">
+          💬 قولوا رأيكم
+        </a>
         <button
           type="button"
           onClick={onAgain}

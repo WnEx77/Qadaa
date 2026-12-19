@@ -285,6 +285,9 @@ function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
         >
           ☕ قهووا دلّول
         </a>
+        <a href="/feedback" target="_blank" className="flex h-12 items-center justify-center rounded-2xl bg-sand text-lg font-bold">
+          💬 قول رأيك بقعدة
+        </a>
       </div>
     </>
   );
@@ -685,6 +688,9 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
           className="flex h-14 items-center justify-center rounded-2xl bg-saffron font-display text-2xl"
         >
           ☕ قهووا دلّول
+        </a>
+        <a href="/feedback" target="_blank" className="flex h-12 items-center justify-center rounded-2xl bg-sand text-lg font-bold">
+          💬 قول رأيك بقعدة
         </a>
       </div>
     </>

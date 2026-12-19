@@ -24,6 +24,13 @@ export function Header() {
           <Dallool className="h-[62px] w-[52px]" title="شعار قعدة" />
           <span className="font-display text-[44px] leading-none">قعدة</span>
         </Link>
+        <Link
+          href="/feedback"
+          className="-rotate-3 rounded-full bg-coffee px-3 py-1 text-[13px] font-bold text-paper no-underline hover:bg-shemagh"
+          title="قعدة للحين تجريبية، وننتظر رأيكم"
+        >
+          🧪 نسخة تجريبية – قول رأيك
+        </Link>
         <nav className="flex flex-wrap items-center gap-5 text-[17px] font-medium md:gap-7">
           <Link href="/#games" className="hover:text-shemagh">
             الألعاب 🎲
