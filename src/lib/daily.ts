@@ -137,4 +137,13 @@ export function streak(key: string) {
   return n;
 }
 
+/** «يوم واحد»، «يومين»، «٣ أيام»، «١١ يوم» */
+export function daysLabel(n: number) {
+  const ar = (x: number) => x.toLocaleString("ar-SA");
+  if (n === 1) return "يوم واحد";
+  if (n === 2) return "يومين";
+  if (n <= 10) return `${ar(n)} أيام`;
+  return `${ar(n)} يوم`;
+}
+
 export const MARK_EMOJI: Record<Mark, string> = { c: "🟩", w: "🟥", t: "⬜" };

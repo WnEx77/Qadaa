@@ -158,7 +158,8 @@ export default function Top10Host({ ctx, code }: { ctx: HostContext; code: strin
       ),
       points,
       turn: core.turn,
-      secsLeft,
+      // من المؤقت مباشرة، عشان أول رسالة بعد تغيّر الدور ما تطلع بالرقم القديم
+      secsLeft: core.phase === "guess" ? Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000)) : 0,
       scores: core.scores,
       last: core.last,
       seq: core.seq,

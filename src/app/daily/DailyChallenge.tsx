@@ -12,6 +12,7 @@ import {
   MARK_EMOJI,
   type Mark,
   dateLabel,
+  daysLabel,
   loadDaily,
   msUntilNext,
   saveResult,
@@ -130,7 +131,7 @@ export default function DailyChallenge() {
     const s = streak(key);
     return (
       <Middle mood="happy" title={`تحدي اليوم · ${dateLabel(key)}`} body="١٠ أسئلة، نفسها للكل اليوم. ٢٠ ثانية لكل سؤال، وكل ما جاوبت أسرع نقاطك أكثر.">
-        {s > 0 && <span className="rounded-full bg-white px-4 py-2 font-medium">🔥 سلسلتك {ar(s)} أيام، لا تقطعها!</span>}
+        {s > 0 && <span className="rounded-full bg-white px-4 py-2 font-medium">🔥 سلسلتك {daysLabel(s)}، لا تقطعها!</span>}
         <button
           type="button"
           onClick={start}
@@ -235,7 +236,7 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
     "☕ قعدة · تحدي اليوم",
     `${dateLabel(dateKey)} · ${ar(correct)}/${ar(result.marks.length)} · ⭐ ${ar(result.score)}`,
     result.marks.map((x) => MARK_EMOJI[x]).join(""),
-    ...(s > 1 ? [`🔥 سلسلة ${ar(s)} أيام`] : []),
+    ...(s > 1 ? [`🔥 سلسلة ${daysLabel(s)}`] : []),
     `${location.origin}/daily`,
   ].join("\n");
 
@@ -266,7 +267,7 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
         <span className="text-[34px] tracking-[2px]">{result.marks.map((x) => MARK_EMOJI[x]).join("")}</span>
         <div className="flex flex-wrap justify-center gap-2">
           <span className="rounded-full bg-sand px-4 py-1.5 font-bold">⭐ {ar(result.score)} نقطة</span>
-          {s > 0 && <span className="rounded-full bg-sand px-4 py-1.5 font-bold">🔥 سلسلة {ar(s)} أيام</span>}
+          {s > 1 && <span className="rounded-full bg-sand px-4 py-1.5 font-bold">🔥 سلسلة {daysLabel(s)}</span>}
         </div>
       </div>
 

@@ -21,7 +21,7 @@ export function winnerOf(r: Results): TeamId | "tie" {
 export default function ResultsHost({ results, teams, onAgain }: { results: Results; teams: Team[]; onAgain: () => void }) {
   const w = winnerOf(results);
   const team = (t: TeamId) => teams.find((x) => x.id === t)!;
-  const top = results.kind === "fastest" || results.kind === "outsider" ? results.players.filter((p) => p.score > 0).slice(0, 3) : [];
+  const top = results.kind === "fastest" || results.kind === "outsider" || results.kind === "top10" ? results.players.filter((p) => p.score > 0).slice(0, 3) : [];
 
   return (
     <HostShell title={TITLES[results.kind]}>
@@ -50,7 +50,7 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
             ))}
           {top.length > 0 && (
             <div className="flex flex-col gap-2 rounded-[24px] bg-white p-4">
-              <span className="font-medium">{results.kind === "fastest" ? "أسرع اللاعبين ⚡" : "أبطال الجولة 🕵️"}</span>
+              <span className="font-medium">{results.kind === "fastest" ? "أسرع اللاعبين ⚡" : results.kind === "top10" ? "أكثر واحد جاب أجوبة 🔟" : "أبطال الجولة 🕵️"}</span>
               {top.map((p, i) => (
                 <span key={p.name + i} className="text-xl">
                   {["🥇", "🥈", "🥉"][i]} {p.emoji} {p.name} · {ar(p.score)}
