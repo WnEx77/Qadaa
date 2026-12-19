@@ -37,12 +37,78 @@ export type HostMeta = { role: "host"; id: string };
 
 export type Meta = PlayerMeta | HostMeta;
 
+/** الأسرع يكسب: اللي تشوفه الجوالات */
+export type FastestState = {
+  kind: "fastest";
+  phase: "loading" | "question" | "reveal";
+  index: number;
+  total: number;
+  questionId: string;
+  category: string;
+  question: string;
+  options: string[];
+  durationMs: number;
+  answeredIds: string[];
+  correctIndex: number | null;
+  roundPoints: Record<string, number>;
+  scores: Record<string, number>;
+};
+
+export type CellStatus = TeamId | "none" | null;
+export type Helpers = { double: boolean; block: boolean; swap: boolean };
+
+/** لوحة التحدي: اللي تشوفه الجوالات */
+export type BoardState = {
+  kind: "board";
+  phase: "loading" | "pick" | "question" | "reveal";
+  categories: { name: string; emoji: string }[];
+  cells: CellStatus[][];
+  turn: TeamId;
+  scores: Record<TeamId, number>;
+  helpers: Record<TeamId, Helpers>;
+  doubleArmed: boolean;
+  current: {
+    cat: number;
+    row: number;
+    value: number;
+    question: string;
+    blocked: TeamId | null;
+    doubled: boolean;
+  } | null;
+  answer: string | null;
+  lastResult: { winner: TeamId | "none"; points: number } | null;
+};
+
+export type GameState = FastestState | BoardState;
+
+export type Results = {
+  kind: GameState["kind"];
+  teamScores: Record<TeamId, number>;
+  players: { name: string; emoji: string; team: TeamId; score: number }[];
+};
+
 /** ما يرسله المضيف لكل الجوالات */
 export type RoomState = {
-  status: "lobby" | "started";
+  status: "lobby" | "picking" | "playing" | "results";
   teams: Team[];
   presenterId: string | null;
+  game: GameState | null;
+  results: Results | null;
 };
+
+/** اللي ترسله الجوالات للشاشة */
+export type PlayerAction =
+  | { type: "answer"; from: string; questionId: string; option: number }
+  | { type: "judge"; from: string; winner: TeamId | "none" }
+  | { type: "reveal"; from: string };
+
+export const BOARD_VALUES = [200, 200, 400, 400, 600, 600] as const;
+export const BOARD_DIFFICULTY = [1, 1, 2, 2, 3, 3] as const;
+
+export const otherTeam = (t: TeamId): TeamId => (t === "a" ? "b" : "a");
+
+/** أرقام عربية للعرض */
+export const ar = (n: number) => n.toLocaleString("ar-SA");
 
 export const AVATARS = ["😎", "🤓", "🥸", "🤠", "😂", "🥳", "🤩", "😇", "🦁", "🐫"];
 

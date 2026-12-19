@@ -1,0 +1,244 @@
+"use client";
+
+import { useState } from "react";
+import Dallool from "@/components/Dallool";
+import { SUPPORT_URL } from "@/lib/games";
+import {
+  type BoardState,
+  type FastestState,
+  type PlayerAction,
+  type RoomState,
+  type TeamId,
+  ar,
+} from "@/lib/room";
+
+type Send = (a: PlayerAction) => void;
+export type PresenterInfo = { question: string | null; answer: string | null };
+
+const OPTION_STYLES = [
+  { mark: "🐪", cls: "bg-saffron text-coffee", tilt: "-rotate-[1.5deg]" },
+  { mark: "🌴", cls: "bg-cardamom text-white", tilt: "rotate-[1.5deg]" },
+  { mark: "☕", cls: "bg-shemagh text-white", tilt: "rotate-1" },
+  { mark: "🌙", cls: "bg-coffee text-paper", tilt: "-rotate-1" },
+];
+
+function Center({ mood, title, body }: { mood: "happy" | "wow" | "think" | "sad"; title: string; body?: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <Dallool mood={mood} className="h-[210px] w-[178px]" />
+      <p className="font-display text-4xl">{title}</p>
+      {body && <p className="text-lg">{body}</p>}
+    </div>
+  );
+}
+
+export function PickingView() {
+  return <Center mood="think" title="نختار اللعبة… 🎲" body="عيونكم على التلفزيون." />;
+}
+
+export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: string; send: Send }) {
+  const [picked, setPicked] = useState<{ q: string; option: number } | null>(null);
+  const myPick = picked?.q === game.questionId ? picked.option : null;
+  const answered = myPick !== null || game.answeredIds.includes(myId);
+  const myTotal = game.scores[myId] ?? 0;
+
+  if (game.phase === "reveal") {
+    const got = game.roundPoints[myId];
+    const correct = myPick !== null && myPick === game.correctIndex;
+    return (
+      <>
+        <Center
+          mood={correct ? "wow" : "sad"}
+          title={correct ? `صح عليك! +${ar(got ?? 0)} 🔥` : myPick === null ? "ما لحقت 😅" : "قريبة… بس لا 😅"}
+          body={game.correctIndex !== null ? `الجواب: ${OPTION_STYLES[game.correctIndex].mark} ${game.options[game.correctIndex]}` : undefined}
+        />
+        <MyScore score={myTotal} />
+      </>
+    );
+  }
+
+  if (answered) {
+    return (
+      <>
+        <Center mood="think" title="تم! ✅" body="ننتظر الباقين… عيونك على التلفزيون." />
+        <MyScore score={myTotal} />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <p className="text-center font-medium">
+        سؤال {ar(game.index + 1)} من {ar(game.total)} · السؤال على التلفزيون 👀
+      </p>
+      <div className="grid flex-1 grid-cols-2 grid-rows-2 gap-3">
+        {game.options.map((o, i) => {
+          const st = OPTION_STYLES[i];
+          return (
+            <button
+              key={o}
+              type="button"
+              onClick={() => {
+                setPicked({ q: game.questionId, option: i });
+                navigator.vibrate?.(30);
+                send({ type: "answer", from: myId, questionId: game.questionId, option: i });
+              }}
+              className={`flex flex-col items-center justify-center gap-2 rounded-[26px] p-3 ${st.cls} ${st.tilt} active:scale-95`}
+            >
+              <span className="text-5xl leading-none">{st.mark}</span>
+              <span className="font-display text-2xl leading-tight">{o}</span>
+            </button>
+          );
+        })}
+      </div>
+      <MyScore score={myTotal} />
+    </>
+  );
+}
+
+function MyScore({ score }: { score: number }) {
+  return (
+    <div className="flex items-center justify-between rounded-[18px] bg-mint px-4 py-2.5">
+      <span className="font-medium">نقاطك ⭐</span>
+      <span className="font-display text-3xl">{ar(score)}</span>
+    </div>
+  );
+}
+
+export function BoardPlayer({
+  game,
+  room,
+  isPresenter,
+  presenter,
+  myId,
+  send,
+}: {
+  game: BoardState;
+  room: RoomState;
+  isPresenter: boolean;
+  presenter: PresenterInfo | null;
+  myId: string;
+  send: Send;
+}) {
+  const name = (t: TeamId) => {
+    const x = room.teams.find((y) => y.id === t)!;
+    return `${x.emoji} ${x.name}`;
+  };
+
+  const scores = (
+    <div className="grid grid-cols-2 gap-3">
+      {(["a", "b"] as TeamId[]).map((t) => (
+        <div
+          key={t}
+          className={`flex flex-col items-center rounded-[18px] p-2.5 ${t === "a" ? "bg-saffron" : "bg-mint"} ${game.turn === t ? "ring-[3px] ring-coffee" : ""}`}
+        >
+          <span className="text-sm">{name(t)}</span>
+          <span className="font-display text-3xl">{ar(game.scores[t])}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  if (isPresenter && game.phase === "question" && game.current) {
+    return (
+      <>
+        <div className="-rotate-1 rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">🎤 أنت المقدّم</div>
+        <div className="flex flex-col gap-3 rounded-[26px] bg-white p-5">
+          <span className="text-sm">
+            {game.categories[game.current.cat].emoji} {game.categories[game.current.cat].name} · {ar(game.current.value)}
+            {game.current.doubled ? " · ✖️٢" : ""}
+          </span>
+          <p className="font-display text-2xl leading-snug">{presenter?.question ?? game.current.question}</p>
+          <p className="rounded-2xl bg-cardamom px-4 py-2 font-display text-2xl text-white">✅ {presenter?.answer ?? "…"}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          {(["a", "b"] as TeamId[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              disabled={game.current?.blocked === t}
+              onClick={() => send({ type: "judge", from: myId, winner: t })}
+              className={`h-14 rounded-2xl font-display text-2xl ${t === "a" ? "bg-saffron" : "bg-mint"} disabled:opacity-40`}
+            >
+              ✅ {name(t)} جاوبوا صح
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => send({ type: "judge", from: myId, winner: "none" })}
+            className="h-14 rounded-2xl bg-white font-display text-2xl"
+          >
+            ❌ محد جاوب
+          </button>
+          {!game.answer && (
+            <button type="button" onClick={() => send({ type: "reveal", from: myId })} className="h-12 rounded-2xl underline">
+              👀 اكشف الجواب على الشاشة
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  const title =
+    game.phase === "pick"
+      ? `دور ${name(game.turn)} يختارون`
+      : game.phase === "question"
+        ? `${name(game.turn)} يجاوبون`
+        : game.lastResult?.winner && game.lastResult.winner !== "none"
+          ? `${name(game.lastResult.winner)} +${ar(game.lastResult.points)} 🔥`
+          : "محد جابها 😅";
+
+  return (
+    <>
+      {isPresenter && <div className="rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">🎤 أنت المقدّم: الأسئلة تطلع هنا</div>}
+      <Center mood={game.phase === "reveal" ? "wow" : "think"} title={title} body="عيونكم على التلفزيون 📺" />
+      {scores}
+    </>
+  );
+}
+
+export function ResultsPlayer({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
+  const r = room.results!;
+  const tie = r.teamScores.a === r.teamScores.b;
+  const winner: TeamId = r.teamScores.a > r.teamScores.b ? "a" : "b";
+  const won = !tie && winner === myTeam;
+  const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
+  const [copied, setCopied] = useState(false);
+
+  const share = async () => {
+    const text = `قعدة ${r.kind === "fastest" ? "⚡ الأسرع يكسب" : "🎯 لوحة التحدي"}\n${t("a").emoji} ${t("a").name} ${ar(r.teamScores.a)} · ${t("b").emoji} ${t("b").name} ${ar(r.teamScores.b)}\n${window.location.origin}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+      }
+    } catch {
+      /* ألغى المشاركة */
+    }
+  };
+
+  return (
+    <>
+      <Center
+        mood={won || tie ? "wow" : "sad"}
+        title={tie ? "تعادل! 🤝" : won ? "فزتوا! 🏆" : "المرة الجاية لكم 💪"}
+        body={`${t("a").emoji} ${ar(r.teamScores.a)} · ${t("b").emoji} ${ar(r.teamScores.b)}`}
+      />
+      <div className="flex flex-col gap-2">
+        <button type="button" onClick={share} className="h-14 rounded-2xl bg-white font-display text-2xl">
+          {copied ? "انتسخت ✅" : "📤 شارك النتيجة"}
+        </button>
+        <a
+          href={SUPPORT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-14 items-center justify-center rounded-2xl bg-saffron font-display text-2xl"
+        >
+          ☕ اسقوا دلّول فنجال
+        </a>
+      </div>
+    </>
+  );
+}

@@ -5,10 +5,12 @@ import { browser } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Dallool from "@/components/Dallool";
+import { BoardPlayer, FastestPlayer, PickingView, type PresenterInfo, ResultsPlayer } from "./PlayerViews";
 import {
   AVATARS,
   DEFAULT_TEAMS,
   type Meta,
+  type PlayerAction,
   type PlayerMeta,
   type RoomState,
   type TeamId,
@@ -44,6 +46,7 @@ export default function JoinRoom() {
   const [pin, setPin] = useState("");
   const [phase, setPhase] = useState<Phase>("form");
   const [room, setRoom] = useState<RoomState | null>(null);
+  const [presenter, setPresenter] = useState<PresenterInfo | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const meRef = useRef<PlayerMeta | null>(null);
 
@@ -79,6 +82,10 @@ export default function JoinRoom() {
         setPhase((p) => (p === "connecting" || p === "notfound" ? "waiting" : p));
       }
     })
+      .on("broadcast", { event: "presenter" }, ({ payload }) => {
+        const p = payload as { to: string | null } & PresenterInfo;
+        if (p.to === me.id) setPresenter({ question: p.question, answer: p.answer });
+      })
       .on("broadcast", { event: "room" }, ({ payload }) => {
         foundHost = true;
         setRoom(payload as RoomState);
@@ -111,6 +118,8 @@ export default function JoinRoom() {
     setRoom(null);
     setPhase("form");
   };
+
+  const send = (a: PlayerAction) => channelRef.current?.send({ type: "broadcast", event: "action", payload: a });
 
   const teams = room?.teams ?? DEFAULT_TEAMS;
   const myTeam = teams.find((t) => t.id === team);
@@ -246,8 +255,9 @@ export default function JoinRoom() {
     );
   }
 
-  // في الانتظار، أو اللعبة بدأت
-  const started = room?.status === "started";
+  // داخل الغرفة
+  const inLobby = !room || room.status === "lobby";
+  const g = room?.game;
   return (
     <Shell>
       <div className="flex items-center justify-between">
@@ -265,38 +275,46 @@ export default function JoinRoom() {
         </span>
       </div>
 
-      {amPresenter && (
-        <div className="-rotate-1 rounded-[22px] bg-shemagh px-4 py-3 text-center font-medium text-white">
-          🎤 أنت المقدّم! بتشوف الأجوبة هنا لما تبدأ اللعبة.
-        </div>
-      )}
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-        <Dallool mood={started ? "wow" : "happy"} className="h-[230px] w-[195px]" />
-        <p className="font-display text-4xl">{started ? "بدأنا! 🎉" : "أنت داخل! ✅"}</p>
-        <p className="text-lg">
-          {started ? "عيونكم على التلفزيون. الألعاب توصل في المرحلة الجاية." : "عيونك على التلفزيون، وننتظر المضيف يبدأ."}
-        </p>
-      </div>
-
-      {!started && (
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">تبي تغيّر فريقك؟</span>
-          <div className="grid grid-cols-2 gap-3">
-            {teams.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={team === t.id}
-                onClick={() => switchTeam(t.id)}
-                className={`h-14 rounded-2xl font-display text-xl ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${team === t.id ? "ring-[3px] ring-coffee" : "opacity-60"}`}
-              >
-                {t.emoji} {t.name}
-              </button>
-            ))}
+      {inLobby && (
+        <>
+          {amPresenter && (
+            <div className="-rotate-1 rounded-[22px] bg-shemagh px-4 py-3 text-center font-medium text-white">
+              🎤 أنت المقدّم! بتشوف الأجوبة هنا لما تبدأ اللعبة.
+            </div>
+          )}
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+            <Dallool mood="happy" className="h-[230px] w-[195px]" />
+            <p className="font-display text-4xl">أنت داخل! ✅</p>
+            <p className="text-lg">عيونك على التلفزيون، وننتظر المضيف يبدأ.</p>
           </div>
-        </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">تبي تغيّر فريقك؟</span>
+            <div className="grid grid-cols-2 gap-3">
+              {teams.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={team === t.id}
+                  onClick={() => switchTeam(t.id)}
+                  className={`h-14 rounded-2xl font-display text-xl ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${team === t.id ? "ring-[3px] ring-coffee" : "opacity-60"}`}
+                >
+                  {t.emoji} {t.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
       )}
+
+      {room?.status === "picking" && <PickingView />}
+      {room?.status === "playing" && !g && <PickingView />}
+      {room?.status === "playing" && g?.kind === "fastest" && myId && (
+        <FastestPlayer key={g.questionId} game={g} myId={myId} send={send} />
+      )}
+      {room?.status === "playing" && g?.kind === "board" && myId && (
+        <BoardPlayer game={g} room={room} isPresenter={!!amPresenter} presenter={presenter} myId={myId} send={send} />
+      )}
+      {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team} />}
     </Shell>
   );
 }
