@@ -7,12 +7,13 @@ export const metadata: Metadata = { title: "og", robots: { index: false } };
 export default function OgCard() {
   return (
     <div className="fixed inset-0 z-[100] flex h-[630px] w-[1200px] flex-col bg-saffron">
+      <style>{"html,body{overflow:hidden!important}"}</style>
       <div className="shemagh h-6" />
       <div className="flex flex-1 items-center gap-10 px-20">
         <div className="flex flex-1 flex-col gap-5">
           <span className="font-display text-[150px] leading-[0.9] text-shemagh">قعدة</span>
           <span className="font-display text-[58px] leading-tight text-coffee">ألعاب الجمعات على التلفزيون</span>
-          <span className="text-[34px] font-medium text-coffee">وجوالاتكم هي الجرس 📱 مجانية وبدون تحميل</span>
+          <span className="whitespace-nowrap text-[32px] font-medium text-coffee">جوالاتكم الجرس 📱 مجانية وبدون تحميل</span>
           <div className="mt-2 flex gap-3 text-[44px]">
             <span className="rounded-2xl bg-paper px-3 py-1">⚡</span>
             <span className="rounded-2xl bg-paper px-3 py-1">🎯</span>
