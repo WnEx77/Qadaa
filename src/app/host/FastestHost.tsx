@@ -1,7 +1,9 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
+import ReportButton from "@/components/ReportButton";
 import { type Category, fetchCategories, fetchQuestions, markSeen, shuffledOptions } from "@/lib/questions";
 import { type FastestState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import HostShell from "./HostShell";
@@ -134,6 +136,15 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
     }, 250);
     return () => clearInterval(t);
   }, [phase, reveal]);
+
+  // أصوات: الخيارات طلعت، كشف الجواب، وتكّات العد التنازلي
+  useEffect(() => {
+    if (phase === "question") sfx.pop();
+    if (phase === "reveal") sfx.correct();
+  }, [phase, index]);
+  useEffect(() => {
+    if (phase === "countdown") sfx.tick();
+  }, [phase, count]);
 
   // السؤال لحاله ٣ ثواني، بعدين تطلع الخيارات بالشاشة والجوالات مع بعض
   useEffect(() => {
@@ -324,7 +335,8 @@ export default function FastestHost({ ctx, code, category }: { ctx: HostContext;
             </div>
           )}
           {phase === "reveal" && (
-            <div className="mt-auto flex flex-wrap gap-2">
+            <div className="mt-auto flex flex-wrap items-center gap-2">
+              <ReportButton questionId={item.id} questionText={item.question} page="fastest" />
               {leaderboard.map((p, i) => (
                 <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
                   {p.emoji} {p.name} – <b>{ar(p.total)}</b>

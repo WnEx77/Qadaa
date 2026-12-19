@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { sfx } from "@/lib/sound";
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
 import { GAME_TITLES, type Results, type Team, type TeamId, ar } from "@/lib/room";
@@ -14,6 +16,7 @@ export function winnerOf(r: Results): TeamId | "tie" {
 const MEDALS = ["🥇", "🥈", "🥉"];
 
 export default function ResultsHost({ results, teams, onAgain }: { results: Results; teams: Team[]; onAgain: () => void }) {
+  useEffect(() => sfx.win(), []);
   const w = winnerOf(results);
   const team = (t: TeamId) => teams.find((x) => x.id === t)!;
   const top =

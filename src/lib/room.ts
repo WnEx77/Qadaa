@@ -153,7 +153,7 @@ export type CodenamesState = {
   remaining: Record<TeamId, number>;
   winner: TeamId | null;
   reason: "assassin" | "cleared" | null;
-  last: { index: number; name: string; color: CnColor } | null;
+  last: { index: number; name: string; color: CnColor; team?: TeamId } | null;
   /** بآخر اللعبة تنكشف الألوان كلها للكل */
   key: CnColor[] | null;
 };

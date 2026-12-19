@@ -49,6 +49,15 @@ export function Footer() {
         <Link href="/about" className="underline">
           عن قعدة
         </Link>
+        <Link href="/suggest" className="underline">
+          💡 اقترح سؤال
+        </Link>
+        <Link href="/privacy" className="underline">
+          الخصوصية
+        </Link>
+        <Link href="/terms" className="underline">
+          الشروط
+        </Link>
         <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
           ✉️ تواصل معنا: {SUPPORT_EMAIL}
         </a>

@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useState } from "react";
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
@@ -918,6 +919,7 @@ export function HivePlayer({
           onClick={() => {
             setBuzzedSeq(game.seq);
             navigator.vibrate?.(60);
+            sfx.buzz();
             send({ type: "buzz", from: myId, seq: game.seq });
           }}
           className="pop-in grid flex-1 place-items-center rounded-full bg-shemagh font-display text-6xl text-white shadow-[0_10px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-[0_5px_0_var(--color-shemagh-dark)] disabled:opacity-40"

@@ -1,7 +1,9 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
+import ReportButton from "@/components/ReportButton";
 import { type Category, fetchQuestions, markSeen } from "@/lib/questions";
 import {
   BOARD_DIFFICULTY,
@@ -114,6 +116,8 @@ export default function BoardHost({ ctx, code, categories }: { ctx: HostContext;
       if (winner !== "none") setScores((s) => ({ ...s, [winner]: s[winner] + points }));
       setCells((c) => c.map((col, ci) => col.map((v, ri) => (ci === current.cat && ri === current.row ? winner : v))));
       setLastResult({ winner, points });
+      if (winner === "none") sfx.wrong();
+      else sfx.correct();
       setShowAnswer(true);
       setPhase("reveal");
     },
@@ -268,8 +272,9 @@ export default function BoardHost({ ctx, code, categories }: { ctx: HostContext;
               <p className="-rotate-1 rounded-[22px] bg-cardamom px-6 py-3 font-display text-4xl text-white">✅ {currentQA.answer}</p>
             )}
             {phase === "reveal" && lastResult && (
-              <p className="text-2xl font-medium">
+              <p className="flex flex-wrap items-center gap-3 text-2xl font-medium">
                 {lastResult.winner === "none" ? "محد جابها 😅" : `${teamName(lastResult.winner)} +${ar(lastResult.points)} 🔥`}
+                {currentQA && <ReportButton questionId={currentQA.id} questionText={currentQA.question} page="board" />}
               </p>
             )}
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
@@ -114,6 +115,14 @@ export default function Top10Host({ ctx, code }: { ctx: HostContext; code: strin
     });
     return () => onAction(null);
   }, [onAction, list.id, applyGuess]);
+
+  // صوت لكل محاولة
+  const lastSlot = core.last ? core.last.slot : null;
+  useEffect(() => {
+    if (lastSlot === null) return;
+    if (lastSlot >= 0) sfx.correct();
+    else sfx.wrong();
+  }, [core.seq, lastSlot]);
 
   // كل ما تغيّر الدور، المؤقت يبدأ من جديد
   useEffect(() => {

@@ -2,6 +2,7 @@
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
+import { track } from "@vercel/analytics";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import {
   DEFAULT_TEAMS,
@@ -178,6 +179,16 @@ export default function HostApp() {
   useEffect(() => {
     if (conn === "live") broadcast(roomState);
   }, [roomState, conn, broadcast]);
+
+  // إحصائيات مجهولة: أي لعبة بدأت وكم لاعب (بدون أسماء)
+  useEffect(() => {
+    if (status === "playing" && choice) track("game_start", { game: choice.kind, players: roster.length });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, choice?.kind]);
+  useEffect(() => {
+    if (status === "results" && results) track("game_end", { game: results.kind });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   // وسط اللعبة: نحذّر قبل تحديث الشاشة لأن اللعبة الحالية بتضيع
   useEffect(() => {

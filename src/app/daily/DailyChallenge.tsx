@@ -3,7 +3,9 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import Link from "next/link";
+import { track } from "@vercel/analytics";
 import Dallool from "@/components/Dallool";
+import ReportButton from "@/components/ReportButton";
 import { SupportButton } from "@/components/SiteChrome";
 import {
   DAILY_COUNT,
@@ -96,6 +98,7 @@ export default function DailyChallenge() {
       if (index + 1 >= (items?.length ?? DAILY_COUNT)) {
         const r: DailyResult = { score, marks, picks };
         saveResult(key, r);
+        track("daily_done", { correct: marks.filter((m) => m === "c").length });
         setResult(r);
         setPhase("done");
       } else {
@@ -301,6 +304,7 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
                   {result.picks[i] && result.picks[i] !== it.answer && (
                     <span className="block text-shemagh line-through">{result.picks[i]}</span>
                   )}
+                  <ReportButton questionId={it.id} questionText={it.question} page="daily" className="mt-2 bg-sand" />
                 </li>
               ))}
             </ol>

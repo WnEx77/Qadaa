@@ -1,4 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
+import { setSoundEnabled, sfx, soundEnabled } from "@/lib/sound";
 
 /** الإطار المشترك لشاشات التلفزيون */
 export default function HostShell({
@@ -32,6 +36,28 @@ export default function HostShell({
         </header>
         {children}
       </div>
+      <SoundToggle />
     </div>
+  );
+}
+
+/** زر الصوت: يبان بزاوية الشاشة */
+function SoundToggle() {
+  const [on, setOn] = useState(soundEnabled);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const next = !on;
+        setSoundEnabled(next);
+        setOn(next);
+        if (next) sfx.pop();
+      }}
+      className="fixed bottom-4 end-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-white text-2xl shadow-md hover:scale-105"
+      aria-label={on ? "اكتم الصوت" : "شغّل الصوت"}
+      title={on ? "اكتم الصوت" : "شغّل الصوت"}
+    >
+      {on ? "🔊" : "🔇"}
+    </button>
   );
 }

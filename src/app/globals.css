@@ -158,3 +158,58 @@ body {
 .splash {
   opacity: 0;
 }
+
+/* ───── دلّول: رمشة، طفو، وقفزة ───── */
+.dallool-blink,
+.dallool-float,
+.dallool-hop {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.dallool-hop {
+  transform-origin: 50% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dallool-blink {
+    animation: dallool-blink 4.6s infinite;
+  }
+  .dallool-float {
+    animation: dallool-float 3.2s ease-in-out infinite;
+  }
+  .dallool-hop {
+    animation: dallool-hop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+}
+@keyframes dallool-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  95.5% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes dallool-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes dallool-hop {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.06, 0.92);
+  }
+  60% {
+    transform: translateY(-6%) scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}

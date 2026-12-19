@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
@@ -86,7 +87,7 @@ export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: s
       const revealed = [...c.revealed];
       revealed[index] = color;
       const left = remaining(revealed);
-      const next: Core = { ...c, revealed, last: { index, name, color } };
+      const next: Core = { ...c, revealed, last: { index, name, color, team: c.turn } };
       if (color === "x") return { ...next, phase: "over", winner: otherTeam(c.turn), reason: "assassin" };
       if (left.a === 0) return { ...next, phase: "over", winner: "a", reason: "cleared" };
       if (left.b === 0) return { ...next, phase: "over", winner: "b", reason: "cleared" };
@@ -124,6 +125,15 @@ export default function CodenamesHost({ ctx, code }: { ctx: HostContext; code: s
   }, [onAction, pick]);
 
   const left = remaining(core.revealed);
+
+  // صوت لكل بطاقة تنكشف
+  const lastPick = core.last;
+  useEffect(() => {
+    if (!lastPick) return;
+    if (lastPick.color === "x") sfx.doom();
+    else if (lastPick.color === lastPick.team) sfx.correct();
+    else sfx.wrong();
+  }, [lastPick]);
   useEffect(() => {
     publish({
       kind: "codenames",

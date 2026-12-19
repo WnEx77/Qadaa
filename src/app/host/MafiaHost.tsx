@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
@@ -187,6 +188,12 @@ export default function MafiaHost({ ctx, code }: { ctx: HostContext; code: strin
     return () => onAction(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onAction, resolveNight]);
+
+  useEffect(() => {
+    if (core.phase === "night") sfx.night();
+    if (core.phase === "verdict") sfx.pop();
+    if (core.phase === "over") sfx.win();
+  }, [core.phase]);
 
   // مؤقت النقاش بالنهار
   useEffect(() => {

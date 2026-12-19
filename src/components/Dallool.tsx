@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 export type Mood = "happy" | "wow" | "think" | "sad";
 
@@ -93,6 +93,9 @@ export default function Dallool({
   const f = FACES[mood];
   const ink = "#3B2418";
   const svgRef = useRef<SVGSVGElement>(null);
+  // كل دلّول يرمش بوقت مختلف عشان ما يرمشون كلهم مع بعض
+  const uid = useId();
+  const blinkDelay = ([...uid].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7) % 40) / 10;
   const eyesRef = useRef<SVGGElement>(null);
 
   // العيون تلحق الماوس: نحرّك البؤبؤ مباشرة بدون إعادة رسم
@@ -115,7 +118,10 @@ export default function Dallool({
         const pull = Math.min(1, dist / (160 * scale));
         const x = (dx / dist) * 5 * pull - f.px;
         const y = (dy / dist) * 5 * pull - (f.py - 160);
-        eyes.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
+        eyes.setAttribute(
+          "transform",
+          `translate(${x.toFixed(2)} ${y.toFixed(2)})`,
+        );
       });
     };
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -135,7 +141,9 @@ export default function Dallool({
       width={width}
       height={height}
       overflow="visible"
-      {...(x === undefined ? { role: "img", "aria-label": title } : { "aria-hidden": true })}
+      {...(x === undefined
+        ? { role: "img", "aria-label": title }
+        : { "aria-hidden": true })}
     >
       <defs>
         <pattern id="shmg" width="10" height="10" patternUnits="userSpaceOnUse">
@@ -144,35 +152,120 @@ export default function Dallool({
           <rect x="3.5" y="3.5" width="3" height="3" fill="#D62839" />
         </pattern>
       </defs>
-      <g stroke={ink} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
-        <path d="M150 142 C196 136 200 92 140 94" fill="none" strokeWidth="10" />
-        <path d="M150 142 C196 136 200 92 140 94" fill="none" stroke="#E9B44C" strokeWidth="3" />
-        <path d="M74 150 C50 140 30 110 12 78 C34 90 56 108 82 130 Z" fill="#E9B44C" />
-        <ellipse cx="110" cy="236" rx="52" ry="11" fill="#C98F2A" />
-        <path d="M62 232 C38 200 38 150 70 128 L150 128 C182 150 182 200 158 232 Z" fill="#F2C35B" />
-        <path d="M82 128 C86 110 90 98 94 88 L126 88 C130 98 134 110 138 128 Z" fill="#E9B44C" />
-        <path d="M86 88 C86 62 134 62 134 88 Z" fill="#F2C35B" />
-        <path d="M110 64 L103 42 C107 32 113 32 117 42 Z" fill="#E9B44C" />
-        <circle cx="110" cy="30" r="7" fill="#E9B44C" />
-        <path d="M47 200 L173 200 L169 216 L51 216 Z" fill="url(#shmg)" />
-        <path d={f.arm} fill="none" />
-        <circle cx={f.hx} cy={f.hy} r="9" fill="#F2C35B" />
+      {/* hop: قفزة صغيرة كل ما تغيّر تعبيره · float: يطفو بهدوء */}
+      <g key={mood} className="dallool-hop">
+        <g
+          className="dallool-float"
+          style={{ animationDelay: `${blinkDelay * 0.7}s` }}
+        >
+          <g
+            stroke={ink}
+            strokeWidth="5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            <path
+              d="M150 142 C196 136 200 92 140 94"
+              fill="none"
+              strokeWidth="10"
+            />
+            <path
+              d="M150 142 C196 136 200 92 140 94"
+              fill="none"
+              stroke="#E9B44C"
+              strokeWidth="3"
+            />
+            <path
+              d="M74 150 C50 140 30 110 12 78 C34 90 56 108 82 130 Z"
+              fill="#E9B44C"
+            />
+            <ellipse cx="110" cy="236" rx="52" ry="11" fill="#C98F2A" />
+            <path
+              d="M62 232 C38 200 38 150 70 128 L150 128 C182 150 182 200 158 232 Z"
+              fill="#F2C35B"
+            />
+            <path
+              d="M82 128 C86 110 90 98 94 88 L126 88 C130 98 134 110 138 128 Z"
+              fill="#E9B44C"
+            />
+            <path d="M86 88 C86 62 134 62 134 88 Z" fill="#F2C35B" />
+            <path d="M110 64 L103 42 C107 32 113 32 117 42 Z" fill="#E9B44C" />
+            <circle cx="110" cy="30" r="7" fill="#E9B44C" />
+            <path d="M47 200 L173 200 L169 216 L51 216 Z" fill="url(#shmg)" />
+            <path d={f.arm} fill="none" />
+            <circle cx={f.hx} cy={f.hy} r="9" fill="#F2C35B" />
+          </g>
+          <path
+            d={f.browL}
+            stroke={ink}
+            strokeWidth="4"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d={f.browR}
+            stroke={ink}
+            strokeWidth="4"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* رمشة كل كم ثانية */}
+          <g
+            className="dallool-blink"
+            style={{ animationDelay: `${blinkDelay}s` }}
+          >
+            <ellipse
+              cx="91"
+              cy="160"
+              rx="12"
+              ry={f.eyeRy}
+              fill="#fff"
+              stroke={ink}
+              strokeWidth="4"
+            />
+            <ellipse
+              cx="129"
+              cy="160"
+              rx="12"
+              ry={f.eyeRy}
+              fill="#fff"
+              stroke={ink}
+              strokeWidth="4"
+            />
+            <g ref={eyesRef} style={{ transition: "transform 120ms ease-out" }}>
+              <circle cx={91 + f.px} cy={f.py} r="5.5" fill={ink} />
+              <circle cx={129 + f.px} cy={f.py} r="5.5" fill={ink} />
+              <circle cx={93 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+              <circle cx={131 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+            </g>
+          </g>
+          <ellipse
+            cx="74"
+            cy="182"
+            rx="10"
+            ry="6"
+            fill="#FF8FA3"
+            fillOpacity="0.75"
+          />
+          <ellipse
+            cx="146"
+            cy="182"
+            rx="10"
+            ry="6"
+            fill="#FF8FA3"
+            fillOpacity="0.75"
+          />
+          <path
+            d={f.mouth}
+            fill={ink}
+            stroke={ink}
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {f.tongue && <path d={f.tongue} fill="#FF6B81" />}
+          {children}
+        </g>
       </g>
-      <path d={f.browL} stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d={f.browR} stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round" />
-      <ellipse cx="91" cy="160" rx="12" ry={f.eyeRy} fill="#fff" stroke={ink} strokeWidth="4" />
-      <ellipse cx="129" cy="160" rx="12" ry={f.eyeRy} fill="#fff" stroke={ink} strokeWidth="4" />
-      <g ref={eyesRef} style={{ transition: "transform 120ms ease-out" }}>
-        <circle cx={91 + f.px} cy={f.py} r="5.5" fill={ink} />
-        <circle cx={129 + f.px} cy={f.py} r="5.5" fill={ink} />
-        <circle cx={93 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
-        <circle cx={131 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
-      </g>
-      <ellipse cx="74" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
-      <ellipse cx="146" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
-      <path d={f.mouth} fill={ink} stroke={ink} strokeWidth="3" strokeLinejoin="round" />
-      {f.tongue && <path d={f.tongue} fill="#FF6B81" />}
-      {children}
     </svg>
   );
 }

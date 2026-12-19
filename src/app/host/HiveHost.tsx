@@ -1,7 +1,9 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
+import ReportButton from "@/components/ReportButton";
 import RoundSplash from "@/components/RoundSplash";
 import { type HiveQuestion, SIZE, loadHivePool, pickLetters, winningPath } from "@/lib/hive";
 import { type HiveState, type PlayerAction, type TeamId, ar, otherTeam } from "@/lib/room";
@@ -98,6 +100,8 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
 
   /** حكم: صح = الخانة لفريق اللي ضغط الجرس، غلط = الفرصة للفريق الثاني */
   const judge = useCallback((correct: boolean) => {
+    if (correct) sfx.correct();
+    else sfx.wrong();
     setCore((c) => {
       if (c.phase !== "buzzed" || !c.buzz || c.cell === null) return c;
       const team = c.buzz.team;
@@ -154,6 +158,11 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
     void q;
     publish({ kind: "hive", letters, ...rest });
   }, [publish, core, letters]);
+
+  useEffect(() => {
+    if (core.phase === "buzzed") sfx.buzz();
+    if (core.phase === "over") sfx.win();
+  }, [core.phase]);
 
   // بعد ما يبين الجواب، نرجع لاختيار حرف
   useEffect(() => {
@@ -328,9 +337,10 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
                 </div>
               )}
               {core.phase === "reveal" && (
-                <span className="pop-in self-start rounded-[20px] bg-white px-5 py-3 font-display text-3xl">
-                  الجواب: {core.q.answer}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="pop-in rounded-[20px] bg-white px-5 py-3 font-display text-3xl">الجواب: {core.q.answer}</span>
+                  <ReportButton questionId={core.q.id} questionText={core.q.question} page="hive" />
+                </div>
               )}
               {core.phase === "question" && (
                 <button type="button" onClick={newQuestion} className="self-start rounded-full bg-white px-4 py-2 font-medium">

@@ -1,5 +1,6 @@
 "use client";
 
+import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import { type PlayerAction, type PlayerMeta, type TabooState, type TeamId, ar, otherTeam } from "@/lib/room";
@@ -108,6 +109,9 @@ export default function TabooHost({ ctx, code }: { ctx: HostContext; code: strin
       if (result === "skip" && skips >= MAX_SKIPS) return;
       handled.current.add(card.id);
       const delta = result === "correct" ? 1 : result === "foul" ? -1 : 0;
+      if (result === "correct") sfx.correct();
+      else if (result === "foul") sfx.wrong();
+      else sfx.pop();
       if (delta) setScores((s) => ({ ...s, [team]: s[team] + delta }));
       setHistory((h) => [...h, { word: card.word, result }]);
       drawCard();
