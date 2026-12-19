@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Dallool from "@/components/Dallool";
 import { Footer, Header } from "@/components/SiteChrome";
+
+export const metadata: Metadata = { title: "قعدة | الصفحة مو موجودة" };
 
 export default function NotFound() {
   return (

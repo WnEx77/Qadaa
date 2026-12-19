@@ -19,19 +19,19 @@ export function Header() {
   return (
     <>
       <div className="shemagh h-3.5" />
-      <header className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-5 md:px-8">
+      <header className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4 md:px-8 md:py-5">
         <Link href="/" className="flex items-center gap-1.5 text-shemagh no-underline">
-          <Dallool className="h-[62px] w-[52px]" title="شعار قعدة" />
-          <span className="font-display text-[44px] leading-none">قعدة</span>
+          <Dallool className="h-[50px] w-[42px] md:h-[62px] md:w-[52px]" title="شعار قعدة" />
+          <span className="font-display text-[36px] leading-none md:text-[44px]">قعدة</span>
         </Link>
         <Link
           href="/feedback"
-          className="-rotate-3 rounded-full bg-coffee px-3 py-1 text-[13px] font-bold text-paper no-underline hover:bg-shemagh"
+          className="-rotate-3 rounded-full bg-coffee px-3 py-1 text-[12px] md:text-[13px] font-bold text-paper no-underline hover:bg-shemagh"
           title="قعدة للحين تجريبية، وننتظر رأيكم"
         >
           🧪 نسخة تجريبية – قول رأيك
         </Link>
-        <nav className="flex flex-wrap items-center gap-5 text-[17px] font-medium md:gap-7">
+        <nav className="flex w-full flex-wrap items-center gap-4 text-[15px] font-medium sm:w-auto md:gap-7 md:text-[17px]">
           <Link href="/#games" className="hover:text-shemagh">
             الألعاب 🎲
           </Link>
@@ -41,7 +41,7 @@ export function Header() {
           <Link href="/about" className="hover:text-shemagh">
             كيف نلعب؟
           </Link>
-          <SupportButton />
+          <SupportButton className="hidden sm:inline-flex" />
         </nav>
       </header>
     </>
