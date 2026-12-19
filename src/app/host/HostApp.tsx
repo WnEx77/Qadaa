@@ -69,12 +69,12 @@ export default function HostApp() {
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
   const [present, setPresent] = useState<PlayerPresence[]>([]);
+  const [saved] = useState(loadTeams);
+  const [teams, setTeams] = useState<Team[]>(saved.teams);
   const [assign, setAssign] = useState<Record<string, TeamId>>(saved.assign);
   useEffect(() => {
     sessionStorage.setItem(TEAMS_KEY, JSON.stringify({ teams, assign }));
   }, [teams, assign]);
-  const [saved] = useState(loadTeams);
-  const [teams, setTeams] = useState<Team[]>(saved.teams);
   const [status, setStatus] = useState<RoomState["status"]>("lobby");
   const [choice, setChoice] = useState<GameChoice | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
