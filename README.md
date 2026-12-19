@@ -35,6 +35,25 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 - دلّول (الشخصية) في `src/components/Dallool.tsx` بأربع تعابير: `happy`، `wow`، `think`، `sad`
 - قائمة الألعاب في `src/lib/games.ts`
 
+## الألعاب
+
+| اللعبة | النوع | الملف |
+|---|---|---|
+| ⚡ الأسرع يكسب | فردي | `src/app/host/FastestHost.tsx` |
+| 🎯 لوحة التحدي | فرق | `src/app/host/BoardHost.tsx` |
+| 🕵️ برا السالفة | فردي | `src/app/host/OutsiderHost.tsx` |
+| 🤐 ولا كلمة | فرق | `src/app/host/TabooHost.tsx` |
+| 🔟 توب ١٠ | فرق | `src/app/host/Top10Host.tsx` (القوائم في `src/lib/top10.ts`) |
+| 🗝️ الشيفرة | فرق (٢ بكل فريق) | `src/app/host/CodenamesHost.tsx` (الكلمات في `src/lib/codenames.ts`) |
+| 🐝 وصّلها | فرق | `src/app/host/HiveHost.tsx` (تاخذ أسئلتها من البنك حسب أول حرف بالجواب) |
+| 🎭 المافيا | فردي (٤ أو أكثر) | `src/app/host/MafiaHost.tsx` |
+| 📅 تحدي اليوم | لحالك | `/daily` |
+
+الترتيب: اللاعبين يدخلون ← تختارون اللعبة ← لو لعبة فرق تطلع شاشة توزيع الفرق ← تبدأ اللعبة.
+ألعاب الفرق وأقل عدد بكل فريق في `TEAM_GAMES` داخل `src/lib/room.ts`.
+
+للتواصل: wnexgamer@gmail.com
+
 ## المراحل
 
 - [x] المرحلة ١: الأساس والهوية (الرئيسية، وصفحة «عن قعدة»)
