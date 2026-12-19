@@ -23,11 +23,27 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 
 ## بنك الأسئلة
 
-- الجداول وأول ٣٠٠ سؤال في ملف واحد: `supabase/setup.sql`. شغّله مرة وحدة في Supabase (SQL Editor ← New query ← الصق ← Run). تقدر تعيد تشغيله بأمان.
+- الجداول و١٢٠٠ سؤال في ملف واحد: `supabase/setup.sql`. شغّله مرة وحدة في Supabase (SQL Editor ← New query ← الصق ← Run). تقدر تعيد تشغيله بأمان.
 - الأسئلة الأصلية في `data/questions.csv`، والفئات في `data/categories.csv`.
 - بعد أي تعديل على ملفات CSV: `npm run seed` يفحصها ويولّد `supabase/seed.sql` من جديد.
-- تضيف أسئلة بنفسك: عبّ ورقة «قالب الإضافة» في `data/qadaa-questions-v1.xlsx`، احفظها CSV UTF-8، وارفعها من Supabase: Table Editor ← questions ← Insert ← Import data from CSV.
+- تضيف أسئلة بنفسك: عبّ ورقة «قالب الإضافة» في `data/qadaa-questions-v2.xlsx`، احفظها CSV UTF-8، وارفعها من Supabase: Table Editor ← questions ← Insert ← Import data from CSV.
 - صفحة `/bank` تعرض عدد الأسئلة في كل فئة، وتتأكد إن الموقع متصل بقاعدة البيانات.
+- **تحديث المرحلة ٨** (لو عندك قاعدة البيانات من قبل): شغّل `supabase/update-phase8.sql` مرة وحدة. يضيف ٩٠٠ سؤال وجدول البلاغات.
+
+## البلاغات والاقتراحات
+
+- زر 🚩 «فيه غلط؟» يطلع بعد كشف الجواب (الأسرع يكسب، لوحة التحدي، وصّلها، ومراجعة تحدي اليوم)، وصفحة `/suggest` لاقتراح أسئلة.
+- كلها تنحفظ في جدول `feedback` في Supabase (Table Editor ← feedback). الزوار يرسلون بس، وما يقدرون يقرون شي.
+- لو الجدول مو موجود، الموقع يفتح إيميل جاهز لـ wnexgamer@gmail.com بدل ما يضيع البلاغ.
+
+## الإحصائيات
+
+- Vercel Analytics بدون كوكيز. فعّلها من Vercel: المشروع ← Analytics ← Enable.
+- أحداث مخصصة: `game_start` (اللعبة وعدد اللاعبين)، `game_end`، `daily_done`. الأحداث المخصصة تحتاج خطة Pro في Vercel، وزيارات الصفحات تشتغل بالمجاني.
+
+## الأصوات
+
+- كلها تتولّد بالكود في `src/lib/sound.ts` (بدون ملفات)، وزر 🔊 بزاوية شاشة التلفزيون يكتمها.
 
 ## الهوية
 
@@ -63,5 +79,5 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 - [x] المرحلة ٥: برا السالفة، وولا كلمة
 - [x] المرحلة ٦: توب ١٠ (١٩ قائمة في src/lib/top10.ts)، وتحدي اليوم (/daily)
 - [x] المرحلة ٧: زر الدعم، وذاكرة ما انلعب لكل جهاز (`src/lib/seen.ts`)، ورجوع تلقائي للغرفة بعد الانقطاع
-- [ ] المرحلة ٨: التلميع
+- [x] المرحلة ٨: أصوات، حركات دلّول، صفحات الخصوصية والشروط، بلاغ واقتراح سؤال، إحصائيات، و١٢٠٠ سؤال
 - [ ] المرحلة ٩: التجربة المغلقة والإطلاق
