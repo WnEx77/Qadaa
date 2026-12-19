@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import { type PlayerAction, type PlayerMeta, type TabooState, type TeamId, ar, otherTeam } from "@/lib/room";
-import { TABOO_CARDS, shuffle } from "@/lib/words";
+import { TABOO_CARDS } from "@/lib/words";
+import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
@@ -15,7 +16,10 @@ type Card = (typeof TABOO_CARDS)[number] & { id: string };
 
 export default function TabooHost({ ctx, code }: { ctx: HostContext; code: string }) {
   const { players, teams, sendPrivate, onAction, publish, finish } = ctx;
-  const [deck] = useState<Card[]>(() => shuffle(TABOO_CARDS).map((c, i) => ({ ...c, id: `c${i}` })));
+  // البطاقات اللي ما انلعبت على هذا الجهاز أول
+  const [deck] = useState<Card[]>(() =>
+    unseenFirst("taboo", TABOO_CARDS, (c) => c.word).map((c, i) => ({ ...c, id: `c${i}` })),
+  );
   const deckPos = useRef(0);
   const [turn, setTurn] = useState(0);
   const [phase, setPhase] = useState<TabooState["phase"]>("ready");
@@ -63,6 +67,7 @@ export default function TabooHost({ ctx, code }: { ctx: HostContext; code: strin
   const drawCard = useCallback(() => {
     const c = deck[deckPos.current % deck.length];
     deckPos.current++;
+    markSeenIds("taboo", [c.word]);
     setCard(c);
     sendCard(c);
   }, [deck, sendCard]);

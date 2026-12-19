@@ -1,4 +1,5 @@
 import type { CnColor, TeamId } from "./room";
+import { markSeenIds, unseenFirst } from "./seen";
 
 /** كلمات «الشيفرة»: أسماء معروفة، كلمة وحدة، وتقبل أكثر من معنى عشان التلميح يصير ممتع */
 export const CODENAMES_WORDS = [
@@ -29,8 +30,11 @@ export const CODENAMES_WORDS = [
 
 /** يجهّز لوح جديد: ٢٥ كلمة، والفريق اللي يبدأ له ٩، والثاني ٨، و٧ محايد، وقاتل واحد */
 export function makeBoard(start: TeamId): { words: string[]; colors: CnColor[] } {
-  const pool = [...CODENAMES_WORDS].sort(() => Math.random() - 0.5);
-  const words = pool.slice(0, 25);
+  // كلمات ما طلعت بلوح قبل على هذا الجهاز أول
+  const words = unseenFirst("codenames", CODENAMES_WORDS, (w) => w)
+    .slice(0, 25)
+    .sort(() => Math.random() - 0.5);
+  markSeenIds("codenames", words);
   const other: TeamId = start === "a" ? "b" : "a";
   const colors: CnColor[] = [
     ...Array<CnColor>(9).fill(start),

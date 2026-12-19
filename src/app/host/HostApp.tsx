@@ -86,6 +86,7 @@ export default function HostApp() {
   const [choice, setChoice] = useState<GameChoice | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
   const [results, setResults] = useState<Results | null>(null);
+  const [roster, setRoster] = useState<PlayerMeta[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const actionRef = useRef<((a: PlayerAction) => void) | null>(null);
   const presenterMsgRef = useRef<{ question: string; answer: string } | null>(null);
@@ -178,6 +179,36 @@ export default function HostApp() {
     if (conn === "live") broadcast(roomState);
   }, [roomState, conn, broadcast]);
 
+  // وسط اللعبة: نحذّر قبل تحديث الشاشة لأن اللعبة الحالية بتضيع
+  useEffect(() => {
+    if (status !== "playing") return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [status]);
+
+  // لو الشاشة رجعت من نوم أو رجع النت: نرسل الحالة من جديد للكل
+  useEffect(() => {
+    const revive = () => {
+      if (document.visibilityState !== "visible") return;
+      const ch = channelRef.current;
+      if (ch?.state === "joined") {
+        void ch.track({ role: "host", id: deviceId() } satisfies Meta);
+        broadcast(roomStateRef.current);
+        sendPresenterNow();
+      }
+    };
+    document.addEventListener("visibilitychange", revive);
+    window.addEventListener("online", revive);
+    return () => {
+      document.removeEventListener("visibilitychange", revive);
+      window.removeEventListener("online", revive);
+    };
+  }, [broadcast, sendPresenterNow]);
+
   const ctx: HostContext = {
     players,
     teams,
@@ -209,8 +240,22 @@ export default function HostApp() {
     }, []),
   };
 
+  // اللاعبين وقت بداية اللعبة: عشان نعرف مين انقطع ونطمّن إنه يقدر يرجع
+  const missing = status === "playing" ? roster.filter((r) => !present.some((p) => p.id === r.id)) : [];
+  const wrap = (el: React.ReactNode) => (
+    <>
+      {el}
+      {missing.length > 0 && (
+        <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
+          <span className="font-bold">📴 انقطع: {missing.map((m) => `${m.emoji} ${m.name}`).join("، ")}</span>
+          <span className="block text-sm opacity-80">يفتحون الموقع من نفس الجوال ويرجعون للعبة تلقائياً</span>
+        </div>
+      )}
+    </>
+  );
+
   if (status === "lobby") {
-    return (
+    return wrap(
       <LobbyView
         code={code}
         pin={pin}
@@ -224,7 +269,7 @@ export default function HostApp() {
   }
 
   if (status === "picking") {
-    return (
+    return wrap(
       <GamePicker
         code={code}
         players={players}
@@ -232,14 +277,18 @@ export default function HostApp() {
         onChoose={(c) => {
           setChoice(c);
           setResults(null);
-          setStatus(TEAM_GAMES[c.kind] !== undefined ? "teams" : "playing");
+          if (TEAM_GAMES[c.kind] !== undefined) setStatus("teams");
+          else {
+            setRoster(players);
+            setStatus("playing");
+          }
         }}
       />
     );
   }
 
   if (status === "teams" && choice) {
-    return (
+    return wrap(
       <TeamSetup
         code={code}
         gameTitle={GAME_TITLES[choice.kind]}
@@ -253,7 +302,10 @@ export default function HostApp() {
           const ids = present.map((p) => p.id).sort(() => Math.random() - 0.5);
           setAssign((a) => ({ ...a, ...Object.fromEntries(ids.map((id, i) => [id, i % 2 ? "b" : "a"])) }));
         }}
-        onStart={() => setStatus("playing")}
+        onStart={() => {
+          setRoster(players);
+          setStatus("playing");
+        }}
         onBack={() => {
           setChoice(null);
           setStatus("picking");
@@ -263,33 +315,33 @@ export default function HostApp() {
   }
 
   if (status === "playing" && choice?.kind === "fastest") {
-    return <FastestHost ctx={ctx} code={code} category={choice.category} />;
+    return wrap(<FastestHost ctx={ctx} code={code} category={choice.category} />);
   }
   if (status === "playing" && choice?.kind === "board") {
-    return <BoardHost ctx={ctx} code={code} categories={choice.categories} />;
+    return wrap(<BoardHost ctx={ctx} code={code} categories={choice.categories} />);
   }
 
   if (status === "playing" && choice?.kind === "outsider") {
-    return <OutsiderHost ctx={ctx} code={code} categoryId={choice.categoryId} />;
+    return wrap(<OutsiderHost ctx={ctx} code={code} categoryId={choice.categoryId} />);
   }
   if (status === "playing" && choice?.kind === "taboo") {
-    return <TabooHost ctx={ctx} code={code} />;
+    return wrap(<TabooHost ctx={ctx} code={code} />);
   }
   if (status === "playing" && choice?.kind === "top10") {
-    return <Top10Host ctx={ctx} code={code} />;
+    return wrap(<Top10Host ctx={ctx} code={code} />);
   }
   if (status === "playing" && choice?.kind === "codenames") {
-    return <CodenamesHost ctx={ctx} code={code} />;
+    return wrap(<CodenamesHost ctx={ctx} code={code} />);
   }
   if (status === "playing" && choice?.kind === "hive") {
-    return <HiveHost ctx={ctx} code={code} />;
+    return wrap(<HiveHost ctx={ctx} code={code} />);
   }
   if (status === "playing" && choice?.kind === "mafia") {
-    return <MafiaHost ctx={ctx} code={code} />;
+    return wrap(<MafiaHost ctx={ctx} code={code} />);
   }
 
   if (status === "results" && results) {
-    return (
+    return wrap(
       <ResultsHost
         results={results}
         teams={teams}

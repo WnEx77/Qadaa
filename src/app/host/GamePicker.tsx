@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { type Category, fetchCategories } from "@/lib/questions";
 import { type PlayerMeta, ar } from "@/lib/room";
+import { resetSeen, seenCount } from "@/lib/seen";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import Scene from "@/components/Scenes";
 import HostShell from "./HostShell";
@@ -121,6 +122,7 @@ export default function GamePicker({
   const [error, setError] = useState(false);
   const [mode, setMode] = useState<Mode | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [played, setPlayed] = useState(() => seenCount());
 
   useEffect(() => {
     fetchCategories()
@@ -233,7 +235,23 @@ export default function GamePicker({
         <button type="button" onClick={() => (mode ? setMode(null) : onBack())} className="underline">
           {mode ? "→ رجوع للألعاب" : "→ رجوع لغرفة الانتظار"}
         </button>
-        <span className="text-[15px]">👥 {players.length} لاعبين</span>
+        <span className="flex items-center gap-3 text-[15px]">
+          {played > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!window.confirm("نرجّع كل الأسئلة والكلمات اللي انلعبت على هذا الجهاز كأنها جديدة؟")) return;
+                resetSeen();
+                setPlayed(0);
+              }}
+              className="underline opacity-70 hover:opacity-100"
+              title="قعدة تتذكر وش انلعب على هذا الجهاز عشان ما يتكرر"
+            >
+              🔄 انلعب {ar(played)} سؤال وكلمة هنا، صفّرها
+            </button>
+          )}
+          <span>👥 {ar(players.length)} لاعبين</span>
+        </span>
       </footer>
     </HostShell>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -38,6 +38,11 @@ import {
 type Phase = "form" | "connecting" | "waiting" | "notfound" | "error";
 
 const PROFILE_KEY = "qadaa-profile";
+/** الجلسة: لو تحدّث الجوال أو قفل الشاشة، يرجع لنفس الغرفة بنفس الهوية */
+const SESSION_KEY = "qadaa-session";
+const SESSION_TTL = 6 * 60 * 60 * 1000;
+
+type Session = { code: string; name: string; emoji: string; pin?: string; at: number };
 
 function savedProfile(): { name?: string; emoji?: string } {
   try {
@@ -47,46 +52,51 @@ function savedProfile(): { name?: string; emoji?: string } {
   }
 }
 
+/** جلسة محفوظة لنفس الغرفة (أو بدون كود بالرابط) وعمرها أقل من ٦ ساعات */
+function savedSession(codeParam: string): Session | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null") as Session | null;
+    if (!s || Date.now() - s.at > SESSION_TTL) return null;
+    if (codeParam && codeParam !== s.code) return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+const saveSession = (s: Omit<Session, "at">) => localStorage.setItem(SESSION_KEY, JSON.stringify({ ...s, at: Date.now() }));
+const clearSession = () => localStorage.removeItem(SESSION_KEY);
+
 export default function JoinRoom() {
   use(browser("الاسم والصورة ينحفظون في المتصفح."));
   const params = useSearchParams();
   const [profile] = useState(savedProfile);
-  const [code, setCode] = useState(() => normalizeDigits(params.get("code") ?? ""));
-  const [name, setName] = useState(profile.name ?? "");
-  const [emoji, setEmoji] = useState(profile.emoji ?? AVATARS[0]);
-  const [myId, setMyId] = useState<string | null>(null);
+  const [resume] = useState(() => savedSession(normalizeDigits(params.get("code") ?? "")));
+  const [code, setCode] = useState(() => resume?.code ?? normalizeDigits(params.get("code") ?? ""));
+  const [name, setName] = useState(resume?.name ?? profile.name ?? "");
+  const [emoji, setEmoji] = useState(resume?.emoji ?? profile.emoji ?? AVATARS[0]);
+  const [myId, setMyId] = useState<string | null>(() => (resume ? deviceId() : null));
   const [isPresenter, setIsPresenter] = useState(false);
   const [pin, setPin] = useState("");
-  const [phase, setPhase] = useState<Phase>("form");
+  const [phase, setPhase] = useState<Phase>(resume ? "connecting" : "form");
+  const [online, setOnline] = useState(true);
   const [room, setRoom] = useState<RoomState | null>(null);
   const [presenter, setPresenter] = useState<PresenterInfo | null>(null);
   const [secret, setSecret] = useState<PrivateData>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const meRef = useRef<PlayerPresence | null>(null);
+  const codeRef = useRef("");
 
-  useEffect(() => () => void channelRef.current?.unsubscribe(), []);
-
-  const connect = () => {
-    const cleanCode = normalizeDigits(code);
-    if (cleanCode.length !== 4 || !name.trim()) return;
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), emoji }));
-
-    const me: PlayerPresence = {
-      role: "player",
-      id: deviceId(),
-      name: name.trim().slice(0, 16),
-      emoji,
-      ...(isPresenter && pin ? { pin: normalizeDigits(pin) } : {}),
-    };
-    meRef.current = me;
-    setMyId(me.id);
-    setPhase("connecting");
-
+  /** يفتح القناة. ما يغيّر الحالة إلا من داخل ردود القناة */
+  const openChannel = useCallback((me: PlayerPresence, cleanCode: string, resuming: boolean) => {
+    channelRef.current?.unsubscribe();
     const ch = supabase().channel(channelName(cleanCode), {
       config: { presence: { key: me.id }, broadcast: { self: false } },
     });
     channelRef.current = ch;
+    codeRef.current = cleanCode;
     let foundHost = false;
+    let joined = false;
 
     ch.on("presence", { event: "sync" }, () => {
       const all = flattenPresence(ch.presenceState<Meta>() as unknown as Record<string, Meta[]>);
@@ -109,21 +119,91 @@ export default function JoinRoom() {
         setPhase("waiting");
       })
       .subscribe(async (s) => {
+        if (channelRef.current !== ch) return;
         if (s === "SUBSCRIBED") {
+          joined = true;
+          setOnline(true);
           await ch.track(me);
+          // «هلا»: الشاشة ترد بحالة الغرفة وبطاقتنا السرية لو عندنا وحدة
           ch.send({ type: "broadcast", event: "hello", payload: { id: me.id } });
           setTimeout(() => {
-            if (!foundHost) setPhase("notfound");
-          }, 5000);
-        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
-          setPhase("error");
+            if (!foundHost && channelRef.current === ch) {
+              setPhase("notfound");
+              if (resuming) clearSession();
+            }
+          }, resuming ? 7000 : 5000);
+        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
+          if (joined) setOnline(false);
+          else if (s !== "CLOSED") setPhase("error");
         }
       });
+  }, []);
+
+  // رجوع تلقائي للغرفة لو فيه جلسة محفوظة
+  useEffect(() => {
+    if (resume) {
+      const me: PlayerPresence = {
+        role: "player",
+        id: deviceId(),
+        name: resume.name,
+        emoji: resume.emoji,
+        ...(resume.pin ? { pin: resume.pin } : {}),
+      };
+      meRef.current = me;
+      openChannel(me, resume.code, true);
+    }
+    return () => void channelRef.current?.unsubscribe();
+  }, [resume, openChannel]);
+
+  // لما يرجع الجوال من القفل أو يرجع النت: نتأكد إن القناة شغالة، وإلا نفتحها من جديد
+  useEffect(() => {
+    const revive = () => {
+      if (document.visibilityState !== "visible" || !meRef.current || !codeRef.current) return;
+      const ch = channelRef.current;
+      if (!ch || ch.state !== "joined") {
+        openChannel(meRef.current, codeRef.current, true);
+      } else {
+        void ch.track(meRef.current);
+        ch.send({ type: "broadcast", event: "hello", payload: { id: meRef.current.id } });
+      }
+      const s = savedSession(codeRef.current);
+      if (s) saveSession(s);
+    };
+    document.addEventListener("visibilitychange", revive);
+    window.addEventListener("online", revive);
+    window.addEventListener("focus", revive);
+    return () => {
+      document.removeEventListener("visibilitychange", revive);
+      window.removeEventListener("online", revive);
+      window.removeEventListener("focus", revive);
+    };
+  }, [openChannel]);
+
+  const connect = () => {
+    const cleanCode = normalizeDigits(code);
+    if (cleanCode.length !== 4 || !name.trim()) return;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), emoji }));
+
+    const me: PlayerPresence = {
+      role: "player",
+      id: deviceId(),
+      name: name.trim().slice(0, 16),
+      emoji,
+      ...(isPresenter && pin ? { pin: normalizeDigits(pin) } : {}),
+    };
+    saveSession({ code: cleanCode, name: me.name, emoji, ...(me.pin ? { pin: me.pin } : {}) });
+    meRef.current = me;
+    setMyId(me.id);
+    setPhase("connecting");
+    openChannel(me, cleanCode, false);
   };
 
   const leave = () => {
+    clearSession();
     channelRef.current?.unsubscribe();
     channelRef.current = null;
+    codeRef.current = "";
+    meRef.current = null;
     setRoom(null);
     setPhase("form");
   };
@@ -230,7 +310,12 @@ export default function JoinRoom() {
     return (
       <Shell center>
         <Dallool mood="think" className="h-[200px] w-[170px]" />
-        <p className="font-display text-3xl">ندوّر على الغرفة…</p>
+        <p className="font-display text-3xl">{resume ? `نرجّعك لغرفة ${code}…` : "ندوّر على الغرفة…"}</p>
+        {resume && (
+          <button type="button" onClick={leave} className="text-sm underline">
+            أبي أدخل غرفة ثانية
+          </button>
+        )}
       </Shell>
     );
   }
@@ -267,10 +352,28 @@ export default function JoinRoom() {
             )}
           </div>
         </div>
-        <span dir="ltr" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium">
-          غرفة {normalizeDigits(code)}
+        <span className="flex items-center gap-1.5">
+          <span dir="ltr" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium">
+            غرفة {normalizeDigits(code)}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm("تطلع من الغرفة؟")) leave();
+            }}
+            className="rounded-full bg-white/60 px-2.5 py-1.5 text-sm"
+            aria-label="اطلع من الغرفة"
+          >
+            🚪
+          </button>
         </span>
       </div>
+
+      {!online && (
+        <div className="pop-in sticky top-2 z-30 rounded-[18px] bg-coffee px-4 py-2.5 text-center text-paper">
+          📴 النت قطع… نرجّعك للعبة تلقائياً
+        </div>
+      )}
 
       {inLobby && (
         <>

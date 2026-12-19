@@ -5,6 +5,7 @@ import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
 import { type HiveQuestion, SIZE, loadHivePool, pickLetters, winningPath } from "@/lib/hive";
 import { type HiveState, type PlayerAction, type TeamId, ar, otherTeam } from "@/lib/room";
+import { markSeenIds } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
@@ -70,7 +71,10 @@ export default function HiveHost({ ctx, code }: { ctx: HostContext; code: string
     (letter: string): HiveQuestion | null => {
       const list = pool?.[letter] ?? [];
       const fresh = list.find((q) => !used.current.has(q.id)) ?? list[Math.floor(Math.random() * list.length)];
-      if (fresh) used.current.add(fresh.id);
+      if (fresh) {
+        used.current.add(fresh.id);
+        markSeenIds("questions", [fresh.id]);
+      }
       return fresh ?? null;
     },
     [pool],

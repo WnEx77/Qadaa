@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import { type OutsiderState, type PlayerAction, type PlayerMeta, type TeamId, ar } from "@/lib/room";
 import { OUTSIDER_CATEGORIES, shuffle } from "@/lib/words";
+import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
@@ -15,7 +16,9 @@ function makeSetup(players: PlayerMeta[], categoryId: string | null): Setup {
   const category = categoryId
     ? OUTSIDER_CATEGORIES.find((c) => c.id === categoryId)!
     : OUTSIDER_CATEGORIES[Math.floor(Math.random() * OUTSIDER_CATEGORIES.length)];
-  const word = category.words[Math.floor(Math.random() * category.words.length)];
+  // كلمة ما انلعبت على هذا الجهاز قبل (لو خلصت نرجع للأقدم)
+  const word = unseenFirst("words", category.words, (w) => `${category.id}:${w}`)[0];
+  markSeenIds("words", [`${category.id}:${word}`]);
   const outsider = players[Math.floor(Math.random() * players.length)];
   return { round: crypto.randomUUID(), players: shuffle(players), outsiderId: outsider.id, word, category };
 }

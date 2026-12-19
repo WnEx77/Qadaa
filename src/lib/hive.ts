@@ -1,4 +1,5 @@
 import { supabase, type TeamId } from "./room";
+import { unseenFirst } from "./seen";
 
 /**
  * وصّلها: خلية ٥×٥ حروف.
@@ -38,7 +39,8 @@ export async function loadHivePool(): Promise<Record<string, HiveQuestion[]>> {
     if (!l) continue;
     (pool[l] ??= []).push(q);
   }
-  for (const l of Object.keys(pool)) pool[l].sort(() => Math.random() - 0.5);
+  // الأسئلة اللي ما انلعبت على هذا الجهاز أول
+  for (const l of Object.keys(pool)) pool[l] = unseenFirst("questions", pool[l], (q) => q.id);
   return pool;
 }
 
