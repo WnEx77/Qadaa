@@ -242,3 +242,265 @@ export function ResultsPlayer({ room, myTeam }: { room: RoomState; myTeam: TeamI
     </>
   );
 }
+
+/* ———————————— برا السالفة ———————————— */
+
+export function OutsiderPlayer({
+  game,
+  room,
+  card,
+  myId,
+  send,
+}: {
+  game: import("@/lib/room").OutsiderState;
+  room: RoomState;
+  card: Extract<import("@/lib/room").PrivateData, { kind: "outsider-card" }> | null;
+  myId: string;
+  send: Send;
+}) {
+  const [shown, setShown] = useState(false);
+  const [voted, setVoted] = useState<string | null>(null);
+  const [guessed, setGuessed] = useState<string | null>(null);
+  const inRound = game.players.some((p) => p.id === myId);
+  const ready = game.readyIds.includes(myId);
+  const others = game.players.filter((p) => p.id !== myId);
+  void room;
+
+  if (!inRound) return <Center mood="think" title="الجولة بدأت 👀" body="تابع من التلفزيون، وتلعب الجولة الجاية." />;
+
+  if (game.phase === "cards") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => setShown((v) => !v)}
+          className={`flex flex-1 flex-col items-center justify-center gap-3 rounded-[30px] p-6 text-center ${shown ? (card?.insider ? "bg-mint" : "bg-shemagh text-white") : "bg-coffee text-paper"}`}
+        >
+          {!shown ? (
+            <>
+              <span className="text-7xl">🤫</span>
+              <span className="font-display text-3xl">اضغط تشوف بطاقتك</span>
+              <span>خلّ الجوال لك بس!</span>
+            </>
+          ) : card?.insider ? (
+            <>
+              <span className="text-lg">السالفة ({card.category}):</span>
+              <span className="font-display text-6xl">{card.word}</span>
+              <span>اضغط مرة ثانية عشان تخفيها</span>
+            </>
+          ) : card ? (
+            <>
+              <span className="text-7xl">🕵️</span>
+              <span className="font-display text-4xl">أنت برا السالفة!</span>
+              <span className="text-lg">الفئة: {card.category}. حاول تعرف السالفة من أسئلتهم، ولا تنكشف 😏</span>
+            </>
+          ) : (
+            <span className="font-display text-3xl">ننتظر البطاقة…</span>
+          )}
+        </button>
+        <button
+          type="button"
+          disabled={ready || !card}
+          onClick={() => send({ type: "ready", from: myId })}
+          className="h-14 rounded-2xl bg-white font-display text-2xl disabled:opacity-50"
+        >
+          {ready ? "✅ جاهز" : "شفتها، جاهز 👍"}
+        </button>
+      </>
+    );
+  }
+
+  if (game.phase === "ask") {
+    const mine = game.ask?.from === myId ? "دورك تسأل! 🎤" : game.ask?.to === myId ? "انسألت! جاوب 😄" : "اسمعوا زين 👂";
+    return (
+      <>
+        <Center mood="think" title={mine} body="عيونكم على التلفزيون." />
+        <button type="button" onClick={() => setShown((v) => !v)} className="h-12 rounded-2xl bg-white">
+          {shown ? (card?.insider ? `السالفة: ${card.word}` : "أنت برا السالفة 🕵️") : "👀 تذكّر بطاقتك"}
+        </button>
+      </>
+    );
+  }
+
+  if (game.phase === "vote") {
+    const done = voted !== null || game.votedIds.includes(myId);
+    if (done) return <Center mood="think" title="صوّتت ✅" body="ننتظر الباقين…" />;
+    return (
+      <>
+        <p className="font-display text-3xl">مين برا السالفة؟ 🗳️</p>
+        <div className="flex flex-col gap-2">
+          {others.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                setVoted(p.id);
+                send({ type: "vote", from: myId, target: p.id });
+              }}
+              className="h-14 rounded-2xl bg-white text-xl font-medium active:scale-95"
+            >
+              {p.emoji} {p.name}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  if (game.phase === "guess" && game.outsiderId === myId && game.guessOptions) {
+    if (guessed) return <Center mood="think" title={`خمّنت: ${guessed}`} body="النتيجة على التلفزيون 📺" />;
+    return (
+      <>
+        <p className="font-display text-3xl">خمّن السالفة! 🤔</p>
+        <div className="grid grid-cols-2 gap-2">
+          {game.guessOptions.map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => {
+                setGuessed(w);
+                send({ type: "guess", from: myId, word: w });
+              }}
+              className="h-16 rounded-2xl bg-saffron font-display text-2xl active:scale-95"
+            >
+              {w}
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  const iAmOutsider = game.outsiderId === myId;
+  return (
+    <Center
+      mood={game.phase === "done" ? (iAmOutsider ? (game.caught && !game.guessCorrect ? "sad" : "wow") : game.caught && !game.guessCorrect ? "wow" : "sad") : "wow"}
+      title={iAmOutsider ? "كنت برا السالفة 🕵️" : game.caught ? "كشفتوه! 🎉" : "فلت منكم! 😂"}
+      body={game.word ? `السالفة: ${game.word}` : "عيونكم على التلفزيون 📺"}
+    />
+  );
+}
+
+/* ———————————— ولا كلمة ———————————— */
+
+export function TabooPlayer({
+  game,
+  room,
+  card,
+  myId,
+  myTeam,
+  send,
+}: {
+  game: import("@/lib/room").TabooState;
+  room: RoomState;
+  card: Extract<import("@/lib/room").PrivateData, { kind: "taboo-card" }> | null;
+  myId: string;
+  myTeam: TeamId;
+  send: Send;
+}) {
+  const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
+  const isDescriber = game.describerId === myId;
+  const isWatcher = myTeam !== game.team;
+  const [tapped, setTapped] = useState<string | null>(null);
+
+  const scores = (
+    <div className="grid grid-cols-2 gap-3">
+      {(["a", "b"] as TeamId[]).map((id) => (
+        <div
+          key={id}
+          className={`flex flex-col items-center rounded-[18px] p-2.5 ${id === "a" ? "bg-saffron" : "bg-mint"} ${game.team === id ? "ring-[3px] ring-coffee" : ""}`}
+        >
+          <span className="text-sm">
+            {t(id).emoji} {t(id).name}
+          </span>
+          <span className="font-display text-3xl">{ar(game.scores[id])}</span>
+        </div>
+      ))}
+    </div>
+  );
+
+  if (game.phase === "ready") {
+    return (
+      <>
+        <Center
+          mood="happy"
+          title={isDescriber ? "دورك توصّف! 🗣️" : isWatcher ? "راقبوهم 👀" : "جهّزوا عقولكم 🧠"}
+          body={isDescriber ? "لا تقول الكلمة ولا الكلمات الممنوعة." : `الدور على ${t(game.team).emoji} ${t(game.team).name}`}
+        />
+        {isDescriber && (
+          <button
+            type="button"
+            onClick={() => send({ type: "start-turn", from: myId })}
+            className="h-16 rounded-[18px] bg-shemagh font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
+          >
+            ابدأ ⏱️
+          </button>
+        )}
+        {scores}
+      </>
+    );
+  }
+
+  if (game.phase === "play" && card && (isDescriber || isWatcher)) {
+    const act = (result: "correct" | "skip" | "foul") => {
+      if (tapped === card.cardId) return;
+      setTapped(card.cardId);
+      navigator.vibrate?.(30);
+      send({ type: "taboo", from: myId, cardId: card.cardId, result });
+    };
+    return (
+      <>
+        <div className={`flex flex-1 flex-col items-center justify-center gap-4 rounded-[30px] p-5 text-center ${isDescriber ? "bg-white" : "bg-rose"}`}>
+          {!isDescriber && <span className="text-sm font-medium">راقب {t(game.team).name}: لو قال وحدة من الممنوعة اضغط 🚫</span>}
+          <span className="font-display text-6xl">{card.word}</span>
+          <div className="flex flex-col gap-1.5">
+            {card.taboo.map((w) => (
+              <span key={w} className="rounded-xl bg-coffee/10 px-4 py-1 text-xl line-through decoration-shemagh decoration-2">
+                {w}
+              </span>
+            ))}
+          </div>
+        </div>
+        {isDescriber ? (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              disabled={game.turnSkips >= 3}
+              onClick={() => act("skip")}
+              className="h-16 rounded-2xl bg-white font-display text-2xl disabled:opacity-40"
+            >
+              ⏭️ تخطي ({ar(3 - game.turnSkips)})
+            </button>
+            <button type="button" onClick={() => act("correct")} className="h-16 rounded-2xl bg-cardamom font-display text-3xl text-white">
+              ✅ صح
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => act("foul")} className="h-16 rounded-2xl bg-shemagh font-display text-3xl text-white">
+            🚫 قال كلمة ممنوعة!
+          </button>
+        )}
+      </>
+    );
+  }
+
+  if (game.phase === "play") {
+    return (
+      <>
+        <Center mood="think" title="خمّنوا! 🗣️" body="اسمعوا الموصّف وقولوا الكلمة بصوت عالي." />
+        {scores}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Center
+        mood="wow"
+        title={`${t(game.team).emoji} ${t(game.team).name} +${ar(game.turnCorrect - game.turnFouls)}`}
+        body="عيونكم على التلفزيون 📺"
+      />
+      {scores}
+    </>
+  );
+}

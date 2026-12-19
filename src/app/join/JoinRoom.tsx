@@ -5,13 +5,22 @@ import { browser } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Dallool from "@/components/Dallool";
-import { BoardPlayer, FastestPlayer, PickingView, type PresenterInfo, ResultsPlayer } from "./PlayerViews";
+import {
+  BoardPlayer,
+  FastestPlayer,
+  OutsiderPlayer,
+  PickingView,
+  type PresenterInfo,
+  ResultsPlayer,
+  TabooPlayer,
+} from "./PlayerViews";
 import {
   AVATARS,
   DEFAULT_TEAMS,
   type Meta,
   type PlayerAction,
   type PlayerMeta,
+  type PrivateData,
   type RoomState,
   type TeamId,
   channelName,
@@ -47,6 +56,7 @@ export default function JoinRoom() {
   const [phase, setPhase] = useState<Phase>("form");
   const [room, setRoom] = useState<RoomState | null>(null);
   const [presenter, setPresenter] = useState<PresenterInfo | null>(null);
+  const [secret, setSecret] = useState<PrivateData>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const meRef = useRef<PlayerMeta | null>(null);
 
@@ -82,6 +92,10 @@ export default function JoinRoom() {
         setPhase((p) => (p === "connecting" || p === "notfound" ? "waiting" : p));
       }
     })
+      .on("broadcast", { event: "private" }, ({ payload }) => {
+        const p = payload as { to: string; data: PrivateData };
+        if (p.to === me.id) setSecret(p.data);
+      })
       .on("broadcast", { event: "presenter" }, ({ payload }) => {
         const p = payload as { to: string | null } & PresenterInfo;
         if (p.to === me.id) setPresenter({ question: p.question, answer: p.answer });
@@ -313,6 +327,26 @@ export default function JoinRoom() {
       )}
       {room?.status === "playing" && g?.kind === "board" && myId && (
         <BoardPlayer game={g} room={room} isPresenter={!!amPresenter} presenter={presenter} myId={myId} send={send} />
+      )}
+      {room?.status === "playing" && g?.kind === "outsider" && myId && (
+        <OutsiderPlayer
+          key={g.round}
+          game={g}
+          room={room}
+          card={secret?.kind === "outsider-card" && secret.round === g.round ? secret : null}
+          myId={myId}
+          send={send}
+        />
+      )}
+      {room?.status === "playing" && g?.kind === "taboo" && myId && (
+        <TabooPlayer
+          game={g}
+          room={room}
+          card={secret?.kind === "taboo-card" ? secret : null}
+          myId={myId}
+          myTeam={team}
+          send={send}
+        />
       )}
       {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team} />}
     </Shell>

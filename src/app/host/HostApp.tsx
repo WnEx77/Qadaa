@@ -9,6 +9,7 @@ import {
   type Meta,
   type PlayerAction,
   type PlayerMeta,
+  type PrivateData,
   type Results,
   type RoomState,
   type Team,
@@ -23,6 +24,8 @@ import GamePicker, { type GameChoice } from "./GamePicker";
 import FastestHost from "./FastestHost";
 import BoardHost from "./BoardHost";
 import ResultsHost from "./ResultsHost";
+import OutsiderHost from "./OutsiderHost";
+import TabooHost from "./TabooHost";
 
 export type Conn = "connecting" | "live" | "error";
 
@@ -43,6 +46,7 @@ export type HostContext = {
   publish: (game: GameState) => void;
   onAction: (handler: ((a: PlayerAction) => void) | null) => void;
   sendPresenter: (payload: { question: string; answer: string } | null) => void;
+  sendPrivate: (to: string, data: PrivateData) => void;
   finish: (results: Results) => void;
   quit: () => void;
 };
@@ -61,6 +65,7 @@ export default function HostApp() {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const actionRef = useRef<((a: PlayerAction) => void) | null>(null);
   const presenterMsgRef = useRef<{ question: string; answer: string } | null>(null);
+  const privateRef = useRef(new Map<string, PrivateData>());
 
   const presenterId = useMemo(() => players.find((p) => p.pin === pin)?.id ?? null, [players, pin]);
 
@@ -100,9 +105,12 @@ export default function HostApp() {
         broadcast(roomStateRef.current);
         sendPresenterNow();
       })
-      .on("broadcast", { event: "hello" }, () => {
+      .on("broadcast", { event: "hello" }, ({ payload }) => {
         broadcast(roomStateRef.current);
         sendPresenterNow();
+        const id = (payload as { id?: string })?.id;
+        const data = id ? privateRef.current.get(id) : undefined;
+        if (id && data) ch.send({ type: "broadcast", event: "private", payload: { to: id, data } });
       })
       .on("broadcast", { event: "action" }, ({ payload }) => actionRef.current?.(payload as PlayerAction))
       .subscribe(async (s) => {
@@ -140,6 +148,10 @@ export default function HostApp() {
       },
       [sendPresenterNow],
     ),
+    sendPrivate: useCallback((to: string, data: PrivateData) => {
+      privateRef.current.set(to, data);
+      channelRef.current?.send({ type: "broadcast", event: "private", payload: { to, data } });
+    }, []),
     finish: useCallback((r: Results) => {
       setResults(r);
       setGame(null);
@@ -188,6 +200,13 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "board") {
     return <BoardHost ctx={ctx} code={code} categories={choice.categories} />;
+  }
+
+  if (status === "playing" && choice?.kind === "outsider") {
+    return <OutsiderHost ctx={ctx} code={code} categoryId={choice.categoryId} />;
+  }
+  if (status === "playing" && choice?.kind === "taboo") {
+    return <TabooHost ctx={ctx} code={code} />;
   }
 
   if (status === "results" && results) {

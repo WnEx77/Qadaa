@@ -5,6 +5,13 @@ import { SUPPORT_URL } from "@/lib/games";
 import { type Results, type Team, type TeamId, ar } from "@/lib/room";
 import HostShell from "./HostShell";
 
+const TITLES: Record<Results["kind"], string> = {
+  fastest: "⚡ الأسرع يكسب",
+  board: "🎯 لوحة التحدي",
+  outsider: "🕵️ برا السالفة",
+  taboo: "🤐 ولا كلمة",
+};
+
 export function winnerOf(r: Results): TeamId | "tie" {
   if (r.teamScores.a === r.teamScores.b) return "tie";
   return r.teamScores.a > r.teamScores.b ? "a" : "b";
@@ -13,14 +20,14 @@ export function winnerOf(r: Results): TeamId | "tie" {
 export default function ResultsHost({ results, teams, onAgain }: { results: Results; teams: Team[]; onAgain: () => void }) {
   const w = winnerOf(results);
   const team = (t: TeamId) => teams.find((x) => x.id === t)!;
-  const top = results.kind === "fastest" ? results.players.slice(0, 3) : [];
+  const top = results.kind === "fastest" || results.kind === "outsider" ? results.players.filter((p) => p.score > 0).slice(0, 3) : [];
 
   return (
-    <HostShell title={results.kind === "fastest" ? "⚡ الأسرع يكسب" : "🎯 لوحة التحدي"}>
+    <HostShell title={TITLES[results.kind]}>
       <div className="flex flex-1 flex-wrap items-center justify-center gap-10">
         <div className="flex flex-col items-center gap-2">
           <span className="rotate-2 rounded-[24px_24px_24px_6px] bg-white px-5 py-3 text-2xl font-medium">
-            {w === "tie" ? "تعادل! الجولة الجاية تحسم 😄" : `مبروك يا ${team(w).name}! 🎉`}
+            {results.headline ?? (w === "tie" ? "تعادل! الجولة الجاية تحسم 😄" : `مبروك يا ${team(w).name}! 🎉`)}
           </span>
           <Dallool mood="wow" className="h-[300px] w-[255px]" />
         </div>
@@ -42,7 +49,7 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
             ))}
           {top.length > 0 && (
             <div className="flex flex-col gap-2 rounded-[24px] bg-white p-4">
-              <span className="font-medium">أسرع اللاعبين ⚡</span>
+              <span className="font-medium">{results.kind === "fastest" ? "أسرع اللاعبين ⚡" : "أبطال الجولة 🕵️"}</span>
               {top.map((p, i) => (
                 <span key={p.name + i} className="text-xl">
                   {["🥇", "🥈", "🥉"][i]} {p.emoji} {p.name} · {ar(p.score)}

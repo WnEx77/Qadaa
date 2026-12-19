@@ -79,10 +79,51 @@ export type BoardState = {
   lastResult: { winner: TeamId | "none"; points: number } | null;
 };
 
-export type GameState = FastestState | BoardState;
+/** برا السالفة: اللي تشوفه الجوالات (الكلمة نفسها تنرسل لكل جوال على حدة) */
+export type OutsiderState = {
+  kind: "outsider";
+  phase: "cards" | "ask" | "vote" | "reveal" | "guess" | "done";
+  round: string;
+  category: string;
+  players: { id: string; name: string; emoji: string }[];
+  readyIds: string[];
+  ask: { from: string; to: string } | null;
+  votedIds: string[];
+  tally: Record<string, number> | null;
+  outsiderId: string | null;
+  word: string | null;
+  caught: boolean | null;
+  guessOptions: string[] | null;
+  guessCorrect: boolean | null;
+};
+
+/** ولا كلمة */
+export type TabooState = {
+  kind: "taboo";
+  phase: "ready" | "play" | "turnEnd";
+  turn: number;
+  totalTurns: number;
+  team: TeamId;
+  describerId: string | null;
+  durationMs: number;
+  scores: Record<TeamId, number>;
+  turnCorrect: number;
+  turnSkips: number;
+  turnFouls: number;
+  history: { word: string; result: "correct" | "skip" | "foul" }[];
+};
+
+/** رسالة خاصة لجوال واحد */
+export type PrivateData =
+  | { kind: "outsider-card"; round: string; insider: boolean; word: string | null; category: string }
+  | { kind: "taboo-card"; cardId: string; word: string; taboo: string[]; role: "describer" | "watcher" }
+  | null;
+
+export type GameState = FastestState | BoardState | OutsiderState | TabooState;
 
 export type Results = {
   kind: GameState["kind"];
+  headline?: string;
   teamScores: Record<TeamId, number>;
   players: { name: string; emoji: string; team: TeamId; score: number }[];
 };
@@ -100,7 +141,12 @@ export type RoomState = {
 export type PlayerAction =
   | { type: "answer"; from: string; questionId: string; option: number }
   | { type: "judge"; from: string; winner: TeamId | "none" }
-  | { type: "reveal"; from: string };
+  | { type: "reveal"; from: string }
+  | { type: "ready"; from: string }
+  | { type: "vote"; from: string; target: string }
+  | { type: "guess"; from: string; word: string }
+  | { type: "start-turn"; from: string }
+  | { type: "taboo"; from: string; cardId: string; result: "correct" | "skip" | "foul" };
 
 export const BOARD_VALUES = [200, 200, 400, 400, 600, 600] as const;
 export const BOARD_DIFFICULTY = [1, 1, 2, 2, 3, 3] as const;

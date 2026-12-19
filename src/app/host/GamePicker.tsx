@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { type Category, fetchCategories } from "@/lib/questions";
 import type { PlayerMeta } from "@/lib/room";
+import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import HostShell from "./HostShell";
 
 export type GameChoice =
   | { kind: "fastest"; category: Category | null } // null = منوّع
-  | { kind: "board"; categories: Category[] };
+  | { kind: "board"; categories: Category[] }
+  | { kind: "outsider"; categoryId: string | null }
+  | { kind: "taboo" };
 
 export default function GamePicker({
   code,
@@ -22,7 +25,7 @@ export default function GamePicker({
 }) {
   const [cats, setCats] = useState<Category[] | null>(null);
   const [error, setError] = useState(false);
-  const [mode, setMode] = useState<"fastest" | "board" | null>(null);
+  const [mode, setMode] = useState<"fastest" | "board" | "outsider" | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
@@ -39,13 +42,13 @@ export default function GamePicker({
       {error && <p className="rounded-2xl bg-rose p-4">ما قدرنا نجيب الفئات. تأكد من النت وحدّث الصفحة.</p>}
 
       {!mode && (
-        <div className="grid flex-1 grid-cols-1 gap-6 md:grid-cols-2">
+        <div className="grid flex-1 grid-cols-1 gap-5 md:grid-cols-2">
           <button
             type="button"
             onClick={() => setMode("fastest")}
-            className="flex -rotate-1 flex-col items-start gap-3 rounded-[34px] bg-mint p-8 text-start hover:ring-4 hover:ring-coffee"
+            className="flex -rotate-1 flex-col items-start gap-3 rounded-[34px] bg-mint p-6 text-start hover:ring-4 hover:ring-coffee"
           >
-            <span className="text-7xl">⚡</span>
+            <span className="text-6xl">⚡</span>
             <span className="font-display text-5xl">الأسرع يكسب</span>
             <span className="text-xl leading-relaxed">١٠ أسئلة. الخيارات على جوالاتكم، والصح الأسرع ياخذ نقاط أكثر.</span>
             <span className="font-medium">👥 كل واحد لحاله، ونقاطه تنجمع لفريقه</span>
@@ -53,14 +56,61 @@ export default function GamePicker({
           <button
             type="button"
             onClick={() => setMode("board")}
-            className="flex rotate-1 flex-col items-start gap-3 rounded-[34px] bg-saffron p-8 text-start hover:ring-4 hover:ring-coffee"
+            className="flex rotate-1 flex-col items-start gap-3 rounded-[34px] bg-saffron p-6 text-start hover:ring-4 hover:ring-coffee"
           >
-            <span className="text-7xl">🎯</span>
+            <span className="text-6xl">🎯</span>
             <span className="font-display text-5xl">لوحة التحدي</span>
             <span className="text-xl leading-relaxed">٦ فئات × ٦ أسئلة. كل فريق يختار سؤال بدوره، ومعه وسائل مساعدة.</span>
             <span className="font-medium">👥 فريقين · المقدّم يحكم من جواله أو من هنا</span>
           </button>
+          <button
+            type="button"
+            disabled={players.length < 3}
+            onClick={() => setMode("outsider")}
+            className="flex rotate-[0.5deg] flex-col items-start gap-3 rounded-[34px] bg-white p-6 text-start hover:ring-4 hover:ring-coffee disabled:opacity-50"
+          >
+            <span className="text-6xl">🕵️</span>
+            <span className="font-display text-5xl">برا السالفة</span>
+            <span className="text-xl leading-relaxed">الكل يعرف الكلمة إلا واحد. اسألوا بعض، وصوّتوا من جوالاتكم واكشفوه.</span>
+            <span className="font-medium">{players.length < 3 ? "⏳ تحتاج ٣ لاعبين أو أكثر" : "👥 ٣ لاعبين أو أكثر"}</span>
+          </button>
+          <button
+            type="button"
+            disabled={players.length < 2}
+            onClick={() => onChoose({ kind: "taboo" })}
+            className="flex -rotate-[0.5deg] flex-col items-start gap-3 rounded-[34px] bg-rose p-6 text-start hover:ring-4 hover:ring-coffee disabled:opacity-50"
+          >
+            <span className="text-6xl">🤐</span>
+            <span className="font-display text-5xl">ولا كلمة</span>
+            <span className="text-xl leading-relaxed">واحد يوصّف الكلمة لفريقه بدون الكلمات الممنوعة، والفريق الثاني يراقبه من جواله.</span>
+            <span className="font-medium">{players.length < 2 ? "⏳ تحتاج لاعب في كل فريق" : "👥 فريقين · دقيقة لكل دور"}</span>
+          </button>
         </div>
+      )}
+
+      {mode === "outsider" && (
+        <section className="flex flex-col gap-5">
+          <h2 className="font-display text-4xl">🕵️ اختاروا نوع الكلمات</h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            <button
+              type="button"
+              onClick={() => onChoose({ kind: "outsider", categoryId: null })}
+              className="rounded-[24px] bg-shemagh p-5 font-display text-3xl text-white"
+            >
+              🎲 منوّع
+            </button>
+            {OUTSIDER_CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onChoose({ kind: "outsider", categoryId: c.id })}
+                className="rounded-[24px] bg-white p-5 font-display text-3xl hover:bg-mint"
+              >
+                {c.emoji} {c.name}
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {mode === "fastest" && cats && (
