@@ -98,7 +98,7 @@ export default function GamePicker({
               <CategoryCard
                 key={c.id}
                 scene={c.id}
-                label={`${c.emoji} ${c.name}`}
+                label={c.name}
                 onClick={() => onChoose({ kind: "outsider", categoryId: c.id })}
               />
             ))}
@@ -115,7 +115,7 @@ export default function GamePicker({
               <CategoryCard
                 key={c.id}
                 scene={c.id}
-                label={`${c.emoji} ${c.name}`}
+                label={c.name}
                 onClick={() => onChoose({ kind: "fastest", category: c })}
               />
             ))}
@@ -133,7 +133,7 @@ export default function GamePicker({
                 <CategoryCard
                   key={c.id}
                   scene={c.id}
-                  label={`${c.emoji} ${c.name}`}
+                  label={c.name}
                   pressed={on}
                   onClick={() => toggle(c.id)}
                 />
