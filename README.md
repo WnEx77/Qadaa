@@ -21,6 +21,14 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/اسمك
 
 وفي Vercel: Settings ← Environment Variables، وأضف نفس المتغير.
 
+## بنك الأسئلة
+
+- الجداول وأول ٣٠٠ سؤال في ملف واحد: `supabase/setup.sql`. شغّله مرة وحدة في Supabase (SQL Editor ← New query ← الصق ← Run). تقدر تعيد تشغيله بأمان.
+- الأسئلة الأصلية في `data/questions.csv`، والفئات في `data/categories.csv`.
+- بعد أي تعديل على ملفات CSV: `npm run seed` يفحصها ويولّد `supabase/seed.sql` من جديد.
+- تضيف أسئلة بنفسك: عبّ ورقة «قالب الإضافة» في `data/qadaa-questions-v1.xlsx`، احفظها CSV UTF-8، وارفعها من Supabase: Table Editor ← questions ← Insert ← Import data from CSV.
+- صفحة `/bank` تعرض عدد الأسئلة في كل فئة، وتتأكد إن الموقع متصل بقاعدة البيانات.
+
 ## الهوية
 
 - الألوان والخطوط في `src/app/globals.css`
@@ -31,7 +39,7 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/اسمك
 
 - [x] المرحلة ١: الأساس والهوية (الرئيسية، وصفحة «عن قعدة»)
 - [x] المرحلة ٢: نظام الغرف (الشاشة /host، والجوال /join)
-- [ ] المرحلة ٣: بنك الأسئلة
+- [x] المرحلة ٣: بنك الأسئلة (٣٠٠ سؤال، صفحة الفحص /bank)
 - [ ] المرحلة ٤: الأسرع يكسب، ولوحة التحدي
 - [ ] المرحلة ٥: برا السالفة، وولا كلمة
 - [ ] المرحلة ٦: توب ١٠، وتحدي اليوم
