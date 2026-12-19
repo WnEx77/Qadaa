@@ -41,7 +41,9 @@ export function Header() {
           <Link href="/about" className="hover:text-shemagh">
             كيف نلعب؟
           </Link>
-          <SupportButton className="hidden sm:inline-flex" />
+          <span className="hidden sm:inline-flex">
+            <SupportButton />
+          </span>
         </nav>
       </header>
     </>
