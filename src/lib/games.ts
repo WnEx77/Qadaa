@@ -1,0 +1,73 @@
+export type Game = {
+  slug: string;
+  name: string;
+  emoji: string;
+  description: string;
+  players: string;
+  bg: string;
+  text?: string;
+  tilt: string;
+};
+
+/** ألعاب الإطلاق. كل لعبة جديدة تنضاف هنا وتاخذ صفحتها الخاصة. */
+export const games: Game[] = [
+  {
+    slug: "challenge-board",
+    name: "لوحة التحدي",
+    emoji: "🎯",
+    description: "٦ فئات تختارونها، وكل سؤال بنقاطه. دبّلها، أو احظر الفريق الثاني.",
+    players: "👥 فريقين",
+    bg: "bg-saffron",
+    tilt: "-rotate-[1.5deg]",
+  },
+  {
+    slug: "fastest",
+    name: "الأسرع يكسب",
+    emoji: "⚡",
+    description: "السؤال على الشاشة والخيارات على جوالك. الصح الأسرع ياخذ أكثر.",
+    players: "👥 +٢",
+    bg: "bg-mint",
+    tilt: "rotate-1",
+  },
+  {
+    slug: "outsider",
+    name: "برا السالفة",
+    emoji: "🕵️",
+    description: "الكل يعرف الكلمة إلا واحد. تناقشوا، صوّتوا، واكشفوه.",
+    players: "👥 +٣",
+    bg: "bg-white",
+    tilt: "-rotate-[0.5deg]",
+  },
+  {
+    slug: "top10",
+    name: "توب ١٠",
+    emoji: "🔟",
+    description: "خمّنوا القائمة كاملة. كل ما كانت الإجابة أصعب، نقاطها أكثر.",
+    players: "👥 فرق أو فردي",
+    bg: "bg-rose",
+    tilt: "rotate-[1.5deg]",
+  },
+  {
+    slug: "no-word",
+    name: "ولا كلمة",
+    emoji: "🤐",
+    description: "وصّف لفريقك بدون الكلمات الممنوعة، قبل ما يخلص الوقت.",
+    players: "👥 فريقين",
+    bg: "bg-white",
+    tilt: "-rotate-1",
+  },
+  {
+    slug: "daily",
+    name: "تحدي اليوم",
+    emoji: "📅",
+    description: "١٠ أسئلة جديدة كل يوم، نفسها للكل. شارك نتيجتك في القروب.",
+    players: "🧍 لحالك",
+    bg: "bg-coffee",
+    text: "text-paper",
+    tilt: "rotate-1",
+  },
+];
+
+/** رابط صفحة الدعم: يتغير من متغير البيئة NEXT_PUBLIC_SUPPORT_URL */
+export const SUPPORT_URL =
+  process.env.NEXT_PUBLIC_SUPPORT_URL || "https://buymeacoffee.com/";

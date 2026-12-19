@@ -1,0 +1,116 @@
+export type Mood = "happy" | "wow" | "think" | "sad";
+
+type Face = {
+  browL: string;
+  browR: string;
+  eyeRy: number;
+  px: number;
+  py: number;
+  mouth: string;
+  tongue: string;
+  arm: string;
+  hx: number;
+  hy: number;
+};
+
+const FACES: Record<Mood, Face> = {
+  happy: {
+    browL: "M80 140 Q91 133 102 140",
+    browR: "M118 140 Q129 133 140 140",
+    eyeRy: 13,
+    px: 2,
+    py: 162,
+    mouth: "M94 178 Q110 200 126 178 Z",
+    tongue: "M103 188 Q110 195 117 188 Q110 184 103 188 Z",
+    arm: "M174 172 L196 142",
+    hx: 198,
+    hy: 136,
+  },
+  wow: {
+    browL: "M79 136 Q91 126 103 134",
+    browR: "M117 134 Q129 126 141 136",
+    eyeRy: 15,
+    px: 0,
+    py: 160,
+    mouth: "M102 182 Q110 170 118 182 Q118 198 110 198 Q102 198 102 182 Z",
+    tongue: "M106 192 Q110 196 114 192 Z",
+    arm: "M174 166 L194 128",
+    hx: 196,
+    hy: 122,
+  },
+  think: {
+    browL: "M80 142 Q91 138 102 142",
+    browR: "M118 136 Q129 130 140 138",
+    eyeRy: 12,
+    px: 4,
+    py: 156,
+    mouth: "M100 186 Q110 182 122 184 Q110 188 100 186 Z",
+    tongue: "",
+    arm: "M172 182 Q170 204 152 206",
+    hx: 148,
+    hy: 206,
+  },
+  sad: {
+    browL: "M82 136 Q91 140 102 144",
+    browR: "M118 144 Q129 140 138 136",
+    eyeRy: 12,
+    px: 0,
+    py: 164,
+    mouth: "M98 190 Q110 178 122 190 Q110 186 98 190 Z",
+    tongue: "",
+    arm: "M172 182 L186 206",
+    hx: 188,
+    hy: 212,
+  },
+};
+
+/** دلّول: دلّة القهوة، شخصية قعدة */
+export default function Dallool({
+  mood = "happy",
+  className,
+  title = "دلّول",
+}: {
+  mood?: Mood;
+  className?: string;
+  title?: string;
+}) {
+  const f = FACES[mood];
+  const ink = "#3B2418";
+  return (
+    <svg viewBox="0 0 220 260" className={className} role="img" aria-label={title}>
+      <defs>
+        <pattern id="shmg" width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill="#D62839" />
+          <path d="M0 5h10M5 0v10" stroke="#FFF6E9" strokeWidth="2.2" />
+          <rect x="3.5" y="3.5" width="3" height="3" fill="#D62839" />
+        </pattern>
+      </defs>
+      <g stroke={ink} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M150 142 C196 136 200 92 140 94" fill="none" strokeWidth="10" />
+        <path d="M150 142 C196 136 200 92 140 94" fill="none" stroke="#E9B44C" strokeWidth="3" />
+        <path d="M74 150 C50 140 30 110 12 78 C34 90 56 108 82 130 Z" fill="#E9B44C" />
+        <ellipse cx="110" cy="236" rx="52" ry="11" fill="#C98F2A" />
+        <path d="M62 232 C38 200 38 150 70 128 L150 128 C182 150 182 200 158 232 Z" fill="#F2C35B" />
+        <path d="M82 128 C86 110 90 98 94 88 L126 88 C130 98 134 110 138 128 Z" fill="#E9B44C" />
+        <path d="M86 88 C86 62 134 62 134 88 Z" fill="#F2C35B" />
+        <path d="M110 64 L103 42 C107 32 113 32 117 42 Z" fill="#E9B44C" />
+        <circle cx="110" cy="30" r="7" fill="#E9B44C" />
+        <path d="M47 200 L173 200 L169 216 L51 216 Z" fill="url(#shmg)" />
+        <path d={f.arm} fill="none" />
+        <circle cx={f.hx} cy={f.hy} r="9" fill="#F2C35B" />
+      </g>
+      <path d={f.browL} stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d={f.browR} stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <ellipse cx="91" cy="160" rx="12" ry={f.eyeRy} fill="#fff" stroke={ink} strokeWidth="4" />
+      <ellipse cx="129" cy="160" rx="12" ry={f.eyeRy} fill="#fff" stroke={ink} strokeWidth="4" />
+      <circle cx={91 + f.px} cy={f.py} r="5.5" fill={ink} />
+      <circle cx={129 + f.px} cy={f.py} r="5.5" fill={ink} />
+      <circle cx={93 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+      <circle cx={131 + f.px} cy={f.py - 2} r="1.8" fill="#fff" />
+      <ellipse cx="74" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
+      <ellipse cx="146" cy="182" rx="10" ry="6" fill="#FF8FA3" fillOpacity="0.75" />
+      <path d={f.mouth} fill={ink} stroke={ink} strokeWidth="3" strokeLinejoin="round" />
+      {f.tongue && <path d={f.tongue} fill="#FF6B81" />}
+    </svg>
+  );
+}

@@ -1,0 +1,55 @@
+import Link from "next/link";
+import Dallool from "./Dallool";
+import { SUPPORT_URL } from "@/lib/games";
+
+export function SupportButton({ className = "" }: { className?: string }) {
+  return (
+    <a
+      href={SUPPORT_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center gap-2 rounded-full bg-saffron px-5 py-2.5 font-medium text-coffee hover:brightness-95 ${className}`}
+    >
+      ☕ اسقِ دلّول قهوة
+    </a>
+  );
+}
+
+export function Header() {
+  return (
+    <>
+      <div className="shemagh h-3.5" />
+      <header className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-5 md:px-8">
+        <Link href="/" className="flex items-center gap-1.5 text-shemagh no-underline">
+          <Dallool className="h-[62px] w-[52px]" title="شعار قعدة" />
+          <span className="font-display text-[44px] leading-none">قعدة</span>
+        </Link>
+        <nav className="flex flex-wrap items-center gap-5 text-[17px] font-medium md:gap-7">
+          <Link href="/#games" className="hover:text-shemagh">
+            الألعاب 🎲
+          </Link>
+          <Link href="/about" className="hover:text-shemagh">
+            كيف نلعب؟
+          </Link>
+          <SupportButton />
+        </nav>
+      </header>
+    </>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-4 px-6 pb-10 pt-6 text-[15px] md:px-8">
+      <span>صُنع بحب للجمعات ☕ · © ٢٠٢٦ قعدة</span>
+      <span className="flex flex-wrap gap-5">
+        <Link href="/about" className="underline">
+          عن قعدة
+        </Link>
+        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="underline">
+          ادعمنا
+        </a>
+      </span>
+    </footer>
+  );
+}
