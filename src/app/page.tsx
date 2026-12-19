@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Dallool from "@/components/Dallool";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
 import { games } from "@/lib/games";
@@ -46,30 +47,29 @@ export default function Home() {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled
-                title="قريباً"
-                className="rounded-[18px] bg-shemagh px-8 py-3.5 font-display text-[28px] text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:cursor-not-allowed"
+              <Link
+                href="/host"
+                className="rounded-[18px] bg-shemagh px-8 py-3.5 font-display text-[28px] text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
               >
                 يلا نبدأ 🎲
-              </button>
-              <form className="flex items-center gap-1.5 rounded-[18px] bg-paper p-1.5">
+              </Link>
+              <form action="/join" method="get" className="flex items-center gap-1.5 rounded-[18px] bg-paper p-1.5">
                 <label htmlFor="code" className="sr-only">
                   كود الغرفة
                 </label>
                 <input
                   id="code"
+                  name="code"
                   inputMode="numeric"
                   placeholder="عندك كود؟"
                   className="h-[46px] w-[130px] bg-transparent px-3 text-[17px] outline-none"
                 />
-                <button type="button" disabled className="h-[46px] rounded-[14px] bg-cardamom px-4 font-bold text-white">
+                <button type="submit" className="h-[46px] rounded-[14px] bg-cardamom px-4 font-bold text-white">
                   ادخل
                 </button>
               </form>
             </div>
-            <span className="text-sm">🚧 اللعب يفتح قريباً، الحين تشوفون الشكل.</span>
+            <span className="text-sm">🚧 الألعاب توصل قريب، الحين تقدرون تجربون الغرف.</span>
           </div>
           <div className="flex min-w-0 flex-[0_1_380px] flex-col items-center">
             <span className="-rotate-3 self-start rounded-[26px_26px_26px_6px] bg-white px-5 py-4 text-xl font-medium leading-normal">

@@ -1,0 +1,315 @@
+"use client";
+
+import { use, useEffect, useRef, useState } from "react";
+import { browser } from "react-dom";
+import { useSearchParams } from "next/navigation";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import Dallool from "@/components/Dallool";
+import {
+  AVATARS,
+  DEFAULT_TEAMS,
+  type Meta,
+  type PlayerMeta,
+  type RoomState,
+  type TeamId,
+  channelName,
+  deviceId,
+  flattenPresence,
+  normalizeDigits,
+  supabase,
+} from "@/lib/room";
+
+type Phase = "form" | "connecting" | "waiting" | "notfound" | "error";
+
+const PROFILE_KEY = "qadaa-profile";
+
+function savedProfile(): { name?: string; emoji?: string } {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+export default function JoinRoom() {
+  use(browser("الاسم والصورة ينحفظون في المتصفح."));
+  const params = useSearchParams();
+  const [profile] = useState(savedProfile);
+  const [code, setCode] = useState(() => normalizeDigits(params.get("code") ?? ""));
+  const [name, setName] = useState(profile.name ?? "");
+  const [emoji, setEmoji] = useState(profile.emoji ?? AVATARS[0]);
+  const [myId, setMyId] = useState<string | null>(null);
+  const [team, setTeam] = useState<TeamId>("a");
+  const [isPresenter, setIsPresenter] = useState(false);
+  const [pin, setPin] = useState("");
+  const [phase, setPhase] = useState<Phase>("form");
+  const [room, setRoom] = useState<RoomState | null>(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const meRef = useRef<PlayerMeta | null>(null);
+
+  useEffect(() => () => void channelRef.current?.unsubscribe(), []);
+
+  const connect = () => {
+    const cleanCode = normalizeDigits(code);
+    if (cleanCode.length !== 4 || !name.trim()) return;
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), emoji }));
+
+    const me: PlayerMeta = {
+      role: "player",
+      id: deviceId(),
+      name: name.trim().slice(0, 16),
+      emoji,
+      team,
+      ...(isPresenter && pin ? { pin: normalizeDigits(pin) } : {}),
+    };
+    meRef.current = me;
+    setMyId(me.id);
+    setPhase("connecting");
+
+    const ch = supabase().channel(channelName(cleanCode), {
+      config: { presence: { key: me.id }, broadcast: { self: false } },
+    });
+    channelRef.current = ch;
+    let foundHost = false;
+
+    ch.on("presence", { event: "sync" }, () => {
+      const all = flattenPresence(ch.presenceState<Meta>() as unknown as Record<string, Meta[]>);
+      if (all.some((m) => m.role === "host")) {
+        foundHost = true;
+        setPhase((p) => (p === "connecting" || p === "notfound" ? "waiting" : p));
+      }
+    })
+      .on("broadcast", { event: "room" }, ({ payload }) => {
+        foundHost = true;
+        setRoom(payload as RoomState);
+        setPhase("waiting");
+      })
+      .subscribe(async (s) => {
+        if (s === "SUBSCRIBED") {
+          await ch.track(me);
+          ch.send({ type: "broadcast", event: "hello", payload: { id: me.id } });
+          setTimeout(() => {
+            if (!foundHost) setPhase("notfound");
+          }, 5000);
+        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
+          setPhase("error");
+        }
+      });
+  };
+
+  const switchTeam = async (t: TeamId) => {
+    setTeam(t);
+    if (meRef.current && channelRef.current) {
+      meRef.current = { ...meRef.current, team: t };
+      await channelRef.current.track(meRef.current);
+    }
+  };
+
+  const leave = () => {
+    channelRef.current?.unsubscribe();
+    channelRef.current = null;
+    setRoom(null);
+    setPhase("form");
+  };
+
+  const teams = room?.teams ?? DEFAULT_TEAMS;
+  const myTeam = teams.find((t) => t.id === team);
+  const amPresenter = room?.presenterId && room.presenterId === myId;
+
+  if (phase === "form") {
+    const ready = normalizeDigits(code).length === 4 && name.trim().length > 0;
+    return (
+      <Shell>
+        <form
+          className="flex flex-col gap-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            connect();
+          }}
+        >
+          <h1 className="font-display text-4xl">ادخل القعدة 📱</h1>
+
+          <label className="flex flex-col gap-2">
+            <span className="font-medium">كود الغرفة (على التلفزيون)</span>
+            <input
+              dir="ltr"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={4}
+              value={code}
+              onChange={(e) => setCode(normalizeDigits(e.target.value))}
+              placeholder="0000"
+              className="h-16 rounded-2xl bg-white text-center font-display text-4xl tracking-[10px] text-shemagh outline-none focus:ring-[3px] focus:ring-coffee"
+            />
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span className="font-medium">اسمك</span>
+            <input
+              value={name}
+              maxLength={16}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="مثلاً: نواف"
+              className="h-14 rounded-2xl bg-white px-4 text-xl outline-none focus:ring-[3px] focus:ring-coffee"
+            />
+          </label>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-medium">اختر وجهك</legend>
+            <div className="grid grid-cols-5 gap-2">
+              {AVATARS.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={emoji === a}
+                  onClick={() => setEmoji(a)}
+                  className={`h-14 rounded-2xl text-3xl ${emoji === a ? "bg-saffron ring-[3px] ring-coffee" : "bg-white"}`}
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 font-medium">فريقك</legend>
+            <div className="grid grid-cols-2 gap-3">
+              {DEFAULT_TEAMS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={team === t.id}
+                  onClick={() => setTeam(t.id)}
+                  className={`h-16 rounded-2xl font-display text-2xl ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${team === t.id ? "ring-[3px] ring-coffee" : "opacity-70"}`}
+                >
+                  {t.emoji} {t.name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={isPresenter}
+              onChange={(e) => setIsPresenter(e.target.checked)}
+              className="h-6 w-6 accent-shemagh"
+            />
+            <span>🎤 أنا المقدّم (عندي رمز من الشاشة)</span>
+          </label>
+          {isPresenter && (
+            <input
+              dir="ltr"
+              inputMode="numeric"
+              maxLength={4}
+              aria-label="رمز المقدّم"
+              value={pin}
+              onChange={(e) => setPin(normalizeDigits(e.target.value))}
+              placeholder="رمز المقدّم"
+              className="h-14 rounded-2xl bg-white text-center text-2xl tracking-[6px] outline-none focus:ring-[3px] focus:ring-coffee"
+            />
+          )}
+
+          <button
+            type="submit"
+            disabled={!ready}
+            className="mt-2 h-16 rounded-[18px] bg-shemagh font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
+          >
+            يلا ندخل 🎲
+          </button>
+        </form>
+      </Shell>
+    );
+  }
+
+  if (phase === "connecting") {
+    return (
+      <Shell center>
+        <Dallool mood="think" className="h-[200px] w-[170px]" />
+        <p className="font-display text-3xl">ندوّر على الغرفة…</p>
+      </Shell>
+    );
+  }
+
+  if (phase === "notfound" || phase === "error") {
+    return (
+      <Shell center>
+        <Dallool mood="sad" className="h-[200px] w-[170px]" />
+        <p className="font-display text-3xl">
+          {phase === "notfound" ? `ما لقينا غرفة ${normalizeDigits(code)} 😕` : "النت فيه شي 😅"}
+        </p>
+        <p>{phase === "notfound" ? "تأكد من الكود على التلفزيون، وإن الشاشة مفتوحة." : "تأكد من النت وجرّب مرة ثانية."}</p>
+        <button type="button" onClick={leave} className="h-14 rounded-2xl bg-white px-6 font-bold">
+          رجوع
+        </button>
+      </Shell>
+    );
+  }
+
+  // في الانتظار، أو اللعبة بدأت
+  const started = room?.status === "started";
+  return (
+    <Shell>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <span className="text-4xl leading-none">{emoji}</span>
+          <div className="flex flex-col">
+            <span className="text-lg font-bold">{name}</span>
+            <span className="text-sm">
+              {myTeam?.emoji} {myTeam?.name}
+            </span>
+          </div>
+        </div>
+        <span dir="ltr" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium">
+          غرفة {normalizeDigits(code)}
+        </span>
+      </div>
+
+      {amPresenter && (
+        <div className="-rotate-1 rounded-[22px] bg-shemagh px-4 py-3 text-center font-medium text-white">
+          🎤 أنت المقدّم! بتشوف الأجوبة هنا لما تبدأ اللعبة.
+        </div>
+      )}
+
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <Dallool mood={started ? "wow" : "happy"} className="h-[230px] w-[195px]" />
+        <p className="font-display text-4xl">{started ? "بدأنا! 🎉" : "أنت داخل! ✅"}</p>
+        <p className="text-lg">
+          {started ? "عيونكم على التلفزيون. الألعاب توصل في المرحلة الجاية." : "عيونك على التلفزيون، وننتظر المضيف يبدأ."}
+        </p>
+      </div>
+
+      {!started && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">تبي تغيّر فريقك؟</span>
+          <div className="grid grid-cols-2 gap-3">
+            {teams.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={team === t.id}
+                onClick={() => switchTeam(t.id)}
+                className={`h-14 rounded-2xl font-display text-xl ${t.id === "a" ? "bg-saffron" : "bg-mint"} ${team === t.id ? "ring-[3px] ring-coffee" : "opacity-60"}`}
+              >
+                {t.emoji} {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function Shell({ children, center = false }: { children: React.ReactNode; center?: boolean }) {
+  return (
+    <div className="flex min-h-[100dvh] flex-col">
+      <div className="shemagh h-3" />
+      <main
+        className={`mx-auto flex w-full max-w-[440px] flex-1 flex-col gap-5 px-5 py-6 ${center ? "items-center justify-center text-center" : ""}`}
+      >
+        {children}
+      </main>
+    </div>
+  );
+}
