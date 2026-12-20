@@ -7,7 +7,9 @@ import { resetSeen, seenCount } from "@/lib/seen";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import {
   GAME_OPTIONS,
+  GROUP_TITLES,
   type GameOptions,
+  type OptionGroup,
   loadOptions,
   saveOptions,
 } from "@/lib/options";
@@ -174,7 +176,6 @@ export default function GamePicker({
     setOptions(loadOptions(c.kind));
     setSetup(c);
   };
-  const title = GAMES.find((g) => g.kind === setup?.kind)?.title ?? "";
 
   useEffect(() => {
     fetchCategories()
@@ -200,54 +201,23 @@ export default function GamePicker({
       )}
 
       {setup && (
-        <section className="anim-in flex flex-col gap-6">
-          <h2 className="font-display text-4xl">⚙️ إعدادات {title}</h2>
-          {GAME_OPTIONS[setup.kind].map((d) => (
-            <div key={d.key} className="flex flex-col gap-3">
-              <span className="text-2xl font-bold">
-                {d.label}
-                {d.hint && (
-                  <span className="ms-2 text-lg font-normal opacity-70">
-                    ({d.hint})
-                  </span>
-                )}
-              </span>
-              <div
-                role="radiogroup"
-                aria-label={d.label}
-                className="flex flex-wrap gap-3"
-              >
-                {d.choices.map((c) => {
-                  const on = options[d.key] === c.value;
-                  return (
-                    <button
-                      key={c.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={on}
-                      onClick={() =>
-                        setOptions((o) => ({ ...o, [d.key]: c.value }))
-                      }
-                      className={`rounded-[18px] px-6 py-3 font-display text-2xl transition ${on ? "bg-saffron ring-4 ring-coffee" : "bg-white hover:ring-4 hover:ring-coffee/30"}`}
-                    >
-                      {c.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              saveOptions(setup.kind, options);
-              choose({ ...setup, options });
-            }}
-            className="self-start rounded-[18px] bg-shemagh px-10 py-3 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
-          >
-            يلا نبدأ 🎲
-          </button>
-        </section>
+        <SetupView
+          setup={setup}
+          options={options}
+          players={screenOnly ? null : players.length}
+          onChange={(key, value) => setOptions((o) => ({ ...o, [key]: value }))}
+          onReset={() =>
+            setOptions(
+              Object.fromEntries(
+                GAME_OPTIONS[setup.kind].map((d) => [d.key, d.def]),
+              ),
+            )
+          }
+          onStart={() => {
+            saveOptions(setup.kind, options);
+            choose({ ...setup, options });
+          }}
+        />
       )}
 
       {screenOnly && (
@@ -469,5 +439,144 @@ function CategoryCard({
         </span>
       )}
     </button>
+  );
+}
+
+/** صفحة إعدادات اللعبة: ملخص اللعبة على جنب، والإعدادات مقسّمة أقسام */
+function SetupView({
+  setup,
+  options,
+  players,
+  onChange,
+  onReset,
+  onStart,
+}: {
+  setup: GameChoice;
+  options: GameOptions;
+  /** null = من الشاشة بس */
+  players: number | null;
+  onChange: (key: string, value: number) => void;
+  onReset: () => void;
+  onStart: () => void;
+}) {
+  const game = GAMES.find((g) => g.kind === setup.kind)!;
+  const defs = GAME_OPTIONS[setup.kind] ?? [];
+  const groups = (["time", "length", "rules"] as OptionGroup[]).filter((g) =>
+    defs.some((d) => d.group === g),
+  );
+  const isDefault = defs.every((d) => options[d.key] === d.def);
+
+  // وش اختاروا قبل الإعدادات: الفئة أو الفئات
+  const picks: string[] =
+    setup.kind === "board"
+      ? setup.categories.map((c) => `${c.emoji} ${c.name}`)
+      : setup.kind === "fastest"
+        ? [
+            setup.category
+              ? `${setup.category.emoji} ${setup.category.name}`
+              : "🎲 منوّع",
+          ]
+        : setup.kind === "outsider"
+          ? [
+              setup.categoryId
+                ? (OUTSIDER_CATEGORIES.find((c) => c.id === setup.categoryId)
+                    ?.name ?? "")
+                : "🎲 منوّع",
+            ]
+          : [];
+
+  return (
+    <section className="anim-in grid flex-1 content-start gap-8 lg:grid-cols-[minmax(300px,380px)_1fr]">
+      <aside
+        className={`flex flex-col gap-3 self-start rounded-[30px] p-4 ${game.bg}`}
+      >
+        <Scene
+          id={game.scene}
+          className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10"
+        />
+        <h2 className="px-1 font-display text-4xl">{game.title}</h2>
+        <p className="px-1 text-lg leading-relaxed">{game.desc}</p>
+        <span className="px-1 font-medium">
+          {players === null
+            ? "📺 من الشاشة بس"
+            : `${game.who} · ${ar(players)} لاعبين`}
+        </span>
+        {picks.length > 0 && (
+          <div className="flex flex-wrap gap-2 px-1">
+            {picks.map((p) => (
+              <span
+                key={p}
+                className="rounded-full bg-white/80 px-3 py-1 text-[15px] font-medium"
+              >
+                {p}
+              </span>
+            ))}
+          </div>
+        )}
+      </aside>
+
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-4xl">⚙️ الإعدادات</h2>
+          {!isDefault && (
+            <button type="button" onClick={onReset} className="underline">
+              ↺ رجّع الافتراضي
+            </button>
+          )}
+        </div>
+
+        {groups.map((g) => (
+          <div key={g} className="flex flex-col gap-3">
+            <h3 className="text-xl font-bold opacity-75">{GROUP_TITLES[g]}</h3>
+            <div className="grid gap-3 xl:grid-cols-2">
+              {defs
+                .filter((d) => d.group === g)
+                .map((d) => (
+                  <div
+                    key={d.key}
+                    className="flex flex-col gap-3 rounded-[24px] bg-white p-4"
+                  >
+                    <div className="flex flex-col">
+                      <span className="text-xl font-bold">{d.label}</span>
+                      {d.hint && (
+                        <span className="text-[15px] opacity-70">{d.hint}</span>
+                      )}
+                    </div>
+                    <div
+                      role="radiogroup"
+                      aria-label={d.label}
+                      className="flex flex-wrap gap-2"
+                    >
+                      {d.choices.map((c) => {
+                        const on = options[d.key] === c.value;
+                        return (
+                          <button
+                            key={c.value}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => onChange(d.key, c.value)}
+                            className={`rounded-[14px] px-4 py-2 font-display text-xl transition ${on ? "bg-saffron ring-[3px] ring-coffee" : "bg-paper hover:ring-[3px] hover:ring-coffee/30"}`}
+                          >
+                            {c.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        ))}
+
+        <button
+          type="button"
+          onClick={onStart}
+          className="self-start rounded-[18px] bg-shemagh px-10 py-3 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
+        >
+          يلا نبدأ 🎲
+        </button>
+      </div>
+    </section>
   );
 }

@@ -117,6 +117,8 @@ export type TabooState = {
   scores: Record<TeamId, number>;
   turnCorrect: number;
   turnSkips: number;
+  /** أقصى عدد تخطيات بالدور (٩٩ = مفتوح) */
+  maxSkips: number;
   turnFouls: number;
   history: { word: string; result: "correct" | "skip" | "foul" }[];
 };
@@ -203,7 +205,8 @@ export type MafiaState = {
   secsLeft: number;
   votedIds: string[];
   tally: Record<string, number> | null;
-  eliminated: { id: string; role: MafiaRole } | null;
+  /** role = null لو الدور سر (من الإعدادات) */
+  eliminated: { id: string; role: MafiaRole | null } | null;
   winner: "mafia" | "town" | null;
   roles: Record<string, MafiaRole> | null;
 };

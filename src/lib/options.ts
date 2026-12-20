@@ -7,39 +7,151 @@ export type OptionDef = {
   key: string;
   label: string;
   hint?: string;
+  /** عنوان القسم اللي ينحط تحته الإعداد في صفحة الإعدادات */
+  group: OptionGroup;
   def: number;
   choices: { value: number; label: string }[];
 };
 
 /** العدد مع المعدود بالعربي: ٢ = المثنى، ٣–١٠ = الجمع، ١١ وفوق = المفرد */
 const counted = (n: number, one: string, two: string, few: string) =>
-  n === 1 ? `${one} واحد` : n === 2 ? two : n <= 10 ? `${ar(n)} ${few}` : `${ar(n)} ${one}`;
+  n === 1
+    ? `${one} واحد`
+    : n === 2
+      ? two
+      : n <= 10
+        ? `${ar(n)} ${few}`
+        : `${ar(n)} ${one}`;
 const secs = (...list: number[]) =>
-  list.map((v) => ({ value: v, label: v === 60 ? "دقيقة" : counted(v, "ثانية", "ثانيتين", "ثواني") }));
+  list.map((v) => ({
+    value: v,
+    label: v === 60 ? "دقيقة" : counted(v, "ثانية", "ثانيتين", "ثواني"),
+  }));
 const mins = (...list: number[]) =>
-  list.map((m) => ({ value: m * 60, label: m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : `${ar(m)} دقايق` }));
+  list.map((m) => ({
+    value: m * 60,
+    label: m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : `${ar(m)} دقايق`,
+  }));
 const nums = (one: string, two: string, few: string, ...list: number[]) =>
   list.map((v) => ({ value: v, label: counted(v, one, two, few) }));
 
+export type OptionGroup = "time" | "length" | "rules";
+export const GROUP_TITLES: Record<OptionGroup, string> = {
+  time: "⏱️ الوقت",
+  length: "🔁 طول اللعبة",
+  rules: "📋 القواعد",
+};
+const onOff = (on = "✅ موجودة", off = "🚫 بدونها") => [
+  { value: 1, label: on },
+  { value: 0, label: off },
+];
+
 export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   fastest: [
-    { key: "count", label: "كم سؤال؟", def: 10, choices: nums("سؤال", "سؤالين", "أسئلة", 5, 10, 15, 20) },
-    { key: "seconds", label: "وقت السؤال", hint: "من بعد ما تطلع الخيارات", def: 20, choices: secs(10, 15, 20, 30) },
+    {
+      group: "length",
+      key: "count",
+      label: "كم سؤال؟",
+      def: 10,
+      choices: nums("سؤال", "سؤالين", "أسئلة", 5, 10, 15, 20),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت السؤال",
+      hint: "من بعد ما تطلع الخيارات",
+      def: 20,
+      choices: secs(10, 15, 20, 30),
+    },
   ],
   board: [
-    { key: "seconds", label: "وقت السؤال الواحد", def: 60, choices: [...secs(30, 45, 60, 90), { value: 120, label: "دقيقتين" }] },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت السؤال الواحد",
+      def: 60,
+      choices: [...secs(30, 45, 60, 90), { value: 120, label: "دقيقتين" }],
+    },
+    {
+      group: "rules",
+      key: "double",
+      label: "✖️٢ دبّلها",
+      hint: "النقاط ضعف لو جاوبوا صح",
+      def: 1,
+      choices: onOff(),
+    },
+    {
+      group: "rules",
+      key: "block",
+      label: "🚫 الحظر",
+      hint: "الفريق الثاني ما يجاوب",
+      def: 1,
+      choices: onOff(),
+    },
+    {
+      group: "rules",
+      key: "swap",
+      label: "🔄 تغيير السؤال",
+      hint: "سؤال ثاني بنفس النقاط",
+      def: 1,
+      choices: onOff(),
+    },
   ],
-  outsider: [{ key: "seconds", label: "وقت الأسئلة قبل التصويت", def: 180, choices: mins(2, 3, 5) }],
+  outsider: [
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت الأسئلة قبل التصويت",
+      def: 180,
+      choices: mins(2, 3, 5),
+    },
+  ],
   taboo: [
-    { key: "seconds", label: "وقت كل دور", def: 60, choices: [...secs(45, 60, 90), { value: 120, label: "دقيقتين" }] },
-    { key: "turns", label: "كم دور لكل فريق؟", def: 2, choices: nums("دور", "دورين", "أدوار", 1, 2, 3, 4) },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل دور",
+      def: 60,
+      choices: [...secs(45, 60, 90), { value: 120, label: "دقيقتين" }],
+    },
+    {
+      group: "length",
+      key: "turns",
+      label: "كم دور لكل فريق؟",
+      def: 2,
+      choices: nums("دور", "دورين", "أدوار", 1, 2, 3, 4),
+    },
+    {
+      group: "rules",
+      key: "skips",
+      label: "كم تخطي بالدور؟",
+      def: 3,
+      choices: [
+        { value: 0, label: "🚫 بدون تخطي" },
+        ...nums("تخطي", "تخطيين", "تخطيات", 1, 3, 5),
+        { value: 99, label: "♾️ مفتوح" },
+      ],
+    },
   ],
   top10: [
-    { key: "rounds", label: "كم جولة؟", def: 3, choices: nums("جولة", "جولتين", "جولات", 2, 3, 5) },
-    { key: "seconds", label: "وقت كل دور", def: 30, choices: secs(20, 30, 45, 60) },
+    {
+      group: "length",
+      key: "rounds",
+      label: "كم جولة؟",
+      def: 3,
+      choices: nums("جولة", "جولتين", "جولات", 2, 3, 5),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل دور",
+      def: 30,
+      choices: secs(20, 30, 45, 60),
+    },
   ],
   codenames: [
     {
+      group: "time",
       key: "seconds",
       label: "وقت كل دور",
       hint: "لو خلص الوقت ينتقل الدور للفريق الثاني",
@@ -49,6 +161,7 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   hive: [
     {
+      group: "time",
       key: "seconds",
       label: "وقت الجواب بعد الجرس",
       hint: "لو خلص الوقت تنحسب غلط والفرصة للفريق الثاني",
@@ -56,15 +169,87 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: [{ value: 0, label: "بدون وقت" }, ...secs(5, 10, 15, 20)],
     },
   ],
-  mafia: [{ key: "seconds", label: "وقت النقاش بالنهار", def: 120, choices: mins(1, 2, 3, 5) }],
+  mafia: [
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت النقاش بالنهار",
+      def: 120,
+      choices: mins(1, 2, 3, 5),
+    },
+    {
+      group: "rules",
+      key: "doctor",
+      label: "🩺 الطبيب",
+      hint: "يحمي واحد كل ليلة",
+      def: 1,
+      choices: onOff("✅ موجود", "🚫 بدونه"),
+    },
+    {
+      group: "rules",
+      key: "detective",
+      label: "🔎 المحقق",
+      hint: "يفحص واحد كل ليلة",
+      def: 1,
+      choices: onOff("✅ موجود", "🚫 بدونه"),
+    },
+    {
+      group: "rules",
+      key: "reveal",
+      label: "اللي يطلع بالتصويت",
+      def: 1,
+      choices: [
+        { value: 1, label: "👀 ينكشف دوره" },
+        { value: 0, label: "🤫 دوره يبقى سر" },
+      ],
+    },
+  ],
   draw: [
-    { key: "seconds", label: "وقت الرسمة", def: 80, choices: [...secs(60, 80, 100), { value: 120, label: "دقيقتين" }] },
-    { key: "rounds", label: "كم مرة يرسم كل واحد؟", def: 1, choices: [{ value: 1, label: "مرة وحدة" }, { value: 2, label: "مرتين" }, { value: 3, label: "٣ مرات" }] },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت الرسمة",
+      def: 80,
+      choices: [...secs(60, 80, 100), { value: 120, label: "دقيقتين" }],
+    },
+    {
+      group: "length",
+      key: "rounds",
+      label: "كم مرة يرسم كل واحد؟",
+      def: 1,
+      choices: [
+        { value: 1, label: "مرة وحدة" },
+        { value: 2, label: "مرتين" },
+        { value: 3, label: "٣ مرات" },
+      ],
+    },
+    {
+      group: "rules",
+      key: "hints",
+      label: "💡 تلميح بالحروف",
+      hint: "ينكشف حرف بنص الوقت وحرف قرب النهاية",
+      def: 1,
+      choices: onOff("✅ يشتغل", "🚫 بدون تلميح"),
+    },
   ],
   proverb: [
-    { key: "count", label: "كم مثل؟", def: 10, choices: nums("مثل", "مثلين", "أمثال", 10, 15, 20) },
-    { key: "open", label: "وقت الجرس", hint: "لو محد ضغط ينكشف المثل", def: 20, choices: secs(15, 20, 30) },
     {
+      group: "length",
+      key: "count",
+      label: "كم مثل؟",
+      def: 10,
+      choices: nums("مثل", "مثلين", "أمثال", 10, 15, 20),
+    },
+    {
+      group: "time",
+      key: "open",
+      label: "وقت الجرس",
+      hint: "لو محد ضغط ينكشف المثل",
+      def: 20,
+      choices: secs(15, 20, 30),
+    },
+    {
+      group: "time",
       key: "seconds",
       label: "وقت الجواب بعد الجرس",
       hint: "لو خلص تنحسب غلط",
@@ -73,9 +258,22 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     },
   ],
   whois: [
-    { key: "count", label: "كم سؤال؟", def: 10, choices: nums("سؤال", "سؤالين", "أسئلة", 6, 10, 15, 20) },
-    { key: "seconds", label: "وقت التصويت", def: 20, choices: secs(15, 20, 30) },
     {
+      group: "length",
+      key: "count",
+      label: "كم سؤال؟",
+      def: 10,
+      choices: nums("سؤال", "سؤالين", "أسئلة", 6, 10, 15, 20),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت التصويت",
+      def: 20,
+      choices: secs(15, 20, 30),
+    },
+    {
+      group: "rules",
       key: "open",
       label: "الأصوات",
       hint: "مكشوفة = يطلع مين صوّت لمين",
@@ -98,7 +296,10 @@ export function loadOptions(kind: string): GameOptions {
     saved = JSON.parse(localStorage.getItem(KEY) ?? "{}")[kind] ?? {};
   } catch {}
   return Object.fromEntries(
-    defs.map((d) => [d.key, d.choices.some((c) => c.value === saved[d.key]) ? saved[d.key] : d.def]),
+    defs.map((d) => [
+      d.key,
+      d.choices.some((c) => c.value === saved[d.key]) ? saved[d.key] : d.def,
+    ]),
   );
 }
 
@@ -110,7 +311,11 @@ export function saveOptions(kind: string, opts: GameOptions) {
 }
 
 /** قيمة إعداد، وإذا ما انحددت ترجع الافتراضية */
-export function opt(kind: string, opts: GameOptions | undefined, key: string): number {
+export function opt(
+  kind: string,
+  opts: GameOptions | undefined,
+  key: string,
+): number {
   const v = opts?.[key];
   if (typeof v === "number") return v;
   return GAME_OPTIONS[kind]?.find((d) => d.key === key)?.def ?? 0;

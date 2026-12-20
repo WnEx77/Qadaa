@@ -681,15 +681,21 @@ export function TabooPlayer({
           </div>
         </div>
         {isDescriber ? (
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              disabled={game.turnSkips >= 3}
-              onClick={() => act("skip")}
-              className="h-16 rounded-2xl bg-white font-display text-2xl disabled:opacity-40"
-            >
-              ⏭️ تخطي ({ar(3 - game.turnSkips)})
-            </button>
+          <div
+            className={`grid gap-3 ${(game.maxSkips ?? 3) > 0 ? "grid-cols-2" : "grid-cols-1"}`}
+          >
+            {(game.maxSkips ?? 3) > 0 && (
+              <button
+                type="button"
+                disabled={game.turnSkips >= (game.maxSkips ?? 3)}
+                onClick={() => act("skip")}
+                className="h-16 rounded-2xl bg-white font-display text-2xl disabled:opacity-40"
+              >
+                ⏭️ تخطي
+                {(game.maxSkips ?? 3) < 99 &&
+                  ` (${ar((game.maxSkips ?? 3) - game.turnSkips)})`}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => act("correct")}
@@ -1537,9 +1543,11 @@ export function MafiaPlayer({
         mood="wow"
         title={out ? `طلع ${out.emoji} ${out.name}` : "ما طلع أحد 🤷"}
         body={
-          game.eliminated
+          game.eliminated?.role
             ? `وكان ${MAFIA_ROLES[game.eliminated.role].emoji} ${MAFIA_ROLES[game.eliminated.role].name}`
-            : undefined
+            : game.eliminated
+              ? "ودوره يبقى سر 🤫"
+              : undefined
         }
       />
       {roleCard}
