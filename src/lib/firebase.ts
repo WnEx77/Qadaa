@@ -10,6 +10,7 @@ import {
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -59,10 +60,6 @@ function subscribe(cb: () => void) {
     onAuthStateChanged(getAuthOnce(), (u) => {
       current = u;
       listeners.forEach((l) => l());
-      if (!u) {
-        statusFor = null;
-        setStatus(undefined);
-      } else void loadStatus();
     });
   }
   return () => listeners.delete(cb);
@@ -130,56 +127,34 @@ export async function signUpWithEmail(name: string, email: string, phoneRaw: str
   }
   current = getAuthOnce().currentUser;
   listeners.forEach((l) => l());
-  // الرمز يوصل على الإيميل. لو الإرسال ما زبط، صفحة التفعيل فيها زر يرسله مرة ثانية
-  await authedPost("/api/verify-send", {}).catch(() => {});
-  await loadStatus(true);
+  await sendEmailVerification(user).catch(() => {});
 }
 
-/** حالة الحساب من السيرفر: متفعّل؟ ومن الإدارة؟ undefined = نتحقق */
-export type AccountStatus = { uid: string; verified: boolean; admin: boolean };
-let status: AccountStatus | undefined;
-let statusFor: string | null = null;
-
-function setStatus(s: AccountStatus | undefined) {
-  status = s;
-  listeners.forEach((l) => l());
-}
-
-/** يجيب حالة الحساب من السيرفر (مرة لكل حساب، إلا لو طلبنا تحديث) */
-export async function loadStatus(force = false) {
-  const u = firebaseReady ? getAuthOnce().currentUser : null;
-  if (!u) return setStatus(undefined);
-  if (!force && statusFor === u.uid) return;
-  statusFor = u.uid;
-  try {
-    const r = await authedPost<{ verified: boolean; admin: boolean }>("/api/hello", { touch: false });
-    if (getAuthOnce().currentUser?.uid === u.uid) setStatus({ uid: u.uid, verified: Boolean(r.verified), admin: Boolean(r.admin) });
-  } catch {
-    // السيرفر ما رد: نعتمد على Firebase (قوقل متفعّل دايم)
-    if (getAuthOnce().currentUser?.uid === u.uid) setStatus({ uid: u.uid, verified: u.emailVerified, admin: false });
-  }
-}
-
-export function useAccountStatus(): AccountStatus | undefined {
-  const s = useSyncExternalStore(
+/** هل الإيميل متأكد؟ (حسابات قوقل متأكدة دايم) */
+export function useEmailVerified(): boolean {
+  return useSyncExternalStore(
     subscribe,
-    () => status,
-    () => undefined,
+    () => (firebaseReady ? Boolean(current?.emailVerified) : true),
+    () => true,
   );
-  return s && s.uid === current?.uid ? s : undefined;
 }
 
-/** يرسل رمز التفعيل على الإيميل */
-export async function sendVerifyCode(): Promise<{ verified?: boolean }> {
-  const r = await authedPost<{ verified?: boolean }>("/api/verify-send", {});
-  if (r.verified) await loadStatus(true);
-  return r;
+export async function resendVerification() {
+  const u = getAuthOnce().currentUser;
+  if (u) await sendEmailVerification(u);
 }
 
-/** يتأكد من الرمز، ولو صح يفتح الحساب */
-export async function checkVerifyCode(code: string) {
-  await authedPost("/api/verify-check", { code });
-  await loadStatus(true);
+/** يشيك من جديد إذا الإيميل تأكد (بعد ما يضغط الرابط في جهاز ثاني مثلاً) */
+export async function refreshVerified(): Promise<boolean> {
+  const u = getAuthOnce().currentUser;
+  if (!u) return false;
+  await u.reload();
+  if (u.emailVerified) {
+    await u.getIdToken(true);
+    current = getAuthOnce().currentUser;
+    listeners.forEach((l) => l());
+  }
+  return u.emailVerified;
 }
 
 export async function resetPassword(email: string) {
