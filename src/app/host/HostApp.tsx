@@ -37,6 +37,7 @@ import HiveHost from "./HiveHost";
 import MafiaHost from "./MafiaHost";
 import DrawHost from "./DrawHost";
 import WhoisHost from "./WhoisHost";
+import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 
@@ -363,6 +364,10 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "whois") {
     return wrap(<WhoisHost ctx={ctx} code={code} options={choice.options} />);
+  }
+
+  if (status === "playing" && choice?.kind === "proverb") {
+    return wrap(<ProverbHost ctx={ctx} code={code} options={choice.options} />);
   }
 
   if (status === "results" && results) {

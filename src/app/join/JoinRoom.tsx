@@ -18,7 +18,7 @@ import {
   TabooPlayer,
   Top10Player,
 } from "./PlayerViews";
-import { DrawPlayer, WhoisPlayer } from "./PartyViews";
+import { DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
 import {
   AVATARS,
   DEFAULT_TEAMS,
@@ -482,6 +482,9 @@ export default function JoinRoom() {
         />
       )}
       {room?.status === "playing" && g?.kind === "whois" && myId && <WhoisPlayer game={g} myId={myId} send={send} />}
+      {room?.status === "playing" && g?.kind === "proverb" && myId && (
+        <ProverbPlayer game={g} myId={myId} isPresenter={!!amPresenter} presenter={presenter} send={send} />
+      )}
       {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} myId={myId} />}
       </div>
     </Shell>

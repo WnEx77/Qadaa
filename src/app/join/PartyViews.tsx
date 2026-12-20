@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { INK_COLORS, INK_H, INK_SIZES, INK_W, type InkOp, type Stroke, applyOps, fullOps, paint } from "@/lib/ink";
-import { type DrawState, type PlayerAction, type PrivateData, type WhoisState, ar, drawChannelName, supabase } from "@/lib/room";
+import { type DrawState, type PlayerAction, type PrivateData, type ProverbState, type WhoisState, ar, drawChannelName, supabase } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -381,6 +381,126 @@ export function WhoisPlayer({ game, myId, send }: { game: WhoisState; myId: stri
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ———————————— كمّل المثل ———————————— */
+
+export function ProverbPlayer({
+  game,
+  myId,
+  isPresenter,
+  presenter,
+  send,
+}: {
+  game: ProverbState;
+  myId: string;
+  isPresenter: boolean;
+  presenter: { question: string | null; answer: string | null } | null;
+  send: Send;
+}) {
+  const [pressed, setPressed] = useState(-1);
+  const myScore = game.scores[myId] ?? 0;
+  const name = (id: string | null) => {
+    const p = game.players.find((x) => x.id === id);
+    return p ? `${p.emoji} ${p.name}` : "؟";
+  };
+
+  // المقدّم: يشوف المثل كامل ويحكم
+  if (isPresenter) {
+    return (
+      <div className="flex flex-1 flex-col gap-4">
+        <div className="flex flex-col gap-2 rounded-[22px] bg-shemagh p-4 text-white">
+          <span className="text-sm">🎤 للمقدّم بس</span>
+          <span className="font-display text-2xl leading-snug">
+            {presenter?.question} <span className="text-saffron">{presenter?.answer}</span>
+          </span>
+        </div>
+        {game.phase === "buzzed" && game.buzz ? (
+          <>
+            <p className="text-center font-display text-3xl">🔔 {game.buzz.name} ضغط</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => send({ type: "verdict", from: myId, seq: game.seq, ok: true })}
+                className="h-16 rounded-2xl bg-cardamom font-display text-2xl text-white"
+              >
+                ✅ صح
+              </button>
+              <button
+                type="button"
+                onClick={() => send({ type: "verdict", from: myId, seq: game.seq, ok: false })}
+                className="h-16 rounded-2xl bg-coffee font-display text-2xl text-paper"
+              >
+                ❌ غلط
+              </button>
+            </div>
+          </>
+        ) : (
+          <Center mood="think" title="ننتظر الجرس 🔔" body={`مثل ${ar(game.index + 1)} من ${ar(game.total)}`} />
+        )}
+      </div>
+    );
+  }
+
+  if (!game.players.some((p) => p.id === myId)) return <Center mood="think" title="اللعبة بدأت 👀" body="تابع من التلفزيون." />;
+
+  if (game.phase === "over") return <Center mood="wow" title="خلصت الأمثال! 📜" body={`نقاطك: ${ar(myScore)} – النتيجة على التلفزيون 📺`} />;
+
+  if (game.phase === "reveal") {
+    const me = game.result?.by === myId && game.result.kind === "correct";
+    return <Center mood={me ? "wow" : "happy"} title={me ? "جبتها! 🎉" : `«${game.answer ?? ""}»`} body={`نقاطك: ${ar(myScore)}`} />;
+  }
+
+  if (game.phase === "countdown") {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <p className="text-xl">جهّز إصبعك 🔔</p>
+        <span key={game.secsLeft} className="count-pop font-display text-[120px] leading-none text-shemagh">
+          {ar(game.secsLeft)}
+        </span>
+      </div>
+    );
+  }
+
+  if (game.phase === "buzzed" && game.buzz) {
+    const me = game.buzz.id === myId;
+    return (
+      <Center
+        mood={me ? "wow" : "think"}
+        title={me ? "أنت أول! كمّل المثل بصوت عالي 🗣️" : `🔔 ${game.buzz.name} ضغط`}
+        body={me && game.secsLeft > 0 ? `باقي ${ar(game.secsLeft)} ثواني` : `نقاطك: ${ar(myScore)}`}
+      />
+    );
+  }
+
+  // الجرس مفتوح
+  const locked = game.locked.includes(myId);
+  const waiting = pressed === game.seq;
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+      {game.result && (game.result.kind === "wrong" || game.result.kind === "timeout") && (
+        <span className="rounded-full bg-rose px-4 py-1.5">
+          {game.result.by === myId ? "غلطت ❌ وطلعت من هالمثل" : `${name(game.result.by)} غلط – الفرصة لكم!`}
+        </span>
+      )}
+      <p className="text-lg">المثل على التلفزيون 📺</p>
+      <button
+        type="button"
+        disabled={locked || waiting}
+        onClick={() => {
+          setPressed(game.seq);
+          navigator.vibrate?.(40);
+          send({ type: "buzz", from: myId, seq: game.seq });
+        }}
+        className="grid h-[min(70vw,280px)] w-[min(70vw,280px)] place-items-center rounded-full bg-shemagh font-display text-5xl text-white shadow-[0_12px_0_var(--color-shemagh-dark)] transition active:translate-y-2 active:shadow-[0_4px_0_var(--color-shemagh-dark)] disabled:opacity-40"
+      >
+        {locked ? "❌" : waiting ? "⏳" : "🔔 جرس"}
+      </button>
+      <span className="text-lg">
+        {locked ? "ما تقدر تضغط بهالمثل" : `نقاطك: ${ar(myScore)}`} – ⏱️ {ar(game.secsLeft)}
+      </span>
     </div>
   );
 }

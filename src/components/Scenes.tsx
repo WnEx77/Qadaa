@@ -530,6 +530,33 @@ const scenes: Record<string, React.ReactNode> = {
       </text>
     </>
   ),
+  proverb: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      <Sparkles pts={[[24, 24, 4], [300, 30, 5], [160, 14, 3]]} color={C.saffron} />
+      {/* لفافة فيها نص مثل */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="150" y="34" width="150" height="96" rx="6" fill={C.paper} />
+        <rect x="140" y="26" width="18" height="112" rx="9" fill="#C98F2A" />
+        <rect x="292" y="26" width="18" height="112" rx="9" fill="#C98F2A" />
+      </g>
+      <text x="282" y="72" textAnchor="end" fontFamily="Lalezar" fontSize="22" fill={C.coffee}>
+        الصبر مفتاح
+      </text>
+      <text x="236" y="108" textAnchor="middle" fontFamily="Lalezar" fontSize="30" fill={C.shemagh}>
+        …؟
+      </text>
+      {/* جرس أحمر */}
+      <g {...line} strokeWidth={3.5}>
+        <ellipse cx="240" cy="178" rx="44" ry="12" fill="#9E1A28" />
+        <path d="M200 176 Q200 146 240 144 Q280 146 280 176 Z" fill={C.shemagh} />
+        <ellipse cx="226" cy="156" rx="8" ry="4" fill={C.paper} stroke="none" opacity="0.6" />
+      </g>
+      <D x={18} y={50} w={118} mood="wow">
+        <Ghutra />
+      </D>
+    </>
+  ),
   geography: (
     <>
       <rect width="320" height="200" fill={C.sky} />

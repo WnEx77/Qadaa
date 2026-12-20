@@ -20,6 +20,7 @@ export type GameChoice = (
   | { kind: "mafia" }
   | { kind: "draw" }
   | { kind: "whois" }
+  | { kind: "proverb" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -126,6 +127,15 @@ const GAMES: {
     who: "🧍 الكل يصوّت – ٣ أو أكثر",
     min: 3,
     bg: "bg-sand",
+  },
+  {
+    kind: "proverb",
+    scene: "proverb",
+    title: "كمّل المثل",
+    desc: "بداية مثل على الشاشة، وأول واحد يضغط الجرس يكمّله. المثل يختفي أول ما أحد يضغط!",
+    who: "🧍 كل واحد لحاله – جرس بالجوال",
+    min: 2,
+    bg: "bg-saffron",
   },
 ];
 

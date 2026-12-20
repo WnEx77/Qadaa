@@ -239,6 +239,27 @@ export type WhoisState = {
   titles: Record<string, string[]>;
 };
 
+/** كمّل المثل */
+export type ProverbState = {
+  kind: "proverb";
+  phase: "countdown" | "open" | "buzzed" | "reveal" | "over";
+  index: number;
+  total: number;
+  /** يزيد كل ما انفتح الجرس، عشان ضغطة قديمة ما تنحسب */
+  seq: number;
+  /** بداية المثل: تختفي أول ما أحد يضغط الجرس */
+  start: string | null;
+  /** باقي المثل: يطلع بعد الحكم */
+  answer: string | null;
+  buzz: { id: string; name: string } | null;
+  /** اللي غلطوا بهالمثل وما يقدرون يضغطون مرة ثانية */
+  locked: string[];
+  secsLeft: number;
+  scores: Record<string, number>;
+  players: { id: string; name: string; emoji: string }[];
+  result: { kind: "correct" | "wrong" | "timeout" | "nobody"; by: string | null } | null;
+};
+
 /** رسالة خاصة لجوال واحد */
 export type PrivateData =
   | { kind: "outsider-card"; round: string; insider: boolean; word: string | null; category: string }
@@ -264,7 +285,8 @@ export type GameState =
   | HiveState
   | MafiaState
   | DrawState
-  | WhoisState;
+  | WhoisState
+  | ProverbState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -308,7 +330,8 @@ export type PlayerAction =
   | { type: "mafia-night"; from: string; target: string; round: number }
   | { type: "draw-pick"; from: string; round: string; index: number }
   | { type: "draw-guess"; from: string; round: string; text: string }
-  | { type: "whois-vote"; from: string; qid: string; target: string };
+  | { type: "whois-vote"; from: string; qid: string; target: string }
+  | { type: "verdict"; from: string; seq: number; ok: boolean };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -322,6 +345,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   mafia: "🎭 المافيا",
   draw: "🎨 ارسمها",
   whois: "👀 مين فينا؟",
+  proverb: "📜 كمّل المثل",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */

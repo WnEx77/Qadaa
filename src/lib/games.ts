@@ -114,6 +114,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "proverb",
+    scene: "proverb",
+    name: "كمّل المثل",
+    emoji: "📜",
+    description: "بداية المثل على الشاشة، وأسرع واحد يضغط الجرس يكمّله. والمثل يختفي أول ما أحد يضغط!",
+    players: "🧍 ٢ أو أكثر",
+    bg: "bg-saffron",
+    tilt: "rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",

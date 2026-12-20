@@ -61,6 +61,17 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     { key: "seconds", label: "وقت الرسمة", def: 80, choices: [...secs(60, 80, 100), { value: 120, label: "دقيقتين" }] },
     { key: "rounds", label: "كم مرة يرسم كل واحد؟", def: 1, choices: [{ value: 1, label: "مرة وحدة" }, { value: 2, label: "مرتين" }, { value: 3, label: "٣ مرات" }] },
   ],
+  proverb: [
+    { key: "count", label: "كم مثل؟", def: 10, choices: nums("مثل", "مثلين", "أمثال", 10, 15, 20) },
+    { key: "open", label: "وقت الجرس", hint: "لو محد ضغط ينكشف المثل", def: 20, choices: secs(15, 20, 30) },
+    {
+      key: "seconds",
+      label: "وقت الجواب بعد الجرس",
+      hint: "لو خلص تنحسب غلط",
+      def: 8,
+      choices: [{ value: 0, label: "بدون وقت" }, ...secs(5, 8, 10)],
+    },
+  ],
   whois: [
     { key: "count", label: "كم سؤال؟", def: 10, choices: nums("سؤال", "سؤالين", "أسئلة", 6, 10, 15, 20) },
     { key: "seconds", label: "وقت التصويت", def: 20, choices: secs(15, 20, 30) },

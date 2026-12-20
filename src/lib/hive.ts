@@ -27,12 +27,20 @@ export function firstLetter(answer: string): string | null {
 
 /** يجيب كل الأسئلة ويقسمها حسب أول حرف من الجواب */
 export async function loadHivePool(): Promise<Record<string, HiveQuestion[]>> {
-  const { data, error } = await supabase()
-    .from("questions")
-    .select("id, question, answer")
-    .eq("active", true)
-    .range(0, 9999);
-  if (error || !data) throw error ?? new Error("no questions");
+  // Supabase يرجّع ألف صف بالمرة، فنجيبها على دفعات
+  const data: { id: string; question: string; answer: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await supabase()
+      .from("questions")
+      .select("id, question, answer")
+      .eq("active", true)
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    data.push(...(page ?? []));
+    if (!page || page.length < 1000) break;
+  }
+  if (!data.length) throw new Error("no questions");
   const pool: Record<string, HiveQuestion[]> = {};
   for (const q of data) {
     const l = firstLetter(q.answer);
