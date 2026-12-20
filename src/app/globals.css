@@ -213,3 +213,33 @@ body {
     transform: none;
   }
 }
+
+/* لوحة التحدي: السؤال يكبر من الخانة اللي انختارت، واللوحة ترجع بهدوء */
+@media (prefers-reduced-motion: no-preference) {
+  .q-grow {
+    animation: q-grow 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .board-back {
+    animation: board-back 340ms ease-out both;
+  }
+}
+@keyframes q-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes board-back {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
