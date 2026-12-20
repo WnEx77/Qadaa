@@ -139,7 +139,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         endsAt.current = Date.now() + openSeconds * 1000;
         sfx.whoosh();
         setCore((x) => ({ ...x, phase: "open", seq: x.seq + 1, showStart: true, secsLeft: openSeconds }));
-      } else if (phase === "open") reveal({ kind: "nobody", by: null });
+      } else if (phase === "open") reveal({ kind: coreRef.current.locked.length ? "wrong" : "nobody", by: null });
       else if (phase === "buzzed" && answerSeconds) verdict(false, true);
       else if (phase === "reveal") next();
     }, 200);
