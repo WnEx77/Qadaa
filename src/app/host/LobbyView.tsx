@@ -1,12 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import Dallool from "@/components/Dallool";
-import type { PlayerMeta } from "@/lib/room";
+import { type PlayerMeta, ar } from "@/lib/room";
 import { AccountChip } from "@/components/SignInGate";
 import HostShell from "./HostShell";
 import type { Conn } from "./HostApp";
+
+const ICONS = {
+  tv: (
+    <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 21h8M12 17v4" />
+  ),
+  mic: (
+    <path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v4" />
+  ),
+  refresh: <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" />,
+  arrow: <path d="M19 12H5M11 6l-6 6 6 6" />,
+};
+function Icon({
+  name,
+  size = 20,
+}: {
+  name: keyof typeof ICONS;
+  size?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+const ghost =
+  "flex h-12 items-center gap-2 rounded-full border-2 border-[#E8D7BD] px-5 text-[17px] font-medium transition hover:bg-white";
 
 /** صالة الانتظار: اللاعبين يدخلون بالاسم والوجه بس، والفرق تتحدد بعد اختيار اللعبة */
 export default function LobbyView({
@@ -29,7 +67,9 @@ export default function LobbyView({
   onScreenOnly: () => void;
 }) {
   const [showPin, setShowPin] = useState(false);
+  const [askScreen, setAskScreen] = useState(false);
   const joinUrl = `${origin}/join?code=${code}`;
+  const host = origin.replace(/^https?:\/\//, "");
   const canStart = players.length >= 1;
 
   const newRoom = () => {
@@ -40,121 +80,223 @@ export default function LobbyView({
 
   const bubble =
     conn === "error"
-      ? "النت فيه شي 😅 جرّب تحدّث الصفحة"
-      : players.length === 0
-        ? "امسحوا الباركود وتعالوا! 📱"
-        : players.length === 1
-          ? `هلا ${players[0].name}! ننتظر الباقين`
-          : `${players.length} لاعبين! جاهزين؟ 🔥`;
+      ? "النت فيه شي 😅 حدّث الصفحة"
+      : conn === "connecting"
+        ? "نجهّز الغرفة…"
+        : players.length === 0
+          ? "امسحوا الباركود وتعالوا!"
+          : players.length === 1
+            ? `هلا ${players[0].name}! ننتظر الباقين`
+            : `${ar(players.length)} لاعبين! جاهزين؟`;
 
   return (
-    <HostShell
-      title="🎮 غرفة جديدة"
-      right={
-        <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          {conn === "connecting"
-            ? "⏳ نجهّز الغرفة…"
-            : conn === "error"
-              ? "⚠️ ما اتصلنا"
-              : `👥 ${players.length} دخلوا`}
-        </span>
-      }
-    >
-      <div className="anim-in flex flex-1 flex-wrap gap-8">
-        <section className="flex flex-[0_0_340px] -rotate-[1.5deg] flex-col items-center justify-center gap-3.5 rounded-[32px] bg-white p-6">
-          <span className="font-display text-[28px]">📱 امسحوا وادخلوا</span>
-          <QRCodeSVG
-            value={joinUrl}
-            size={200}
-            fgColor="#3B2418"
-            bgColor="#FFFFFF"
-            level="M"
-          />
-          <span>أو ادخلوا الموقع واكتبوا الكود</span>
-          <span
-            dir="ltr"
-            className="font-display text-[68px] leading-none tracking-[8px] text-shemagh"
-          >
-            {code}
-          </span>
-        </section>
+    <HostShell title="" right={<AccountChip />}>
+      <div className="anim-in flex flex-1 flex-col items-center justify-between gap-8 pb-2">
+        {/* بطاقة الدخول */}
+        <div className="relative w-full max-w-[1080px]">
+          <section className="flex flex-wrap items-center justify-center gap-x-9 gap-y-5 rounded-[36px] bg-white px-10 py-7">
+            <QRCodeSVG
+              value={joinUrl}
+              size={190}
+              fgColor="#3B2418"
+              bgColor="#FFFFFF"
+              level="M"
+              className="flex-none"
+            />
+            <div className="hidden w-0.5 self-stretch bg-sand md:block" />
+            <div className="flex min-w-[340px] flex-1 flex-col gap-3">
+              <h1 className="whitespace-nowrap font-display text-[40px] leading-tight">
+                ادخلوا من جوالاتكم
+              </h1>
+              <p className="text-[19px] leading-relaxed text-coffee/75">
+                امسحوا الباركود بكاميرا الجوال
+                <br />
+                أو افتحوا{" "}
+                <b dir="ltr" className="text-coffee">
+                  {host}
+                </b>{" "}
+                واكتبوا الكود
+              </p>
+            </div>
+            <div className="flex flex-none flex-col items-center gap-1">
+              <span className="text-[15px] font-medium text-coffee/75">
+                كود الغرفة
+              </span>
+              <span
+                dir="ltr"
+                className="font-display text-[108px] leading-none tracking-[8px] text-shemagh"
+              >
+                {code}
+              </span>
+            </div>
+          </section>
+          <div className="pointer-events-none absolute bottom-0 left-[-150px] hidden w-[140px] flex-col items-center gap-1 min-[1400px]:flex">
+            <span className="rounded-[20px_20px_20px_6px] bg-coffee text-center px-3.5 py-2 text-[15px] font-medium text-paper">
+              {bubble}
+            </span>
+            <Dallool
+              mood={players.length ? "happy" : "think"}
+              className="h-[156px] w-[132px]"
+            />
+          </div>
+        </div>
 
-        <section className="flex min-w-[300px] flex-1 flex-col gap-4 rounded-[32px] bg-sand p-6">
-          <h2 className="font-display text-4xl">👥 اللي دخلوا</h2>
+        {/* اللاعبين */}
+        <section className="flex flex-col items-center gap-4">
+          <h2 className="flex items-center gap-3 font-display text-[30px] leading-tight">
+            اللي دخلوا
+            <span className="rounded-full bg-white px-3.5 py-1 font-sans text-lg font-bold">
+              {ar(players.length)}
+            </span>
+          </h2>
           {players.length === 0 ? (
-            <p className="text-xl opacity-80">⏳ بانتظار أول لاعب…</p>
+            <p className="text-xl text-coffee/70">بانتظار أول لاعب…</p>
           ) : (
-            <div className="flex flex-wrap gap-3">
-              {players.map((p, i) => (
-                <span
+            <div className="flex max-w-[1080px] flex-wrap justify-center gap-x-6 gap-y-4">
+              {players.map((p) => (
+                <div
                   key={p.id}
-                  className={`pop-in rounded-2xl bg-paper px-4 py-2.5 text-2xl font-medium ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}
+                  className="pop-in flex w-24 flex-col items-center gap-2"
                 >
-                  {p.emoji} {p.name}
-                  {p.id === presenterId && (
-                    <span className="ms-2 text-sm text-shemagh">🎤 المقدّم</span>
-                  )}
-                </span>
+                  <div className="relative grid h-[88px] w-[88px] place-items-center rounded-full bg-white text-[44px] shadow-[0_4px_0_var(--color-sand)]">
+                    {p.emoji}
+                    {p.id === presenterId && (
+                      <span className="absolute -bottom-1.5 rounded-full bg-shemagh px-2 py-0.5 text-xs font-bold text-white">
+                        المقدّم
+                      </span>
+                    )}
+                  </div>
+                  <span className="max-w-full truncate text-[19px] font-medium">
+                    {p.name}
+                  </span>
+                </div>
               ))}
             </div>
           )}
-          <p className="mt-auto text-[15px] opacity-80">
+          <p className="text-[15px] text-coffee/70">
             الفرق تنقسم بعد ما تختارون اللعبة، لو كانت لعبة فرق.
           </p>
         </section>
 
-        <section className="hidden flex-[0_0_220px] flex-col items-center justify-end gap-1.5 xl:flex">
-          <span className="rotate-3 rounded-[22px_22px_6px_22px] bg-white px-4 py-3 text-[17px] font-medium leading-normal">
-            {bubble}
-          </span>
-          <Dallool
-            mood={players.length ? "happy" : "think"}
-            className="h-[224px] w-[190px]"
-          />
-        </section>
-      </div>
-
-      <footer className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 text-[15px]">
-          <button
-            type="button"
-            onClick={() => setShowPin((v) => !v)}
-            className="rounded-full bg-white px-4 py-2 font-medium"
-          >
-            🎤 {showPin ? `رمز المقدّم: ${pin}` : "أبي مقدّم يدير من جواله"}
-          </button>
-          {showPin && <span>اللي يدخل بهالرمز يصير المقدّم ويشوف الأجوبة.</span>}
-          <button type="button" onClick={newRoom} className="underline">
-            غرفة جديدة
-          </button>
-          <AccountChip />
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {!canStart && (
-            <button
-              type="button"
-              onClick={onScreenOnly}
-              title="لوحة التحدي وتوب ١٠ تنلعب بفريقين من الشاشة. ولتجربة أحسن يفضّل كل واحد يدخل بجواله"
-              className="flex flex-col items-start rounded-[18px] bg-white px-5 py-2 text-start"
-            >
-              <span className="font-display text-2xl">
-                📺 نلعب من الشاشة بس
-              </span>
-              <span className="text-sm opacity-75">
-                بدون جوالات، لبعض الألعاب
-              </span>
-            </button>
-          )}
+        {/* الأزرار */}
+        <section className="flex w-full flex-col items-center gap-4">
           <button
             type="button"
             disabled={!canStart}
             onClick={onStart}
-            className="rounded-[18px] bg-shemagh px-10 py-3.5 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
+            className={`flex h-[72px] w-full max-w-[440px] items-center justify-center gap-3 rounded-[20px] font-display text-3xl transition ${
+              canStart
+                ? "bg-shemagh text-white shadow-[0_6px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-none"
+                : "cursor-default bg-sand text-coffee/55"
+            }`}
           >
-            {canStart ? "اختاروا اللعبة 🎲" : "ننتظر لاعبين…"}
+            {canStart ? (
+              <>
+                اختاروا اللعبة <Icon name="arrow" size={26} />
+              </>
+            ) : (
+              "ننتظر لاعبين…"
+            )}
+          </button>
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setAskScreen(true)}
+              className={ghost}
+            >
+              <Icon name="tv" /> نلعب من الشاشة بس
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPin((v) => !v)}
+              aria-expanded={showPin}
+              className={ghost}
+            >
+              <Icon name="mic" />{" "}
+              {showPin ? (
+                <>
+                  رمز المقدّم: <b dir="ltr">{pin}</b>
+                </>
+              ) : (
+                "مقدّم يدير من جواله"
+              )}
+            </button>
+            <button type="button" onClick={newRoom} className={ghost}>
+              <Icon name="refresh" /> غرفة جديدة
+            </button>
+          </div>
+          {showPin && (
+            <p className="text-[15px] text-coffee/75">
+              اللي يدخل بهالرمز بدل كود الغرفة يصير المقدّم: يشوف الأجوبة ويحكم.
+            </p>
+          )}
+        </section>
+      </div>
+
+      {askScreen && (
+        <ScreenOnlyConfirm
+          onCancel={() => setAskScreen(false)}
+          onConfirm={onScreenOnly}
+        />
+      )}
+    </HostShell>
+  );
+}
+
+/** تأكيد «الشاشة بس»: نذكّرهم إن الجوالات أحلى */
+function ScreenOnlyConfirm({
+  onCancel,
+  onConfirm,
+}: {
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onCancel]);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-coffee/60 p-6"
+      onClick={(e) => e.target === e.currentTarget && onCancel()}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="screen-only-title"
+        className="pop-in flex w-full max-w-[520px] flex-col items-center gap-4 rounded-[32px] bg-paper p-8 text-center shadow-xl"
+      >
+        <Dallool mood="think" className="h-[150px] w-[128px]" />
+        <h2 id="screen-only-title" className="font-display text-4xl">
+          متأكد؟
+        </h2>
+        <p className="text-xl leading-relaxed">
+          ادخلوا من جوالاتكم لتجربة أحلى 📱
+        </p>
+        <p className="text-[15px] text-coffee/70">
+          من الشاشة بس تقدرون تلعبون لوحة التحدي وتوب ١٠ بفريقين.
+        </p>
+        <div className="flex w-full flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            autoFocus
+            onClick={onCancel}
+            className="rounded-[18px] bg-cardamom px-7 py-3 font-display text-2xl text-white"
+          >
+            ندخل بالجوالات 📱
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="rounded-[18px] bg-white px-7 py-3 font-display text-2xl ring-2 ring-coffee/20"
+          >
+            نلعب من الشاشة بس
           </button>
         </div>
-      </footer>
-    </HostShell>
+      </div>
+    </div>,
+    document.body,
   );
 }

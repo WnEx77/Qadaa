@@ -105,6 +105,7 @@ function HomeLink() {
                   setLeaving(true);
                   await guard.onLeave();
                   // تحميل كامل للصفحة: Next يحتفظ بالصفحة القديمة بالذاكرة، وإحنا نبي الغرفة تنتهي فعلاً
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- مقصود: تحميل كامل يمسح الغرفة القديمة من الذاكرة
                   window.location.assign("/");
                 }}
                 className="rounded-[18px] bg-white px-8 py-3 font-display text-2xl text-shemagh ring-2 ring-shemagh disabled:opacity-60"
