@@ -7,6 +7,12 @@ const KEY = "qadaa-sound";
 let ctx: AudioContext | null = null;
 
 export function soundEnabled() {
+  // اللاعبين الافتراضيين بلوحة التجربة ساكتين، عشان ما يطلع الصوت عشر مرات
+  if (
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("tester")
+  )
+    return false;
   try {
     return localStorage.getItem(KEY) !== "off";
   } catch {
@@ -32,7 +38,14 @@ function audio(): AudioContext | null {
 type Wave = OscillatorType;
 
 /** نغمة وحدة: تردد، متى تبدأ (ثواني من الحين)، كم تطول، ونوع الموجة */
-function tone(freq: number, at: number, dur: number, type: Wave = "sine", vol = 0.16, slideTo?: number) {
+function tone(
+  freq: number,
+  at: number,
+  dur: number,
+  type: Wave = "sine",
+  vol = 0.16,
+  slideTo?: number,
+) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime + at;
@@ -85,7 +98,9 @@ export const sfx = {
   },
   /** فوز: نغمة احتفال */
   win() {
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.22, "triangle", 0.14));
+    [523, 659, 784, 1047].forEach((f, i) =>
+      tone(f, i * 0.12, 0.22, "triangle", 0.14),
+    );
     tone(1047, 0.5, 0.5, "triangle", 0.12);
     tone(1319, 0.5, 0.5, "sine", 0.08);
   },

@@ -40,6 +40,8 @@ import WhoisHost from "./WhoisHost";
 import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
 import { LeaveGuard } from "./HostShell";
+import TestLab from "./TestLab";
+import { useAccount } from "@/components/SignInGate";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 
 export type Conn = "connecting" | "live" | "error";
@@ -82,6 +84,12 @@ export type HostContext = {
 export default function HostApp() {
   use(browser("رمز الغرفة ينولد وينحفظ في المتصفح."));
   const [{ code, pin }] = useState(loadOrCreateRoom);
+  // وضع التجربة: /host?lab=1 للإدارة بس، مع لاعبين افتراضيين
+  const { admin } = useAccount();
+  const [labAsked] = useState(
+    () => new URLSearchParams(window.location.search).get("lab") === "1",
+  );
+  const lab = labAsked && admin;
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
   const [present, setPresent] = useState<PlayerPresence[]>([]);
@@ -221,7 +229,7 @@ export default function HostApp() {
 
   // إحصائيات مجهولة: أي لعبة بدأت وكم لاعب (بدون أسماء)
   useEffect(() => {
-    if (status !== "playing" || !choice) return;
+    if (status !== "playing" || !choice || lab) return;
     track("game_start", {
       game: choice.kind,
       players: roster.length,
@@ -237,7 +245,7 @@ export default function HostApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, choice?.kind]);
   useEffect(() => {
-    if (status === "results" && results)
+    if (status === "results" && results && !lab)
       track("game_end", { game: results.kind });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
@@ -331,7 +339,10 @@ export default function HostApp() {
     return () => window.removeEventListener("pageshow", back);
   }, []);
   const guard = useMemo(
-    () => ({ active: status === "playing" || status === "teams", onLeave: closeRoom }),
+    () => ({
+      active: status === "playing" || status === "teams",
+      onLeave: closeRoom,
+    }),
     [status, closeRoom],
   );
 
@@ -342,7 +353,10 @@ export default function HostApp() {
       : [];
   const wrap = (el: React.ReactNode) => (
     <LeaveGuard value={guard}>
-      {el}
+      <div className="flex">
+        <div className="min-w-0 flex-1 overflow-x-clip">{el}</div>
+        {lab && <TestLab code={code} pin={pin} />}
+      </div>
       {missing.length > 0 && (
         <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
           <span className="font-bold">

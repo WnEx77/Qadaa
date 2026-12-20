@@ -31,23 +31,32 @@ import {
   type RoomState,
   channelName,
   deviceId,
+  testerId,
+  testerKey,
   flattenPresence,
   normalizeDigits,
   supabase,
 } from "@/lib/room";
 
-type Phase = "form" | "connecting" | "waiting" | "notfound" | "error" | "closed";
+type Phase =
+  "form" | "connecting" | "waiting" | "notfound" | "error" | "closed";
 
 const PROFILE_KEY = "qadaa-profile";
 /** الجلسة: لو تحدّث الجوال أو قفل الشاشة، يرجع لنفس الغرفة بنفس الهوية */
 const SESSION_KEY = "qadaa-session";
 const SESSION_TTL = 6 * 60 * 60 * 1000;
 
-type Session = { code: string; name: string; emoji: string; pin?: string; at: number };
+type Session = {
+  code: string;
+  name: string;
+  emoji: string;
+  pin?: string;
+  at: number;
+};
 
 function savedProfile(): { name?: string; emoji?: string } {
   try {
-    return JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "{}");
+    return JSON.parse(localStorage.getItem(testerKey(PROFILE_KEY)) ?? "{}");
   } catch {
     return {};
   }
@@ -56,7 +65,9 @@ function savedProfile(): { name?: string; emoji?: string } {
 /** جلسة محفوظة لنفس الغرفة (أو بدون كود بالرابط) وعمرها أقل من ٦ ساعات */
 function savedSession(codeParam: string): Session | null {
   try {
-    const s = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null") as Session | null;
+    const s = JSON.parse(
+      localStorage.getItem(testerKey(SESSION_KEY)) ?? "null",
+    ) as Session | null;
     if (!s || Date.now() - s.at > SESSION_TTL) return null;
     if (codeParam && codeParam !== s.code) return null;
     return s;
@@ -65,18 +76,47 @@ function savedSession(codeParam: string): Session | null {
   }
 }
 
-const saveSession = (s: Omit<Session, "at">) => localStorage.setItem(SESSION_KEY, JSON.stringify({ ...s, at: Date.now() }));
-const clearSession = () => localStorage.removeItem(SESSION_KEY);
+const saveSession = (s: Omit<Session, "at">) =>
+  localStorage.setItem(
+    testerKey(SESSION_KEY),
+    JSON.stringify({ ...s, at: Date.now() }),
+  );
+const clearSession = () => localStorage.removeItem(testerKey(SESSION_KEY));
+
+/** لاعب افتراضي من لوحة التجربة: يدخل الغرفة لحاله بالاسم والوجه اللي بالرابط */
+function testerSession(params: URLSearchParams): Session | null {
+  const name = params.get("name")?.trim();
+  const code = normalizeDigits(params.get("code") ?? "");
+  if (!testerId() || !name || code.length !== 4) return null;
+  const pin = normalizeDigits(params.get("pin") ?? "");
+  return {
+    code,
+    name: name.slice(0, 16),
+    emoji: params.get("emoji") || AVATARS[0],
+    ...(pin ? { pin } : {}),
+    at: Date.now(),
+  };
+}
 
 export default function JoinRoom() {
   use(browser("الاسم والصورة ينحفظون في المتصفح."));
   const params = useSearchParams();
   const [profile] = useState(savedProfile);
-  const [resume] = useState(() => savedSession(normalizeDigits(params.get("code") ?? "")));
-  const [code, setCode] = useState(() => resume?.code ?? normalizeDigits(params.get("code") ?? ""));
+  const [resume] = useState(
+    () =>
+      testerSession(new URLSearchParams(params.toString())) ??
+      savedSession(normalizeDigits(params.get("code") ?? "")),
+  );
+  const [code, setCode] = useState(
+    () => resume?.code ?? normalizeDigits(params.get("code") ?? ""),
+  );
   const [name, setName] = useState(resume?.name ?? profile.name ?? "");
-  const [emoji, setEmoji] = useState(resume?.emoji ?? profile.emoji ?? AVATARS[0]);
-  const [myId, setMyId] = useState<string | null>(() => (resume ? deviceId() : null));
+  const [emoji, setEmoji] = useState(
+    resume?.emoji ?? profile.emoji ?? AVATARS[0],
+  );
+  const [myId, setMyId] = useState<string | null>(() =>
+    resume ? deviceId() : null,
+  );
   const [isPresenter, setIsPresenter] = useState(false);
   const [pin, setPin] = useState("");
   const [phase, setPhase] = useState<Phase>(resume ? "connecting" : "form");
@@ -89,65 +129,84 @@ export default function JoinRoom() {
   const codeRef = useRef("");
 
   /** يفتح القناة. ما يغيّر الحالة إلا من داخل ردود القناة */
-  const openChannel = useCallback((me: PlayerPresence, cleanCode: string, resuming: boolean) => {
-    channelRef.current?.unsubscribe();
-    const ch = supabase().channel(channelName(cleanCode), {
-      config: { presence: { key: me.id }, broadcast: { self: false } },
-    });
-    channelRef.current = ch;
-    codeRef.current = cleanCode;
-    let foundHost = false;
-    let joined = false;
-
-    ch.on("presence", { event: "sync" }, () => {
-      const all = flattenPresence(ch.presenceState<Meta>() as unknown as Record<string, Meta[]>);
-      if (all.some((m) => m.role === "host")) {
-        foundHost = true;
-        setPhase((p) => (p === "connecting" || p === "notfound" ? "waiting" : p));
-      }
-    })
-      .on("broadcast", { event: "private" }, ({ payload }) => {
-        const p = payload as { to: string; data: PrivateData };
-        if (p.to === me.id) setSecret(p.data);
-      })
-      .on("broadcast", { event: "presenter" }, ({ payload }) => {
-        const p = payload as { to: string | null } & PresenterInfo;
-        if (p.to === me.id) setPresenter({ question: p.question, answer: p.answer });
-      })
-      .on("broadcast", { event: "closed" }, () => {
-        // الشاشة طلعت وأنهت اللعبة
-        clearSession();
-        ch.unsubscribe();
-        if (channelRef.current === ch) channelRef.current = null;
-        codeRef.current = "";
-        setRoom(null);
-        setPhase("closed");
-      })
-      .on("broadcast", { event: "room" }, ({ payload }) => {
-        foundHost = true;
-        setRoom(payload as RoomState);
-        setPhase("waiting");
-      })
-      .subscribe(async (s) => {
-        if (channelRef.current !== ch) return;
-        if (s === "SUBSCRIBED") {
-          joined = true;
-          setOnline(true);
-          await ch.track(me);
-          // «هلا»: الشاشة ترد بحالة الغرفة وبطاقتنا السرية لو عندنا وحدة
-          ch.send({ type: "broadcast", event: "hello", payload: { id: me.id } });
-          setTimeout(() => {
-            if (!foundHost && channelRef.current === ch) {
-              setPhase("notfound");
-              if (resuming) clearSession();
-            }
-          }, resuming ? 7000 : 5000);
-        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
-          if (joined) setOnline(false);
-          else if (s !== "CLOSED") setPhase("error");
-        }
+  const openChannel = useCallback(
+    (me: PlayerPresence, cleanCode: string, resuming: boolean) => {
+      channelRef.current?.unsubscribe();
+      const ch = supabase().channel(channelName(cleanCode), {
+        config: { presence: { key: me.id }, broadcast: { self: false } },
       });
-  }, []);
+      channelRef.current = ch;
+      codeRef.current = cleanCode;
+      let foundHost = false;
+      let joined = false;
+
+      ch.on("presence", { event: "sync" }, () => {
+        const all = flattenPresence(
+          ch.presenceState<Meta>() as unknown as Record<string, Meta[]>,
+        );
+        if (all.some((m) => m.role === "host")) {
+          foundHost = true;
+          setPhase((p) =>
+            p === "connecting" || p === "notfound" ? "waiting" : p,
+          );
+        }
+      })
+        .on("broadcast", { event: "private" }, ({ payload }) => {
+          const p = payload as { to: string; data: PrivateData };
+          if (p.to === me.id) setSecret(p.data);
+        })
+        .on("broadcast", { event: "presenter" }, ({ payload }) => {
+          const p = payload as { to: string | null } & PresenterInfo;
+          if (p.to === me.id)
+            setPresenter({ question: p.question, answer: p.answer });
+        })
+        .on("broadcast", { event: "closed" }, () => {
+          // الشاشة طلعت وأنهت اللعبة
+          clearSession();
+          ch.unsubscribe();
+          if (channelRef.current === ch) channelRef.current = null;
+          codeRef.current = "";
+          setRoom(null);
+          setPhase("closed");
+        })
+        .on("broadcast", { event: "room" }, ({ payload }) => {
+          foundHost = true;
+          setRoom(payload as RoomState);
+          setPhase("waiting");
+        })
+        .subscribe(async (s) => {
+          if (channelRef.current !== ch) return;
+          if (s === "SUBSCRIBED") {
+            joined = true;
+            setOnline(true);
+            await ch.track(me);
+            // «هلا»: الشاشة ترد بحالة الغرفة وبطاقتنا السرية لو عندنا وحدة
+            ch.send({
+              type: "broadcast",
+              event: "hello",
+              payload: { id: me.id },
+            });
+            setTimeout(
+              () => {
+                if (!foundHost && channelRef.current === ch) {
+                  setPhase("notfound");
+                  if (resuming) clearSession();
+                }
+              },
+              resuming ? 7000 : 5000,
+            );
+          } else if (
+            s === "CHANNEL_ERROR" ||
+            s === "TIMED_OUT" ||
+            s === "CLOSED"
+          ) {
+            if (joined) setOnline(false);
+            else if (s !== "CLOSED") setPhase("error");
+          }
+        });
+    },
+    [],
+  );
 
   // رجوع تلقائي للغرفة لو فيه جلسة محفوظة
   useEffect(() => {
@@ -168,13 +227,22 @@ export default function JoinRoom() {
   // لما يرجع الجوال من القفل أو يرجع النت: نتأكد إن القناة شغالة، وإلا نفتحها من جديد
   useEffect(() => {
     const revive = () => {
-      if (document.visibilityState !== "visible" || !meRef.current || !codeRef.current) return;
+      if (
+        document.visibilityState !== "visible" ||
+        !meRef.current ||
+        !codeRef.current
+      )
+        return;
       const ch = channelRef.current;
       if (!ch || ch.state !== "joined") {
         openChannel(meRef.current, codeRef.current, true);
       } else {
         void ch.track(meRef.current);
-        ch.send({ type: "broadcast", event: "hello", payload: { id: meRef.current.id } });
+        ch.send({
+          type: "broadcast",
+          event: "hello",
+          payload: { id: meRef.current.id },
+        });
       }
       const s = savedSession(codeRef.current);
       if (s) saveSession(s);
@@ -192,7 +260,10 @@ export default function JoinRoom() {
   const connect = () => {
     const cleanCode = normalizeDigits(code);
     if (cleanCode.length !== 4 || !name.trim()) return;
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name.trim(), emoji }));
+    localStorage.setItem(
+      testerKey(PROFILE_KEY),
+      JSON.stringify({ name: name.trim(), emoji }),
+    );
 
     const me: PlayerPresence = {
       role: "player",
@@ -201,7 +272,12 @@ export default function JoinRoom() {
       emoji,
       ...(isPresenter && pin ? { pin: normalizeDigits(pin) } : {}),
     };
-    saveSession({ code: cleanCode, name: me.name, emoji, ...(me.pin ? { pin: me.pin } : {}) });
+    saveSession({
+      code: cleanCode,
+      name: me.name,
+      emoji,
+      ...(me.pin ? { pin: me.pin } : {}),
+    });
     meRef.current = me;
     setMyId(me.id);
     setPhase("connecting");
@@ -218,13 +294,21 @@ export default function JoinRoom() {
     setPhase("form");
   };
 
-  const send = (a: PlayerAction) => channelRef.current?.send({ type: "broadcast", event: "action", payload: a });
+  const send = (a: PlayerAction) =>
+    channelRef.current?.send({
+      type: "broadcast",
+      event: "action",
+      payload: a,
+    });
 
   const teams = room?.teams ?? DEFAULT_TEAMS;
   const team = myId ? room?.assign?.[myId] : undefined;
   const myTeam = teams.find((t) => t.id === team);
   const amPresenter = room?.presenterId && room.presenterId === myId;
-  const teamGame = !!room?.gameKind && TEAM_GAMES[room.gameKind] !== undefined && room.status !== "picking";
+  const teamGame =
+    !!room?.gameKind &&
+    TEAM_GAMES[room.gameKind] !== undefined &&
+    room.status !== "picking";
 
   if (phase === "form") {
     const ready = normalizeDigits(code).length === 4 && name.trim().length > 0;
@@ -281,7 +365,6 @@ export default function JoinRoom() {
             </div>
           </fieldset>
 
-
           <label className="flex items-center gap-3">
             <input
               type="checkbox"
@@ -320,7 +403,9 @@ export default function JoinRoom() {
     return (
       <Shell center>
         <Dallool mood="think" className="h-[200px] w-[170px]" />
-        <p className="font-display text-3xl">{resume ? `نرجّعك لغرفة ${code}…` : "ندوّر على الغرفة…"}</p>
+        <p className="font-display text-3xl">
+          {resume ? `نرجّعك لغرفة ${code}…` : "ندوّر على الغرفة…"}
+        </p>
         {resume && (
           <button type="button" onClick={leave} className="text-sm underline">
             أبي أدخل غرفة ثانية
@@ -336,8 +421,15 @@ export default function JoinRoom() {
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <Dallool mood="sad" className="h-[200px] w-[170px]" />
           <p className="font-display text-4xl">انتهت اللعبة 👋</p>
-          <p className="text-lg leading-relaxed">الشاشة طلعت وسكّرت الغرفة. لو بتلعبون مرة ثانية، ادخلوا بالكود الجديد اللي يطلع على التلفزيون.</p>
-          <button type="button" onClick={leave} className="h-14 rounded-2xl bg-shemagh px-8 font-display text-2xl text-white">
+          <p className="text-lg leading-relaxed">
+            الشاشة طلعت وسكّرت الغرفة. لو بتلعبون مرة ثانية، ادخلوا بالكود الجديد
+            اللي يطلع على التلفزيون.
+          </p>
+          <button
+            type="button"
+            onClick={leave}
+            className="h-14 rounded-2xl bg-shemagh px-8 font-display text-2xl text-white"
+          >
             أدخل غرفة جديدة
           </button>
         </div>
@@ -350,10 +442,20 @@ export default function JoinRoom() {
       <Shell center>
         <Dallool mood="sad" className="h-[200px] w-[170px]" />
         <p className="font-display text-3xl">
-          {phase === "notfound" ? `ما لقينا غرفة ${normalizeDigits(code)} 😕` : "النت فيه شي 😅"}
+          {phase === "notfound"
+            ? `ما لقينا غرفة ${normalizeDigits(code)} 😕`
+            : "النت فيه شي 😅"}
         </p>
-        <p>{phase === "notfound" ? "تأكد من الكود على التلفزيون، وإن الشاشة مفتوحة." : "تأكد من النت وجرّب مرة ثانية."}</p>
-        <button type="button" onClick={leave} className="h-14 rounded-2xl bg-white px-6 font-bold">
+        <p>
+          {phase === "notfound"
+            ? "تأكد من الكود على التلفزيون، وإن الشاشة مفتوحة."
+            : "تأكد من النت وجرّب مرة ثانية."}
+        </p>
+        <button
+          type="button"
+          onClick={leave}
+          className="h-14 rounded-2xl bg-white px-6 font-bold"
+        >
           رجوع
         </button>
       </Shell>
@@ -378,7 +480,10 @@ export default function JoinRoom() {
           </div>
         </div>
         <span className="flex items-center gap-1.5">
-          <span dir="ltr" className="rounded-full bg-white px-3 py-1.5 text-sm font-medium">
+          <span
+            dir="ltr"
+            className="rounded-full bg-white px-3 py-1.5 text-sm font-medium"
+          >
             غرفة {normalizeDigits(code)}
           </span>
           <button
@@ -415,107 +520,154 @@ export default function JoinRoom() {
         </>
       )}
 
-      <div key={`${room?.status}-${g?.kind ?? ""}`} className="anim-in flex flex-1 flex-col gap-5">
-      {room?.status === "picking" && <PickingView />}
-      {room?.status === "teams" && (
-        <>
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-            <Dallool mood="happy" className="h-[200px] w-[170px]" />
-            <p className="text-lg">بنلعب</p>
-            <p className="font-display text-4xl">{room.gameKind ? GAME_TITLES[room.gameKind] : ""}</p>
-            <p className="text-lg">المضيف يوزّع الفرق من الشاشة 👀</p>
-          </div>
-          {myTeam && (
-            <div
-              key={team}
-              className={`pop-in rounded-[22px] px-4 py-5 text-center font-display text-3xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
-            >
-              فريقك: {myTeam.emoji} {myTeam.name}
+      <div
+        key={`${room?.status}-${g?.kind ?? ""}`}
+        className="anim-in flex flex-1 flex-col gap-5"
+      >
+        {room?.status === "picking" && <PickingView />}
+        {room?.status === "teams" && (
+          <>
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+              <Dallool mood="happy" className="h-[200px] w-[170px]" />
+              <p className="text-lg">بنلعب</p>
+              <p className="font-display text-4xl">
+                {room.gameKind ? GAME_TITLES[room.gameKind] : ""}
+              </p>
+              <p className="text-lg">المضيف يوزّع الفرق من الشاشة 👀</p>
             </div>
-          )}
-        </>
-      )}
-      {room?.status === "playing" && !g && <PickingView />}
-      {room?.status === "playing" && g?.kind === "fastest" && myId && (
-        <FastestPlayer key={g.questionId} game={g} myId={myId} send={send} />
-      )}
-      {room?.status === "playing" && g?.kind === "board" && myId && (
-        <BoardPlayer game={g} room={room} isPresenter={!!amPresenter} presenter={presenter} myId={myId} send={send} />
-      )}
-      {room?.status === "playing" && g?.kind === "outsider" && myId && (
-        <OutsiderPlayer
-          key={g.round}
-          game={g}
-          room={room}
-          card={secret?.kind === "outsider-card" && secret.round === g.round ? secret : null}
-          myId={myId}
-          send={send}
-        />
-      )}
-      {room?.status === "playing" && g?.kind === "taboo" && myId && (
-        <TabooPlayer
-          game={g}
-          room={room}
-          card={secret?.kind === "taboo-card" ? secret : null}
-          myId={myId}
-          myTeam={team ?? "a"}
-          send={send}
-        />
-      )}
-      {room?.status === "playing" && g?.kind === "top10" && myId && (
-        <Top10Player key={`${g.listId}-${g.seq}`} game={g} room={room} myId={myId} myTeam={team ?? "a"} send={send} />
-      )}
-      {room?.status === "playing" && g?.kind === "codenames" && myId && (
-        <CodenamesPlayer
-          key={g.gameId}
-          game={g}
-          room={room}
-          keyColors={secret?.kind === "codenames-key" && secret.gameId === g.gameId ? secret.colors : null}
-          myId={myId}
-          myTeam={team ?? "a"}
-          send={send}
-        />
-      )}
-      {room?.status === "playing" && g?.kind === "hive" && myId && (
-        <HivePlayer
-          game={g}
-          room={room}
-          myId={myId}
-          myTeam={team ?? "a"}
-          isPresenter={!!amPresenter}
-          presenter={presenter}
-          send={send}
-        />
-      )}
-      {room?.status === "playing" && g?.kind === "mafia" && myId && (
-        <MafiaPlayer
-          key={g.gameId}
-          game={g}
-          card={secret?.kind === "mafia-role" && secret.gameId === g.gameId ? secret : null}
-          myId={myId}
-          send={send}
-        />
-      )}
-      {room?.status === "playing" && g?.kind === "draw" && myId && (
-        <DrawPlayer
-          game={g}
-          card={secret?.kind === "draw-word" ? secret : null}
-          myId={myId}
-          code={normalizeDigits(code)}
-          send={send}
-        />
-      )}
-      {room?.status === "playing" && g?.kind === "whois" && myId && <WhoisPlayer game={g} myId={myId} send={send} />}
-      {room?.status === "playing" && g?.kind === "proverb" && myId && (
-        <ProverbPlayer game={g} myId={myId} isPresenter={!!amPresenter} presenter={presenter} send={send} />
-      )}
-      {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} myId={myId} />}
+            {myTeam && (
+              <div
+                key={team}
+                className={`pop-in rounded-[22px] px-4 py-5 text-center font-display text-3xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
+              >
+                فريقك: {myTeam.emoji} {myTeam.name}
+              </div>
+            )}
+          </>
+        )}
+        {room?.status === "playing" && !g && <PickingView />}
+        {room?.status === "playing" && g?.kind === "fastest" && myId && (
+          <FastestPlayer key={g.questionId} game={g} myId={myId} send={send} />
+        )}
+        {room?.status === "playing" && g?.kind === "board" && myId && (
+          <BoardPlayer
+            game={g}
+            room={room}
+            isPresenter={!!amPresenter}
+            presenter={presenter}
+            myId={myId}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "outsider" && myId && (
+          <OutsiderPlayer
+            key={g.round}
+            game={g}
+            room={room}
+            card={
+              secret?.kind === "outsider-card" && secret.round === g.round
+                ? secret
+                : null
+            }
+            myId={myId}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "taboo" && myId && (
+          <TabooPlayer
+            game={g}
+            room={room}
+            card={secret?.kind === "taboo-card" ? secret : null}
+            myId={myId}
+            myTeam={team ?? "a"}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "top10" && myId && (
+          <Top10Player
+            key={`${g.listId}-${g.seq}`}
+            game={g}
+            room={room}
+            myId={myId}
+            myTeam={team ?? "a"}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "codenames" && myId && (
+          <CodenamesPlayer
+            key={g.gameId}
+            game={g}
+            room={room}
+            keyColors={
+              secret?.kind === "codenames-key" && secret.gameId === g.gameId
+                ? secret.colors
+                : null
+            }
+            myId={myId}
+            myTeam={team ?? "a"}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "hive" && myId && (
+          <HivePlayer
+            game={g}
+            room={room}
+            myId={myId}
+            myTeam={team ?? "a"}
+            isPresenter={!!amPresenter}
+            presenter={presenter}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "mafia" && myId && (
+          <MafiaPlayer
+            key={g.gameId}
+            game={g}
+            card={
+              secret?.kind === "mafia-role" && secret.gameId === g.gameId
+                ? secret
+                : null
+            }
+            myId={myId}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "draw" && myId && (
+          <DrawPlayer
+            game={g}
+            card={secret?.kind === "draw-word" ? secret : null}
+            myId={myId}
+            code={normalizeDigits(code)}
+            send={send}
+          />
+        )}
+        {room?.status === "playing" && g?.kind === "whois" && myId && (
+          <WhoisPlayer game={g} myId={myId} send={send} />
+        )}
+        {room?.status === "playing" && g?.kind === "proverb" && myId && (
+          <ProverbPlayer
+            game={g}
+            myId={myId}
+            isPresenter={!!amPresenter}
+            presenter={presenter}
+            send={send}
+          />
+        )}
+        {room?.status === "results" && room.results && (
+          <ResultsPlayer room={room} myTeam={team ?? "a"} myId={myId} />
+        )}
       </div>
     </Shell>
   );
 }
 
-function Shell({ children, center = false }: { children: React.ReactNode; center?: boolean }) {
+function Shell({
+  children,
+  center = false,
+}: {
+  children: React.ReactNode;
+  center?: boolean;
+}) {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <div className="shemagh h-3" />

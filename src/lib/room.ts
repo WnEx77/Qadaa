@@ -5,9 +5,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
  * فوجوده في الكود آمن. تقدر تغيّرها من متغيرات البيئة في Vercel.
  */
 const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://pmirsjwkdvfdkrfxslem.supabase.co";
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  "https://pmirsjwkdvfdkrfxslem.supabase.co";
 const SUPABASE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_U4lk0p-j6yBBb2-EH8EdEQ_gLEzVIp6";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  "sb_publishable_U4lk0p-j6yBBb2-EH8EdEQ_gLEzVIp6";
 
 let client: SupabaseClient | null = null;
 export function supabase() {
@@ -133,7 +135,14 @@ export type Top10State = {
   turn: TeamId;
   secsLeft: number;
   scores: Record<TeamId, number>;
-  last: { text: string; team: TeamId; name: string; slot: number; dup?: boolean; timeout?: boolean } | null;
+  last: {
+    text: string;
+    team: TeamId;
+    name: string;
+    slot: number;
+    dup?: boolean;
+    timeout?: boolean;
+  } | null;
   /** يزيد مع كل محاولة: الجوال يعرف إن الدور تجدد */
   seq: number;
 };
@@ -215,7 +224,13 @@ export type DrawState = {
   guessedIds: string[];
   scores: Record<string, number>;
   /** آخر التخمينات: النص يختفي لو صح، وnear = قريبة */
-  feed: { n: number; by: string; text: string | null; ok: boolean; near: boolean }[];
+  feed: {
+    n: number;
+    by: string;
+    text: string | null;
+    ok: boolean;
+    near: boolean;
+  }[];
   word: string | null;
 };
 
@@ -257,13 +272,28 @@ export type ProverbState = {
   secsLeft: number;
   scores: Record<string, number>;
   players: { id: string; name: string; emoji: string }[];
-  result: { kind: "correct" | "wrong" | "timeout" | "nobody"; by: string | null } | null;
+  result: {
+    kind: "correct" | "wrong" | "timeout" | "nobody";
+    by: string | null;
+  } | null;
 };
 
 /** رسالة خاصة لجوال واحد */
 export type PrivateData =
-  | { kind: "outsider-card"; round: string; insider: boolean; word: string | null; category: string }
-  | { kind: "taboo-card"; cardId: string; word: string; taboo: string[]; role: "describer" | "watcher" }
+  | {
+      kind: "outsider-card";
+      round: string;
+      insider: boolean;
+      word: string | null;
+      category: string;
+    }
+  | {
+      kind: "taboo-card";
+      cardId: string;
+      word: string;
+      taboo: string[];
+      role: "describer" | "watcher";
+    }
   | { kind: "codenames-key"; gameId: string; colors: CnColor[] }
   | {
       kind: "mafia-role";
@@ -272,7 +302,12 @@ export type PrivateData =
       mates: string[];
       checks: { round: number; name: string; isMafia: boolean }[];
     }
-  | { kind: "draw-word"; round: string; options: string[] | null; word: string | null }
+  | {
+      kind: "draw-word";
+      round: string;
+      options: string[] | null;
+      word: string | null;
+    }
   | null;
 
 export type GameState =
@@ -292,7 +327,13 @@ export type Results = {
   kind: GameState["kind"];
   headline?: string;
   teamScores: Record<TeamId, number>;
-  players: { id?: string; name: string; emoji: string; team: TeamId; score: number }[];
+  players: {
+    id?: string;
+    name: string;
+    emoji: string;
+    team: TeamId;
+    score: number;
+  }[];
   /** لعبة فردية: الترتيب بالنقاط للاعبين، مو للفرق */
   solo?: boolean;
   /** الفايز لو ما ينحسب بالنقاط (مثل تلميحة: اللي يكشف القاتل يخسر) */
@@ -321,7 +362,12 @@ export type PlayerAction =
   | { type: "vote"; from: string; target: string }
   | { type: "guess"; from: string; word: string }
   | { type: "start-turn"; from: string }
-  | { type: "taboo"; from: string; cardId: string; result: "correct" | "skip" | "foul" }
+  | {
+      type: "taboo";
+      from: string;
+      cardId: string;
+      result: "correct" | "skip" | "foul";
+    }
   | { type: "top10"; from: string; listId: string; text: string }
   | { type: "cn-clue"; from: string; word: string; count: number }
   | { type: "cn-pick"; from: string; index: number }
@@ -365,7 +411,18 @@ export const otherTeam = (t: TeamId): TeamId => (t === "a" ? "b" : "a");
 /** أرقام عربية للعرض */
 export const ar = (n: number) => n.toLocaleString("ar-SA");
 
-export const AVATARS = ["😎", "🤓", "🥸", "🤠", "😂", "🥳", "🤩", "😇", "🦁", "🐫"];
+export const AVATARS = [
+  "😎",
+  "🤓",
+  "🥸",
+  "🤠",
+  "😂",
+  "🥳",
+  "🤩",
+  "😇",
+  "🦁",
+  "🐫",
+];
 
 export const channelName = (code: string) => `qadaa-room-${code}`;
 /** قناة الرسم: الجوال اللي يرسم يرسل الخطوط للشاشة بس، عشان ما تزحم قناة الغرفة */
@@ -382,13 +439,28 @@ export function normalizeDigits(value: string) {
 export function randomDigits(length: number) {
   let s = "";
   for (let i = 0; i < length; i++) s += Math.floor(Math.random() * 10);
-  if (s.startsWith("0")) s = String(1 + Math.floor(Math.random() * 9)) + s.slice(1);
+  if (s.startsWith("0"))
+    s = String(1 + Math.floor(Math.random() * 9)) + s.slice(1);
   return s;
+}
+
+/**
+ * وضع التجربة: لاعب افتراضي يفتح صفحة الدخول داخل لوحة التجربة برابط فيه tester=…
+ * كل واحد له مفاتيح تخزين خاصة، عشان كذا كم لاعب يعيشون بنفس المتصفح بدون ما يتلخبطون
+ */
+export function testerId(): string | null {
+  if (typeof window === "undefined") return null;
+  const t = new URLSearchParams(window.location.search).get("tester");
+  return t && /^[A-Za-z0-9-]{1,32}$/.test(t) ? t : null;
+}
+export function testerKey(key: string) {
+  const t = testerId();
+  return t ? `${key}--${t}` : key;
 }
 
 /** معرّف ثابت لهذا الجهاز، عشان لو انقطع النت يرجع اللاعب بنفس مكانه */
 export function deviceId() {
-  const KEY = "qadaa-device-id";
+  const KEY = testerKey("qadaa-device-id");
   let id = localStorage.getItem(KEY);
   if (!id) {
     id = crypto.randomUUID();
@@ -399,5 +471,7 @@ export function deviceId() {
 
 /** يفك قائمة الحضور من Supabase إلى قائمة بسيطة */
 export function flattenPresence(state: Record<string, Meta[]>): Meta[] {
-  return Object.values(state).map((metas) => metas.at(-1)!).filter(Boolean);
+  return Object.values(state)
+    .map((metas) => metas.at(-1)!)
+    .filter(Boolean);
 }
