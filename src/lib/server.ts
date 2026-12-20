@@ -17,7 +17,7 @@ const GOOGLE_KEYS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
 
-export type Account = { uid: string; email: string; name: string; photo: string | null; admin: boolean };
+export type Account = { uid: string; email: string; name: string; photo: string | null; admin: boolean; verified: boolean };
 
 export class HttpError extends Error {
   constructor(
@@ -48,6 +48,7 @@ export async function accountFrom(req: Request): Promise<Account> {
       name: String(payload.name ?? email.split("@")[0]),
       photo: typeof payload.picture === "string" ? payload.picture : null,
       admin: verified && ADMINS.includes(email),
+      verified,
     };
   } catch {
     throw new HttpError(401, "الدخول انتهى، سجّل من جديد");

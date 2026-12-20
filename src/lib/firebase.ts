@@ -20,6 +20,7 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { useSyncExternalStore } from "react";
+import { normalizePhone } from "./phone";
 
 /** إعدادات مشروع Firebase (عامة، مو سرية). متغيرات البيئة في Vercel تغلب القيم هنا */
 const config = {
@@ -90,19 +91,70 @@ export async function signInWithGoogle() {
   }
 }
 
-export async function signInWithEmail(email: string, password: string) {
-  await signInWithEmailAndPassword(getAuthOnce(), email.trim(), password);
+/** خطأ برسالة عربية جاهزة للعرض */
+class AuthMessage extends Error {}
+
+/** الدخول بالإيميل أو رقم الجوال */
+export async function signInWithIdentifier(id: string, password: string) {
+  const value = id.trim();
+  if (value.includes("@")) {
+    await signInWithEmailAndPassword(getAuthOnce(), value, password);
+    return;
+  }
+  const phone = normalizePhone(value);
+  if (!phone) throw new AuthMessage("اكتب إيميل أو رقم جوال صحيح");
+  const { email } = await publicPost<{ email: string }>("/api/phone-login", { phone, password });
+  await signInWithEmailAndPassword(getAuthOnce(), email, password);
 }
 
-/** حساب جديد بالإيميل: نحفظ الاسم ونرسل رابط تأكيد الإيميل */
-export async function signUpWithEmail(name: string, email: string, password: string) {
+/** حساب جديد: الاسم والإيميل والجوال. الحساب ما يتفعل لين يأكد إيميله */
+export async function signUpWithEmail(name: string, email: string, phoneRaw: string, password: string) {
+  const phone = normalizePhone(phoneRaw);
+  if (!phone) throw new AuthMessage("رقم الجوال مكتوب غلط. مثال: 05XXXXXXXX");
+  const { available } = await publicPost<{ available: boolean }>("/api/phone-check", { phone });
+  if (!available) throw new AuthMessage("رقم الجوال هذا مسجّل في حساب ثاني. سجّل دخول بدل ما تسوي حساب جديد");
+
   const { user } = await createUserWithEmailAndPassword(getAuthOnce(), email.trim(), password);
-  if (name.trim()) await updateProfile(user, { displayName: name.trim().slice(0, 40) });
-  // نجدد التوكن عشان الاسم يوصل للسيرفر
-  await user.getIdToken(true);
+  try {
+    if (name.trim()) await updateProfile(user, { displayName: name.trim().slice(0, 40) });
+    // نجدد التوكن عشان الاسم يوصل للسيرفر
+    await user.getIdToken(true);
+    await authedPost("/api/phone-register", { phone });
+  } catch (e) {
+    // لو الرقم ما انربط (انحجز بنفس اللحظة مثلاً) نحذف الحساب عشان ما يبقى حساب بدون رقم
+    await user.delete().catch(() => fbSignOut(getAuthOnce()));
+    throw e instanceof Error && !("code" in e) ? new AuthMessage(e.message) : e;
+  }
   current = getAuthOnce().currentUser;
   listeners.forEach((l) => l());
-  sendEmailVerification(user).catch(() => {});
+  await sendEmailVerification(user).catch(() => {});
+}
+
+/** هل الإيميل متأكد؟ (حسابات قوقل متأكدة دايم) */
+export function useEmailVerified(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => (firebaseReady ? Boolean(current?.emailVerified) : true),
+    () => true,
+  );
+}
+
+export async function resendVerification() {
+  const u = getAuthOnce().currentUser;
+  if (u) await sendEmailVerification(u);
+}
+
+/** يشيك من جديد إذا الإيميل تأكد (بعد ما يضغط الرابط في جهاز ثاني مثلاً) */
+export async function refreshVerified(): Promise<boolean> {
+  const u = getAuthOnce().currentUser;
+  if (!u) return false;
+  await u.reload();
+  if (u.emailVerified) {
+    await u.getIdToken(true);
+    current = getAuthOnce().currentUser;
+    listeners.forEach((l) => l());
+  }
+  return u.emailVerified;
 }
 
 export async function resetPassword(email: string) {
@@ -111,7 +163,10 @@ export async function resetPassword(email: string) {
 
 /** رسائل أخطاء Firebase بالعربي */
 export function authError(e: unknown): string {
+  if (e instanceof AuthMessage) return e.message;
   const code = (e as { code?: string }).code ?? "";
+  // أخطاء سيرفرنا ترجع برسالة عربية جاهزة
+  if (!code && e instanceof Error && /[\u0600-\u06FF]/.test(e.message)) return e.message;
   const map: Record<string, string> = {
     "auth/invalid-email": "الإيميل مكتوب غلط",
     "auth/missing-password": "اكتب كلمة المرور",
@@ -120,6 +175,7 @@ export function authError(e: unknown): string {
     "auth/invalid-credential": "الإيميل أو كلمة المرور غلط",
     "auth/wrong-password": "الإيميل أو كلمة المرور غلط",
     "auth/user-not-found": "ما فيه حساب بهالإيميل",
+    "auth/missing-email": "اكتب الإيميل",
     "auth/user-disabled": "هالحساب موقوف",
     "auth/too-many-requests": "محاولات كثيرة. استنى شوي وجرّب مرة ثانية",
     "auth/network-request-failed": "النت فيه شي، تأكد واتصل مرة ثانية",
@@ -143,5 +199,13 @@ export async function authedPost<T = unknown>(url: string, body: unknown): Promi
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as { error?: string }).error || `HTTP ${res.status}`);
+  return data as T;
+}
+
+/** طلب للسيرفر بدون تسجيل دخول */
+async function publicPost<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new AuthMessage((data as { error?: string }).error || "ما زبط، جرّب مرة ثانية");
   return data as T;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { authError, resetPassword, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/firebase";
+import { authError, resetPassword, signInWithGoogle, signInWithIdentifier, signUpWithEmail } from "@/lib/firebase";
 
 type Mode = "signin" | "signup" | "reset";
 
@@ -13,6 +13,7 @@ export default function AuthForm({ onDone }: { onDone?: () => void }) {
   const [mode, setMode] = useState<Mode>("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -50,7 +51,7 @@ export default function AuthForm({ onDone }: { onDone?: () => void }) {
 
       <div className="flex items-center gap-3 text-[15px] opacity-60">
         <span className="h-px flex-1 bg-coffee/30" />
-        أو بالإيميل
+        أو بالإيميل والجوال
         <span className="h-px flex-1 bg-coffee/30" />
       </div>
 
@@ -58,8 +59,8 @@ export default function AuthForm({ onDone }: { onDone?: () => void }) {
         className="flex flex-col gap-3 text-start"
         onSubmit={(e) => {
           e.preventDefault();
-          if (mode === "signin") run(() => signInWithEmail(email, password));
-          else if (mode === "signup") run(() => signUpWithEmail(name, email, password));
+          if (mode === "signin") run(() => signInWithIdentifier(email, password));
+          else if (mode === "signup") run(() => signUpWithEmail(name, email, phone, password));
           else run(() => resetPassword(email), "أرسلنا لك رابط تغيير كلمة المرور على الإيميل 📧 (شيك على السبام بعد)");
         }}
       >
@@ -70,17 +71,36 @@ export default function AuthForm({ onDone }: { onDone?: () => void }) {
           </label>
         )}
         <label className="flex flex-col gap-1">
-          <span className="font-medium">الإيميل</span>
+          <span className="font-medium">{mode === "signin" ? "الإيميل أو رقم الجوال" : "الإيميل"}</span>
           <input
-            type="email"
+            type={mode === "signin" ? "text" : "email"}
             dir="ltr"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
+            autoComplete={mode === "signin" ? "username" : "email"}
             className={field}
             required
           />
+          {mode === "signup" && <span className="text-sm opacity-70">نرسل لك رابط تفعيل الحساب عليه</span>}
         </label>
+        {mode === "signup" && (
+          <label className="flex flex-col gap-1">
+            <span className="font-medium">رقم الجوال</span>
+            <input
+              type="tel"
+              dir="ltr"
+              inputMode="tel"
+              placeholder="05XXXXXXXX"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              autoComplete="tel"
+              maxLength={20}
+              className={field}
+              required
+            />
+            <span className="text-sm opacity-70">تقدر تدخل فيه بدل الإيميل</span>
+          </label>
+        )}
         {mode !== "reset" && (
           <label className="flex flex-col gap-1">
             <span className="font-medium">كلمة المرور</span>

@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import AuthForm from "./AuthForm";
-import { authedPost, firebaseReady, signOut, useUser } from "@/lib/firebase";
+import VerifyEmail from "./VerifyEmail";
+import { authedPost, firebaseReady, signOut, useEmailVerified, useUser } from "@/lib/firebase";
 
 /** زر الدخول والخروج في أعلى الموقع */
 export default function AuthButton() {
   const user = useUser();
+  const verified = useEmailVerified();
   const [admin, setAdmin] = useState(false);
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState(false);
@@ -39,7 +41,7 @@ export default function AuthButton() {
   if (!firebaseReady || user === undefined)
     return <span className="h-10 w-10" aria-hidden="true" />;
 
-  if (!user) {
+  if (!user || !verified) {
     return (
       <>
         <button
@@ -47,7 +49,15 @@ export default function AuthButton() {
           onClick={() => setModal(true)}
           className="rounded-full bg-white px-4 py-2 font-medium ring-2 ring-coffee/10 hover:ring-coffee/30"
         >
-          👤 <span className="hidden sm:inline">تسجيل </span>دخول
+          {user ? (
+            <>
+              📧 <span className="hidden sm:inline">فعّل </span>حسابك
+            </>
+          ) : (
+            <>
+              👤 <span className="hidden sm:inline">تسجيل </span>دخول
+            </>
+          )}
         </button>
         {modal &&
           createPortal(
@@ -67,8 +77,14 @@ export default function AuthButton() {
                 >
                   ×
                 </button>
-                <h2 className="font-display text-3xl">هلا والله 👋</h2>
-                <AuthForm />
+                {user ? (
+                  <VerifyEmail compact />
+                ) : (
+                  <>
+                    <h2 className="font-display text-3xl">هلا والله 👋</h2>
+                    <AuthForm />
+                  </>
+                )}
               </div>
             </div>,
             document.body,

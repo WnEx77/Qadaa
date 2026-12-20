@@ -8,6 +8,7 @@ import { authedPost, firebaseReady } from "@/lib/firebase";
 import { GAME_TITLES, ar } from "@/lib/room";
 import { QuestionsTab, UploadTab } from "./AdminQuestions";
 import { HardTab, ReportsTab } from "./AdminHealth";
+import { prettyPhone } from "@/lib/phone";
 
 export type Category = { id: string; name: string; emoji: string; sort: number; active: boolean };
 export type Stats = {
@@ -17,7 +18,7 @@ export type Stats = {
     total: number;
     new7: number;
     active7: number;
-    list: { uid: string; email: string; name: string | null; photo: string | null; first_seen: string; last_seen: string; visits: number; games: number }[];
+    list: { uid: string; email: string; name: string | null; photo: string | null; phone?: string | null; first_seen: string; last_seen: string; visits: number; games: number }[];
   } | null;
   sessions: {
     total: number;
@@ -369,13 +370,14 @@ function UsersTab({ stats }: { stats: Stats }) {
   return (
     <section className="anim-in flex flex-col gap-3 rounded-[24px] bg-white p-5">
       <h2 className="font-display text-2xl">أصحاب الشاشات ({ar(stats.hosts.total)})</h2>
-      <p className="text-sm opacity-70">اللي سجّلوا دخول بقوقل عشان يفتحون الشاشة. اللاعبين بالجوالات ما يسجّلون، فعددهم يطلع في «الألعاب».</p>
+      <p className="text-sm opacity-70">اللي سجّلوا دخول وفعّلوا حساباتهم عشان يفتحون الشاشة. اللاعبين بالجوالات ما يسجّلون، فعددهم يطلع في «الألعاب».</p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-[15px]">
+        <table className="w-full min-w-[760px] text-[15px]">
           <thead>
             <tr className="border-b-2 border-sand">
               <th className="py-2 text-start">الاسم</th>
               <th className="text-start">الإيميل</th>
+              <th className="text-start">الجوال</th>
               <th className="text-center">أول دخول</th>
               <th className="text-center">آخر دخول</th>
               <th className="text-center">الزيارات</th>
@@ -396,6 +398,9 @@ function UsersTab({ stats }: { stats: Stats }) {
                 </td>
                 <td dir="ltr" className="text-start">
                   {h.email}
+                </td>
+                <td dir="ltr" className="text-start">
+                  {h.phone ? prettyPhone(h.phone) : "–"}
                 </td>
                 <td className="text-center">{dateAr(h.first_seen)}</td>
                 <td className="text-center">{dateAr(h.last_seen, true)}</td>

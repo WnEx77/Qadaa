@@ -33,10 +33,10 @@ async function stats(db: SupabaseClient) {
   const [cats, qs, hosts, sessions, feedback] = await Promise.all([
     db.from("categories").select("id, name, emoji, sort, active").order("sort"),
     all<{ category: string; difficulty: number; active: boolean }>(db, "questions", "category, difficulty, active"),
-    all<{ uid: string; email: string; name: string | null; photo: string | null; first_seen: string; last_seen: string; visits: number }>(
+    all<{ uid: string; email: string; name: string | null; photo: string | null; phone?: string | null; first_seen: string; last_seen: string; visits: number }>(
       db,
       "hosts",
-      "uid, email, name, photo, first_seen, last_seen, visits",
+      "*",
     ).catch(() => null),
     all<{ kind: string; players: number; created_at: string; host_uid: string | null }>(
       db,

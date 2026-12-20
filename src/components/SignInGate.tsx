@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { User } from "firebase/auth";
 import Dallool from "@/components/Dallool";
 import AuthForm from "@/components/AuthForm";
-import { authedPost, firebaseReady, signOut, useUser } from "@/lib/firebase";
+import VerifyEmail from "@/components/VerifyEmail";
+import { authedPost, firebaseReady, signOut, useEmailVerified, useUser } from "@/lib/firebase";
 
 export type AccountInfo = { user: User | null; admin: boolean };
 const AccountContext = createContext<AccountInfo>({ user: null, admin: false });
@@ -22,12 +23,13 @@ export default function SignInGate({
   body?: string;
 }) {
   const user = useUser();
+  const verified = useEmailVerified();
   const [admin, setAdmin] = useState(false);
 
   // نسجّل الزيارة ونعرف إذا هو من الإدارة
   const uid = user?.uid;
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || !verified) return;
     let alive = true;
     authedPost<{ admin: boolean }>("/api/hello", {})
       .then((r) => alive && setAdmin(Boolean(r.admin)))
@@ -35,7 +37,7 @@ export default function SignInGate({
     return () => {
       alive = false;
     };
-  }, [uid]);
+  }, [uid, verified]);
 
   if (!firebaseReady) return <AccountContext value={{ user: null, admin: false }}>{children}</AccountContext>;
 
@@ -57,7 +59,7 @@ export default function SignInGate({
           <p className="text-lg leading-relaxed">{body}</p>
           <AuthForm />
           <p className="text-sm opacity-70">
-            نحفظ اسمك وإيميلك بس، عشان نعرف كم شاشة تلعب. التفاصيل في{" "}
+            نحفظ اسمك وإيميلك (ورقم جوالك لو سوّيت حساب بالإيميل)، عشان نعرف كم شاشة تلعب. التفاصيل في{" "}
             <Link href="/privacy" className="underline">
               الخصوصية
             </Link>
@@ -66,6 +68,17 @@ export default function SignInGate({
           <Link href="/" className="underline">
             → رجوع للرئيسية
           </Link>
+        </div>
+      </main>
+    );
+  }
+
+  if (!verified) {
+    return (
+      <main className="flex min-h-dvh flex-col">
+        <div className="shemagh h-3.5" />
+        <div className="anim-in m-auto flex w-full max-w-[460px] flex-col items-center gap-5 p-6">
+          <VerifyEmail />
         </div>
       </main>
     );
