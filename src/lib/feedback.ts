@@ -9,8 +9,12 @@ export type Feedback = {
   category?: string | null;
   suggestedAnswer?: string | null;
   name?: string | null;
+  /** وسيلة تواصل اختيارية لو يبينا نرد عليه (إيميل، جوال، حساب…) */
+  contact?: string | null;
   page?: string | null;
 };
+
+const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
 /** يوصل الرسالة لإيميل الدعم مباشرة عن طريق FormSubmit */
 async function emailIt(subject: string, fields: Record<string, string>): Promise<boolean> {
@@ -43,6 +47,7 @@ export async function sendFeedback(f: Feedback): Promise<{ ok: true } | { ok: fa
     name: f.name?.trim().slice(0, 40) || null,
     page: f.page?.slice(0, 60) ?? null,
   };
+  const contact = f.contact?.trim().slice(0, 120) || null;
   const subject =
     f.kind === "report" ? "🚩 بلاغ عن سؤال في قعدة" : f.page === "feedback" ? "💬 رأي في قعدة" : "💡 اقتراح سؤال لقعدة";
   const fields: Record<string, string> = Object.fromEntries(
@@ -53,14 +58,23 @@ export async function sendFeedback(f: Feedback): Promise<{ ok: true } | { ok: fa
       ["الجواب المقترح", row.suggested_answer ?? ""],
       ["الملاحظة", row.message],
       ["الاسم", row.name ?? ""],
+      ["التواصل", contact ?? ""],
       ["الصفحة", row.page ?? ""],
       ["رقم السؤال", row.question_id ?? ""],
     ].filter(([, v]) => v),
   );
+  // لو كتب إيميل، الرد من الإيميل يروح له مباشرة
+  if (contact && looksLikeEmail(contact)) fields._replyto = contact;
   const saveIt = async () => {
     try {
-      const { error } = await supabase().from("feedback").insert(row);
-      return !error;
+      const { error } = await supabase().from("feedback").insert({ ...row, contact });
+      if (!error) return true;
+      // لو جدول التواصل للحين ما انضاف في Supabase: نحفظ الرسالة ونلصق التواصل فيها
+      if (!contact) return false;
+      const retry = await supabase()
+        .from("feedback")
+        .insert({ ...row, message: `${row.message}\nالتواصل: ${contact}`.slice(0, 1000) });
+      return !retry.error;
     } catch {
       return false;
     }
@@ -74,6 +88,7 @@ export async function sendFeedback(f: Feedback): Promise<{ ok: true } | { ok: fa
     f.suggestedAnswer ? `الجواب: ${f.suggestedAnswer}` : "",
     `الملاحظة: ${f.message}`,
     f.name ? `الاسم: ${f.name}` : "",
+    contact ? `التواصل: ${contact}` : "",
   ]
     .filter(Boolean)
     .join("\n");

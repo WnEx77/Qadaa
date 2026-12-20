@@ -4,7 +4,7 @@ import { useState } from "react";
 import Dallool from "@/components/Dallool";
 import { sendFeedback } from "@/lib/feedback";
 
-const CATEGORIES = ["جغرافيا", "عواصم", "السعودية", "كورة", "تاريخ إسلامي", "علوم", "أكلات", "أمثال", "سيارات", "معلومات عامة", "فئة جديدة"];
+const CATEGORIES = ["جغرافيا", "عواصم", "السعودية", "كورة", "تاريخ إسلامي", "علوم", "أكلات", "أمثال", "سيارات", "معلومات عامة", "ألعاب فيديو", "مسلسلات خليجية", "مارفل", "مدن ومعالم", "الدوري السعودي", "دول وأعلام", "تقنية", "ألغاز", "جسم الإنسان", "فئة جديدة"];
 
 /** نموذج اقتراح سؤال: يوصل لجدول feedback، أو بالإيميل لو ما ضبط */
 export default function SuggestForm() {
@@ -13,6 +13,7 @@ export default function SuggestForm() {
   const [answer, setAnswer] = useState("");
   const [wrong, setWrong] = useState(["", "", ""]);
   const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "mail">("idle");
   const [mailto, setMailto] = useState("");
   const ready = question.trim().length > 5 && answer.trim().length > 0;
@@ -29,6 +30,7 @@ export default function SuggestForm() {
       suggestedAnswer: answer.trim(),
       message: wrongs.length ? `خيارات غلط: ${wrongs.join(" / ")}` : "بدون خيارات غلط",
       name,
+      contact,
       page: "suggest",
     });
     if (r.ok) setState("done");
@@ -117,6 +119,19 @@ export default function SuggestForm() {
           <label className="flex flex-col gap-2">
             <span className="font-medium">اسمك (اختياري، لو تبي نشكرك 😄)</span>
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={input} />
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className="font-medium">
+              وسيلة تواصل (اختياري) <span className="font-normal opacity-70">لو تبينا نرد عليك</span>
+            </span>
+            <input
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              maxLength={120}
+              dir="auto"
+              placeholder="إيميل، رقم جوال، أو حسابك في إكس أو سناب"
+              className="h-14 rounded-2xl bg-white px-4 text-lg outline-none focus:ring-[3px] focus:ring-coffee"
+            />
           </label>
           <button
             type="submit"

@@ -21,6 +21,7 @@ export default function FeedbackForm() {
   const [liked, setLiked] = useState("");
   const [improve, setImprove] = useState("");
   const [name, setName] = useState("");
+  const [contact, setContact] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "done" | "mail">("idle");
   const [mailto, setMailto] = useState("");
 
@@ -37,7 +38,7 @@ export default function FeedbackForm() {
     ]
       .filter(Boolean)
       .join("\n");
-    const r = await sendFeedback({ kind: "suggestion", category: "رأي التجربة", message, name, page: "feedback" });
+    const r = await sendFeedback({ kind: "suggestion", category: "رأي التجربة", message, name, contact, page: "feedback" });
     if (r.ok) setState("done");
     else {
       setMailto(r.mailto);
@@ -124,6 +125,19 @@ export default function FeedbackForm() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
+              className="h-14 rounded-2xl bg-white px-4 text-lg outline-none focus:ring-[3px] focus:ring-coffee"
+            />
+          </label>
+          <label className="flex flex-col gap-2">
+            <span className="font-medium">
+              وسيلة تواصل (اختياري) <span className="font-normal opacity-70">لو تبينا نرد عليك</span>
+            </span>
+            <input
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              maxLength={120}
+              dir="auto"
+              placeholder="إيميل، رقم جوال، أو حسابك في إكس أو سناب"
               className="h-14 rounded-2xl bg-white px-4 text-lg outline-none focus:ring-[3px] focus:ring-coffee"
             />
           </label>

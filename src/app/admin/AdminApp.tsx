@@ -274,6 +274,7 @@ type FeedbackRow = {
   category: string | null;
   suggested_answer: string | null;
   name: string | null;
+  contact?: string | null;
   page: string | null;
   status: string;
   created_at: string;
@@ -339,6 +340,18 @@ function FeedbackTab({ onChange }: { onChange: () => void }) {
           {r.question_text && <p className="rounded-xl bg-sand px-3 py-2">السؤال: {r.question_text}</p>}
           {r.suggested_answer && <p>الجواب المقترح: {r.suggested_answer}</p>}
           <p className="whitespace-pre-line text-lg">{r.message}</p>
+          {r.contact && (
+            <p className="self-start rounded-xl bg-mint px-3 py-1.5">
+              📞 يبينا نتواصل معه:{" "}
+              {/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.contact) ? (
+                <a href={`mailto:${r.contact}`} dir="ltr" className="font-bold underline">
+                  {r.contact}
+                </a>
+              ) : (
+                <b dir="auto">{r.contact}</b>
+              )}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {r.status === "new" ? (
               <button type="button" onClick={() => act("fb-status", { id: r.id, status: "done" })} className="rounded-full bg-mint px-4 py-1.5">
