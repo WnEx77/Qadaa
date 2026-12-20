@@ -6,13 +6,18 @@ import {
   type User,
   GoogleAuthProvider,
   browserLocalPersistence,
+  createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   setPersistence,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut as fbSignOut,
+  updateProfile,
 } from "firebase/auth";
 import { useSyncExternalStore } from "react";
 
@@ -83,6 +88,45 @@ export async function signInWithGoogle() {
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
     throw e;
   }
+}
+
+export async function signInWithEmail(email: string, password: string) {
+  await signInWithEmailAndPassword(getAuthOnce(), email.trim(), password);
+}
+
+/** حساب جديد بالإيميل: نحفظ الاسم ونرسل رابط تأكيد الإيميل */
+export async function signUpWithEmail(name: string, email: string, password: string) {
+  const { user } = await createUserWithEmailAndPassword(getAuthOnce(), email.trim(), password);
+  if (name.trim()) await updateProfile(user, { displayName: name.trim().slice(0, 40) });
+  // نجدد التوكن عشان الاسم يوصل للسيرفر
+  await user.getIdToken(true);
+  current = getAuthOnce().currentUser;
+  listeners.forEach((l) => l());
+  sendEmailVerification(user).catch(() => {});
+}
+
+export async function resetPassword(email: string) {
+  await sendPasswordResetEmail(getAuthOnce(), email.trim());
+}
+
+/** رسائل أخطاء Firebase بالعربي */
+export function authError(e: unknown): string {
+  const code = (e as { code?: string }).code ?? "";
+  const map: Record<string, string> = {
+    "auth/invalid-email": "الإيميل مكتوب غلط",
+    "auth/missing-password": "اكتب كلمة المرور",
+    "auth/weak-password": "كلمة المرور لازم ٦ حروف أو أكثر",
+    "auth/email-already-in-use": "فيه حساب بهالإيميل. سجّل دخول بدل ما تسوي حساب جديد",
+    "auth/invalid-credential": "الإيميل أو كلمة المرور غلط",
+    "auth/wrong-password": "الإيميل أو كلمة المرور غلط",
+    "auth/user-not-found": "ما فيه حساب بهالإيميل",
+    "auth/user-disabled": "هالحساب موقوف",
+    "auth/too-many-requests": "محاولات كثيرة. استنى شوي وجرّب مرة ثانية",
+    "auth/network-request-failed": "النت فيه شي، تأكد واتصل مرة ثانية",
+    "auth/operation-not-allowed": "هالطريقة للدخول مو مفعّلة",
+    "auth/account-exists-with-different-credential": "هالإيميل مسجّل بطريقة ثانية (قوقل أو كلمة مرور)",
+  };
+  return map[code] ?? "ما زبط، جرّب مرة ثانية";
 }
 
 export async function signOut() {

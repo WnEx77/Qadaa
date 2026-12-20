@@ -39,13 +39,15 @@ export async function accountFrom(req: Request): Promise<Account> {
       audience: PROJECT_ID,
     });
     const email = String(payload.email ?? "").toLowerCase();
-    if (!payload.sub || !email || payload.email_verified !== true) throw new Error("no email");
+    if (!payload.sub || !email) throw new Error("no email");
+    // الإدارة تحتاج إيميل مؤكد: عشان محد يسوي حساب بكلمة مرور على إيميل المدير
+    const verified = payload.email_verified === true;
     return {
       uid: payload.sub,
       email,
       name: String(payload.name ?? email.split("@")[0]),
       photo: typeof payload.picture === "string" ? payload.picture : null,
-      admin: ADMINS.includes(email),
+      admin: verified && ADMINS.includes(email),
     };
   } catch {
     throw new HttpError(401, "الدخول انتهى، سجّل من جديد");
