@@ -103,6 +103,7 @@ export default function HostApp() {
     null,
   );
   const privateRef = useRef(new Map<string, PrivateData>());
+  const leavingRef = useRef(false);
 
   /** اللاعبين مع فرقهم حسب توزيع الشاشة */
   const players: PlayerMeta[] = useMemo(
@@ -245,6 +246,7 @@ export default function HostApp() {
   useEffect(() => {
     if (status !== "playing") return;
     const warn = (e: BeforeUnloadEvent) => {
+      if (leavingRef.current) return; // طالع بعد التأكيد: لا نسأل مرة ثانية
       e.preventDefault();
       e.returnValue = "";
     };
@@ -309,6 +311,7 @@ export default function HostApp() {
 
   /** الخروج وسط اللعبة: نبلّغ الجوالات إن الغرفة تسكّرت، وننسى الغرفة عشان المرة الجاية تبدأ جديدة */
   const closeRoom = useCallback(async () => {
+    leavingRef.current = true;
     const ch = channelRef.current;
     sessionStorage.removeItem("qadaa-host");
     sessionStorage.removeItem(TEAMS_KEY);
@@ -318,6 +321,14 @@ export default function HostApp() {
         new Promise((r) => setTimeout(r, 1500)),
       ]).catch(() => {});
     }
+  }, []);
+  // لو المتصفح رجّع الصفحة القديمة من ذاكرته (زر الرجوع) بعد الخروج: نحمّلها من جديد بغرفة جديدة
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => {
+      if (e.persisted && leavingRef.current) window.location.reload();
+    };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
   }, []);
   const guard = useMemo(
     () => ({ active: status === "playing" || status === "teams", onLeave: closeRoom }),

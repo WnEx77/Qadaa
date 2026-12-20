@@ -2,7 +2,6 @@
 
 import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import Dallool from "@/components/Dallool";
 import { setSoundEnabled, sfx, soundEnabled } from "@/lib/sound";
 
@@ -47,7 +46,6 @@ export default function HostShell({
 /** شعار قعدة: يرجّع للرئيسية، ووسط اللعبة يسأل قبل */
 function HomeLink() {
   const guard = use(LeaveGuard);
-  const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -106,7 +104,8 @@ function HomeLink() {
                 onClick={async () => {
                   setLeaving(true);
                   await guard.onLeave();
-                  router.push("/");
+                  // تحميل كامل للصفحة: Next يحتفظ بالصفحة القديمة بالذاكرة، وإحنا نبي الغرفة تنتهي فعلاً
+                  window.location.assign("/");
                 }}
                 className="rounded-[18px] bg-white px-8 py-3 font-display text-2xl text-shemagh ring-2 ring-shemagh disabled:opacity-60"
               >
