@@ -36,7 +36,7 @@ import {
   supabase,
 } from "@/lib/room";
 
-type Phase = "form" | "connecting" | "waiting" | "notfound" | "error";
+type Phase = "form" | "connecting" | "waiting" | "notfound" | "error" | "closed";
 
 const PROFILE_KEY = "qadaa-profile";
 /** الجلسة: لو تحدّث الجوال أو قفل الشاشة، يرجع لنفس الغرفة بنفس الهوية */
@@ -113,6 +113,15 @@ export default function JoinRoom() {
       .on("broadcast", { event: "presenter" }, ({ payload }) => {
         const p = payload as { to: string | null } & PresenterInfo;
         if (p.to === me.id) setPresenter({ question: p.question, answer: p.answer });
+      })
+      .on("broadcast", { event: "closed" }, () => {
+        // الشاشة طلعت وأنهت اللعبة
+        clearSession();
+        ch.unsubscribe();
+        if (channelRef.current === ch) channelRef.current = null;
+        codeRef.current = "";
+        setRoom(null);
+        setPhase("closed");
       })
       .on("broadcast", { event: "room" }, ({ payload }) => {
         foundHost = true;
@@ -317,6 +326,21 @@ export default function JoinRoom() {
             أبي أدخل غرفة ثانية
           </button>
         )}
+      </Shell>
+    );
+  }
+
+  if (phase === "closed") {
+    return (
+      <Shell>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <Dallool mood="sad" className="h-[200px] w-[170px]" />
+          <p className="font-display text-4xl">انتهت اللعبة 👋</p>
+          <p className="text-lg leading-relaxed">الشاشة طلعت وسكّرت الغرفة. لو بتلعبون مرة ثانية، ادخلوا بالكود الجديد اللي يطلع على التلفزيون.</p>
+          <button type="button" onClick={leave} className="h-14 rounded-2xl bg-shemagh px-8 font-display text-2xl text-white">
+            أدخل غرفة جديدة
+          </button>
+        </div>
       </Shell>
     );
   }

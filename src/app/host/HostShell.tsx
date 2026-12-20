@@ -1,8 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Dallool from "@/components/Dallool";
 import { setSoundEnabled, sfx, soundEnabled } from "@/lib/sound";
+
+/** وسط اللعبة: الخروج من الشاشة يحتاج تأكيد، ولو تأكد تنتهي اللعبة وتتسكر الغرفة */
+export const LeaveGuard = createContext<{ active: boolean; onLeave: () => Promise<void> } | null>(null);
 
 /** الإطار المشترك لشاشات التلفزيون */
 export default function HostShell({
@@ -21,9 +26,7 @@ export default function HostShell({
       <div className="shemagh h-3.5" />
       <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-5 px-6 py-5 md:px-10">
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="font-display text-[40px] leading-none text-shemagh">
-            قعدة
-          </Link>
+          <HomeLink />
           <span className="font-display text-[34px] leading-none">{title}</span>
           {right ??
             (code ? (
@@ -38,6 +41,82 @@ export default function HostShell({
       </div>
       <SoundToggle />
     </div>
+  );
+}
+
+/** شعار قعدة: يرجّع للرئيسية، ووسط اللعبة يسأل قبل */
+function HomeLink() {
+  const guard = use(LeaveGuard);
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    if (!asking) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAsking(false);
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [asking]);
+
+  return (
+    <>
+      <Link
+        href="/"
+        onClick={(e) => {
+          if (!guard?.active) return;
+          e.preventDefault();
+          setAsking(true);
+        }}
+        className="font-display text-[40px] leading-none text-shemagh"
+      >
+        قعدة
+      </Link>
+      {asking && guard && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-coffee/60 p-6"
+          onClick={(e) => e.target === e.currentTarget && setAsking(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="leave-title"
+            className="pop-in flex w-full max-w-[520px] flex-col items-center gap-4 rounded-[32px] bg-paper p-8 text-center shadow-xl"
+          >
+            <Dallool mood="sad" className="h-[150px] w-[128px]" />
+            <h2 id="leave-title" className="font-display text-4xl">
+              تطلعون من اللعبة؟
+            </h2>
+            <p className="text-lg leading-relaxed">
+              اللعبة بتنتهي والنتيجة بتروح، والجوالات بتطلع من الغرفة.
+              <br />
+              لو بغيتوا تلعبون بعدين، تبدأون لعبة جديدة.
+            </p>
+            <div className="flex w-full flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setAsking(false)}
+                className="rounded-[18px] bg-cardamom px-8 py-3 font-display text-2xl text-white"
+              >
+                نكمّل اللعب 🎲
+              </button>
+              <button
+                type="button"
+                disabled={leaving}
+                onClick={async () => {
+                  setLeaving(true);
+                  await guard.onLeave();
+                  router.push("/");
+                }}
+                className="rounded-[18px] bg-white px-8 py-3 font-display text-2xl text-shemagh ring-2 ring-shemagh disabled:opacity-60"
+              >
+                {leaving ? "لحظة…" : "نطلع وننهي اللعبة"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

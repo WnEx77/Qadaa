@@ -39,6 +39,7 @@ import DrawHost from "./DrawHost";
 import WhoisHost from "./WhoisHost";
 import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
+import { LeaveGuard } from "./HostShell";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 
 export type Conn = "connecting" | "live" | "error";
@@ -306,13 +307,30 @@ export default function HostApp() {
     }, []),
   };
 
+  /** الخروج وسط اللعبة: نبلّغ الجوالات إن الغرفة تسكّرت، وننسى الغرفة عشان المرة الجاية تبدأ جديدة */
+  const closeRoom = useCallback(async () => {
+    const ch = channelRef.current;
+    sessionStorage.removeItem("qadaa-host");
+    sessionStorage.removeItem(TEAMS_KEY);
+    if (ch) {
+      await Promise.race([
+        ch.send({ type: "broadcast", event: "closed", payload: {} }),
+        new Promise((r) => setTimeout(r, 1500)),
+      ]).catch(() => {});
+    }
+  }, []);
+  const guard = useMemo(
+    () => ({ active: status === "playing" || status === "teams", onLeave: closeRoom }),
+    [status, closeRoom],
+  );
+
   // اللاعبين وقت بداية اللعبة: عشان نعرف مين انقطع ونطمّن إنه يقدر يرجع
   const missing =
     status === "playing"
       ? roster.filter((r) => !present.some((p) => p.id === r.id))
       : [];
   const wrap = (el: React.ReactNode) => (
-    <>
+    <LeaveGuard value={guard}>
       {el}
       {missing.length > 0 && (
         <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
@@ -324,7 +342,7 @@ export default function HostApp() {
           </span>
         </div>
       )}
-    </>
+    </LeaveGuard>
   );
 
   if (status === "lobby") {
