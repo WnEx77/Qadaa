@@ -3,6 +3,7 @@
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
+import Scene from "@/components/Scenes";
 import ReportButton from "@/components/ReportButton";
 import { type Category, fetchQuestions, markSeen } from "@/lib/questions";
 import {
@@ -399,23 +400,28 @@ export default function BoardHost({
                 </span>
               </p>
               <div
-                className="grid flex-1 gap-3"
+                className="grid min-h-0 flex-1 gap-3"
                 style={{
                   gridTemplateColumns: `repeat(${categories.length}, minmax(0, 1fr))`,
+                  gridTemplateRows: "minmax(0, 1fr)",
                 }}
               >
                 {categories.map((c, ci) => (
                   <div
                     key={c.id}
-                    className="grid gap-3"
+                    className="grid min-h-0 min-w-0 grid-cols-1 content-start gap-3"
                     style={{
-                      gridTemplateRows: `76px repeat(${ROWS}, minmax(52px, 1fr))`,
+                      gridTemplateRows: `max-content repeat(${ROWS}, minmax(40px, min(84px, calc((100dvh - 380px) / ${ROWS}))))`,
                     }}
                   >
-                    <span className="flex flex-col items-center justify-center overflow-hidden rounded-[18px] bg-coffee px-2 py-1.5 text-center font-display text-[19px] leading-[1.15] text-paper">
-                      <span className="text-2xl">{c.emoji}</span>
-                      {c.name}
-                    </span>
+                    <div className="flex flex-col rounded-[18px] bg-coffee">
+                      <div className="aspect-[16/9] w-full flex-none overflow-hidden rounded-t-[18px]">
+                        <Scene id={c.id} className="block h-full w-full" />
+                      </div>
+                      <span className="truncate px-2 py-1.5 text-center font-display text-[17px] xl:text-[19px] leading-tight text-paper">
+                        {c.name}
+                      </span>
+                    </div>
                     {BOARD_VALUES.map((v, ri) => {
                       const st = cells[ci][ri];
                       const color =
@@ -449,7 +455,7 @@ export default function BoardHost({
                           key={ri}
                           type="button"
                           onClick={() => open(ci, ri)}
-                          className={`rounded-[18px] font-display text-[34px] transition hover:-translate-y-1 active:translate-y-1 active:shadow-none ${color} ${doubleArmed ? "ring-4 ring-shemagh/40" : ""}`}
+                          className={`rounded-[16px] font-display text-[28px] transition hover:-translate-y-1 active:translate-y-1 active:shadow-none ${color} ${doubleArmed ? "ring-4 ring-shemagh/40" : ""}`}
                         >
                           {ar(v)}
                         </button>
