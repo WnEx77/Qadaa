@@ -1,0 +1,109 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { authedPost, firebaseReady, signInWithGoogle, signOut, useUser } from "@/lib/firebase";
+
+/** زر الدخول والخروج في أعلى الموقع */
+export default function AuthButton() {
+  const user = useUser();
+  const [admin, setAdmin] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    authedPost<{ admin: boolean }>("/api/hello", { touch: false })
+      .then((r) => alive && setAdmin(Boolean(r.admin)))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [uid]);
+
+  // القائمة تتسكر لو ضغطت برا
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  if (!firebaseReady || user === undefined) return <span className="h-10 w-10" aria-hidden="true" />;
+
+  if (!user) {
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await signInWithGoogle();
+          } catch {
+            window.alert("ما زبط الدخول، جرّب مرة ثانية.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="rounded-full bg-white px-4 py-2 font-medium ring-2 ring-coffee/10 hover:ring-coffee/30 disabled:opacity-60"
+      >
+        {busy ? "لحظة…" : (
+          <>
+            👤 <span className="hidden sm:inline">تسجيل </span>دخول
+          </>
+        )}
+      </button>
+    );
+  }
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-label="حسابي"
+        className="flex items-center gap-2 rounded-full bg-white p-1 ring-2 sm:pe-3 ring-coffee/10 hover:ring-coffee/30"
+      >
+        {user.photoURL ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-saffron">👤</span>
+        )}
+        <span className="hidden max-w-[110px] truncate sm:inline">{user.displayName?.split(" ")[0] ?? "حسابي"}</span>
+      </button>
+      {open && (
+        <div className="pop-in absolute end-0 top-[calc(100%+8px)] z-50 flex w-[240px] flex-col gap-1 rounded-[20px] bg-white p-2 text-[15px] shadow-[0_8px_30px_rgba(59,36,24,0.18)]">
+          <span className="truncate px-3 py-2 text-sm opacity-70" dir="ltr">
+            {user.email}
+          </span>
+          <Link href="/host" className="rounded-[14px] px-3 py-2 no-underline hover:bg-sand" onClick={() => setOpen(false)}>
+            🎮 افتح الشاشة
+          </Link>
+          {admin && (
+            <Link href="/admin" className="rounded-[14px] px-3 py-2 no-underline hover:bg-sand" onClick={() => setOpen(false)}>
+              🛠️ لوحة الإدارة
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              void signOut();
+            }}
+            className="rounded-[14px] px-3 py-2 text-start text-shemagh hover:bg-rose"
+          >
+            🚪 تسجيل خروج
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

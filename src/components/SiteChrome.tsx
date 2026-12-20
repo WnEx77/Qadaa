@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Dallool from "./Dallool";
+import AuthButton from "./AuthButton";
 import { SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/games";
 
 export function SupportButton({ className = "" }: { className?: string }) {
@@ -29,8 +30,12 @@ export function Header() {
           className="-rotate-3 rounded-full bg-coffee px-3 py-1 text-[12px] md:text-[13px] font-bold text-paper no-underline hover:bg-shemagh"
           title="قعدة للحين تجريبية، وننتظر رأيكم"
         >
-          🧪 نسخة تجريبية – قول رأيك
+          🧪 <span className="hidden sm:inline">نسخة تجريبية – قول رأيك</span>
+          <span className="sm:hidden">تجريبية</span>
         </Link>
+        <span className="ms-auto sm:order-last sm:ms-0">
+          <AuthButton />
+        </span>
         <nav className="flex w-full flex-wrap items-center gap-4 text-[15px] font-medium sm:w-auto md:gap-7 md:text-[17px]">
           <Link href="/#games" className="hover:text-shemagh">
             الألعاب 🎲

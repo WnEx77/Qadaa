@@ -65,7 +65,7 @@ export default function Home() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-4xl md:text-[54px]">وش نلعب الليلة؟ 🎯</h2>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] gap-x-7 gap-y-8">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-x-7 gap-y-8">
             {games.map((g) => (
               <Link
                 key={g.slug}
@@ -84,7 +84,7 @@ export default function Home() {
         {/* كيف نلعب */}
         <section className="flex flex-col gap-7 pb-20">
           <h2 className="font-display text-4xl md:text-[54px]">كيف نلعب؟ سهلة!</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-6">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-6">
             {steps.map((s) => (
               <div key={s.title} className="flex items-start gap-4">
                 <span className="text-[52px] leading-none">{s.emoji}</span>
