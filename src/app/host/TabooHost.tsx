@@ -332,7 +332,7 @@ export default function TabooHost({
               <button
                 type="button"
                 onClick={endTurn}
-                className="self-start underline"
+                className="self-start rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
               >
                 إنهاء الدور
               </button>

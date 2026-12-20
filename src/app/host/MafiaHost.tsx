@@ -380,7 +380,7 @@ export default function MafiaHost({
             <button
               type="button"
               onClick={finishGame}
-              className="rounded-full bg-white px-4 py-2 text-[15px] text-coffee underline"
+              className="rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee transition hover:bg-sand"
             >
               إنهاء
             </button>

@@ -358,7 +358,7 @@ export default function HiveHost({
         <button
           type="button"
           onClick={finishGame}
-          className="rounded-full bg-white px-4 py-2 text-[15px] underline"
+          className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
         >
           إنهاء
         </button>

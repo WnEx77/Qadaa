@@ -240,7 +240,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
             مثل {ar(core.index + 1)} من {ar(list.length)}
           </span>
-          <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] underline">
+          <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
             إنهاء
           </button>
         </span>
