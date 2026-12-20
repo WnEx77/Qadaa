@@ -3,7 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 /** هذا الملف للسيرفر بس: فيه المفتاح السري، وما ينرسل للمتصفح أبداً */
 
-const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
+const PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "qaada-40b6c";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://pmirsjwkdvfdkrfxslem.supabase.co";
 const SECRET = process.env.SUPABASE_SECRET_KEY ?? "";
 

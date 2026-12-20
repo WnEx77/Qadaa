@@ -16,12 +16,12 @@ import {
 } from "firebase/auth";
 import { useSyncExternalStore } from "react";
 
-/** إعدادات مشروع Firebase (عامة، مو سرية). تنحط في Vercel كمتغيرات بيئة */
+/** إعدادات مشروع Firebase (عامة، مو سرية). متغيرات البيئة في Vercel تغلب القيم هنا */
 const config = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "qaada-40b6c.firebaseapp.com",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "qaada-40b6c",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:1041844043582:web:c04b95352e3cac8784366f",
 };
 
 /** لو Firebase ما انربط للحين، الموقع يشتغل بدون تسجيل دخول عشان ما يتعطل */
