@@ -11,6 +11,12 @@ export const LeaveGuard = createContext<{
   onLeave: () => Promise<void>;
 } | null>(null);
 
+/** الإيقاف المؤقت: موجود بس وسط اللعبة */
+export const PauseCtl = createContext<{
+  paused: boolean;
+  toggle: () => void;
+} | null>(null);
+
 /** الإطار المشترك لشاشات التلفزيون */
 export default function HostShell({
   title,
@@ -33,7 +39,10 @@ export default function HostShell({
         className={`mx-auto flex w-full flex-1 flex-col gap-5 px-6 py-5 md:px-10 ${wide ? "" : "max-w-[1400px]"}`}
       >
         <header className="flex flex-wrap items-center justify-between gap-4">
-          <HomeLink />
+          <span className="flex items-center gap-3">
+            <HomeLink />
+            <PauseButton />
+          </span>
           <span className="font-display text-[34px] leading-none">{title}</span>
           {right ??
             (code ? (
@@ -51,6 +60,45 @@ export default function HostShell({
       </div>
       <SoundToggle />
     </div>
+  );
+}
+
+/** زر الإيقاف المؤقت، وشاشة «اللعبة واقفة» فوق كل شي */
+function PauseButton() {
+  const pause = use(PauseCtl);
+  if (!pause) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={pause.toggle}
+        className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+      >
+        ⏸️ إيقاف مؤقت
+      </button>
+      {pause.paused && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="اللعبة واقفة"
+          className="fixed inset-0 z-50 grid place-items-center bg-coffee/75 p-6 backdrop-blur-sm"
+        >
+          <div className="pop-in flex flex-col items-center gap-4 rounded-[36px] bg-paper px-12 py-10 text-center">
+            <Dallool mood="happy" className="h-[200px] w-[170px]" />
+            <h2 className="font-display text-6xl">⏸️ اللعبة واقفة</h2>
+            <p className="text-xl">الساعة وقفت، وكمّلوا متى ما بغيتوا</p>
+            <button
+              type="button"
+              autoFocus
+              onClick={pause.toggle}
+              className="rounded-[18px] bg-shemagh px-12 py-3.5 font-display text-4xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
+            >
+              ▶️ كمّل
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow, usePaused } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -239,9 +240,9 @@ export default function HiveHost({
   const timeLeft = answerSeconds && buzzKey >= 0 ? secs : null;
   useEffect(() => {
     if (!answerSeconds || buzzKey < 0) return;
-    const endsAt = Date.now() + answerSeconds * 1000;
+    const endsAt = gameNow() + answerSeconds * 1000;
     const tick = () => {
-      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      const s = Math.max(0, Math.ceil((endsAt - gameNow()) / 1000));
       setSecs(s);
       if (s === 0) {
         clearInterval(t);
@@ -271,8 +272,9 @@ export default function HiveHost({
   }, [core.phase]);
 
   // بعد ما يبين الجواب، نرجع لاختيار حرف
+  const paused = usePaused();
   useEffect(() => {
-    if (core.phase !== "reveal") return;
+    if (core.phase !== "reveal" || paused) return;
     const t = setTimeout(
       () =>
         setCore((c) =>
@@ -291,7 +293,7 @@ export default function HiveHost({
       3500,
     );
     return () => clearTimeout(t);
-  }, [core.phase]);
+  }, [core.phase, paused]);
 
   const finishGame = () => {
     const count = (t: TeamId) => core.owner.filter((o) => o === t).length;

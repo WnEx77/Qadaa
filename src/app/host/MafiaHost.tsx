@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -176,7 +177,7 @@ export default function MafiaHost({
       const killed = target && !saved ? target : null;
       const alive = killed ? c.alive.filter((id) => id !== killed) : c.alive;
       const winner = checkWinner(alive);
-      dayEndsAt.current = Date.now() + DAY_SECONDS * 1000;
+      dayEndsAt.current = gameNow() + DAY_SECONDS * 1000;
       return {
         ...c,
         alive,
@@ -279,7 +280,7 @@ export default function MafiaHost({
     const t = setInterval(() => {
       const left = Math.max(
         0,
-        Math.ceil((dayEndsAt.current - Date.now()) / 1000),
+        Math.ceil((dayEndsAt.current - gameNow()) / 1000),
       );
       setSecsLeft(left);
       if (left <= 0)

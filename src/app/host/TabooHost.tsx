@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -127,7 +128,7 @@ export default function TabooHost({
   const startTurn = useCallback(() => {
     if (phase !== "ready") return;
     setHistory([]);
-    endsAt.current = Date.now() + DURATION_MS;
+    endsAt.current = gameNow() + DURATION_MS;
     setRemaining(DURATION_MS);
     setPhase("play");
     drawCard();
@@ -182,7 +183,7 @@ export default function TabooHost({
   useEffect(() => {
     if (phase !== "play") return;
     const t = setInterval(() => {
-      const left = endsAt.current - Date.now();
+      const left = endsAt.current - gameNow();
       setRemaining(Math.max(0, left));
       if (left <= 0) endTurn();
     }, 250);

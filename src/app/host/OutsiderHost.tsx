@@ -1,5 +1,6 @@
 "use client";
 
+import { isPaused } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import {
@@ -106,7 +107,10 @@ export default function OutsiderHost({
 
   useEffect(() => {
     if (phase !== "ask") return;
-    const t = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
+    const t = setInterval(
+      () => !isPaused() && setSeconds((s) => Math.max(0, s - 1)),
+      1000,
+    );
     return () => clearInterval(t);
   }, [phase]);
 

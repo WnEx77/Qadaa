@@ -346,6 +346,8 @@ export type Results = {
 /** ما يرسله المضيف لكل الجوالات */
 export type RoomState = {
   status: "lobby" | "picking" | "teams" | "playing" | "results";
+  /** الشاشة موقفة اللعبة مؤقتاً */
+  paused?: boolean;
   /** اللعبة اللي اختاروها (تبان بالجوالات وقت توزيع الفرق) */
   gameKind: GameState["kind"] | null;
   teams: Team[];

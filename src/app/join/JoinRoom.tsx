@@ -512,6 +512,15 @@ export default function JoinRoom() {
         </span>
       </div>
 
+      {room?.paused && (
+        <div className="pop-in fixed inset-0 z-40 grid place-items-center bg-coffee/75 p-6 text-center backdrop-blur-sm">
+          <div className="flex flex-col items-center gap-2 rounded-[28px] bg-paper px-8 py-7">
+            <span className="font-display text-4xl">⏸️ اللعبة واقفة</span>
+            <span className="text-lg">ننتظر الشاشة تكمّل</span>
+          </div>
+        </div>
+      )}
+
       {!online && (
         <div className="pop-in sticky top-2 z-30 rounded-[18px] bg-coffee px-4 py-2.5 text-center text-paper">
           📴 النت قطع… نرجّعك للعبة تلقائياً

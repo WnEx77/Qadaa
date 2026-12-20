@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
@@ -110,9 +111,9 @@ export default function WhoisHost({
   // مؤقت التصويت
   useEffect(() => {
     if (phase !== "question") return;
-    const endsAt = Date.now() + seconds * 1000;
+    const endsAt = gameNow() + seconds * 1000;
     const t = setInterval(() => {
-      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      const left = Math.max(0, Math.ceil((endsAt - gameNow()) / 1000));
       setSecsLeft(left);
       if (left === 0) reveal();
     }, 250);
@@ -135,9 +136,9 @@ export default function WhoisHost({
   // السؤال الجاي يجي لحاله بعد شوي
   useEffect(() => {
     if (phase !== "reveal") return;
-    const endsAt = Date.now() + AUTO_NEXT * 1000;
+    const endsAt = gameNow() + AUTO_NEXT * 1000;
     const t = setInterval(() => {
-      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      const left = Math.max(0, Math.ceil((endsAt - gameNow()) / 1000));
       setNextIn(left);
       if (left === 0) {
         clearInterval(t);

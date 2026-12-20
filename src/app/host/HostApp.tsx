@@ -39,7 +39,8 @@ import DrawHost from "./DrawHost";
 import WhoisHost from "./WhoisHost";
 import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
-import { LeaveGuard } from "./HostShell";
+import { LeaveGuard, PauseCtl } from "./HostShell";
+import { isPaused, setPaused, usePaused } from "@/lib/clock";
 import TestLab from "./TestLab";
 import { useAccount } from "@/components/SignInGate";
 import { authedPost, firebaseReady } from "@/lib/firebase";
@@ -130,9 +131,11 @@ export default function HostApp() {
   );
   const presenter = players.find((p) => p.id === presenterId) ?? null;
 
+  const paused = usePaused();
   const roomState: RoomState = useMemo(
     () => ({
       status,
+      paused: status === "playing" && paused,
       gameKind: choice?.kind ?? null,
       teams,
       assign,
@@ -140,7 +143,7 @@ export default function HostApp() {
       game,
       results,
     }),
-    [status, choice, teams, assign, presenterId, game, results],
+    [status, paused, choice, teams, assign, presenterId, game, results],
   );
   const roomStateRef = useRef(roomState);
   useEffect(() => {
@@ -210,9 +213,10 @@ export default function HostApp() {
             payload: { to: id, data },
           });
       })
-      .on("broadcast", { event: "action" }, ({ payload }) =>
-        actionRef.current?.(payload as PlayerAction),
-      )
+      // وقت الإيقاف المؤقت ما نستقبل أفعال الجوالات
+      .on("broadcast", { event: "action" }, ({ payload }) => {
+        if (!isPaused()) actionRef.current?.(payload as PlayerAction);
+      })
       .subscribe(async (s) => {
         if (s === "SUBSCRIBED") {
           await ch.track({ role: "host", id: deviceId() } satisfies Meta);
@@ -352,6 +356,18 @@ export default function HostApp() {
     [status, closeRoom],
   );
 
+  // الإيقاف المؤقت: بس وسط اللعبة، ويرجع يشتغل لما تخلص أو تتغير
+  useEffect(() => {
+    if (status !== "playing") setPaused(false);
+  }, [status]);
+  const pauseCtl = useMemo(
+    () =>
+      status === "playing"
+        ? { paused, toggle: () => setPaused(!isPaused()) }
+        : null,
+    [status, paused],
+  );
+
   // اللاعبين وقت بداية اللعبة: عشان نعرف مين انقطع ونطمّن إنه يقدر يرجع
   const missing =
     status === "playing"
@@ -359,20 +375,22 @@ export default function HostApp() {
       : [];
   const wrap = (el: React.ReactNode) => (
     <LeaveGuard value={guard}>
-      <div className="flex">
-        <div className="min-w-0 flex-1 overflow-x-clip">{el}</div>
-        {lab && <TestLab code={code} pin={pin} />}
-      </div>
-      {missing.length > 0 && (
-        <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
-          <span className="font-bold">
-            📴 انقطع: {missing.map((m) => `${m.emoji} ${m.name}`).join("، ")}
-          </span>
-          <span className="block text-sm opacity-80">
-            يفتحون الموقع من نفس الجوال ويرجعون للعبة تلقائياً
-          </span>
+      <PauseCtl value={pauseCtl}>
+        <div className="flex">
+          <div className="min-w-0 flex-1 overflow-x-clip">{el}</div>
+          {lab && <TestLab code={code} pin={pin} />}
         </div>
-      )}
+        {missing.length > 0 && (
+          <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
+            <span className="font-bold">
+              📴 انقطع: {missing.map((m) => `${m.emoji} ${m.name}`).join("، ")}
+            </span>
+            <span className="block text-sm opacity-80">
+              يفتحون الموقع من نفس الجوال ويرجعون للعبة تلقائياً
+            </span>
+          </div>
+        )}
+      </PauseCtl>
     </LeaveGuard>
   );
 

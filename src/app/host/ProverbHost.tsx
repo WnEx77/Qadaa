@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import ReportButton from "@/components/ReportButton";
@@ -73,7 +74,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         recordAnswers([{ id: p.id, answers: 1, correct: result?.kind === "correct" ? 1 : 0 }]);
       }
       setShowAnswer(false);
-      endsAt.current = Date.now() + REVEAL_SECONDS * 1000;
+      endsAt.current = gameNow() + REVEAL_SECONDS * 1000;
       setCore((x) => ({ ...x, phase: "reveal", secsLeft: REVEAL_SECONDS, showStart: true, buzz: null, result }));
     },
     [list],
@@ -100,7 +101,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         return;
       }
       // المثل يرجع للباقين
-      endsAt.current = Date.now() + openSeconds * 1000;
+      endsAt.current = gameNow() + openSeconds * 1000;
       setCore((x) => ({
         ...x,
         phase: "open",
@@ -121,22 +122,22 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       sfx.win();
       return;
     }
-    endsAt.current = Date.now() + COUNTDOWN * 1000;
+    endsAt.current = gameNow() + COUNTDOWN * 1000;
     setCore((x) => ({ ...x, phase: "countdown", index: x.index + 1, secsLeft: COUNTDOWN, showStart: false, buzz: null, locked: [], result: null }));
   }, [list]);
 
   // الساعة
   useEffect(() => {
     if (!list || core.phase === "over") return;
-    if (!endsAt.current) endsAt.current = Date.now() + COUNTDOWN * 1000;
+    if (!endsAt.current) endsAt.current = gameNow() + COUNTDOWN * 1000;
     const phase = core.phase;
     const t = setInterval(() => {
-      const left = Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000));
+      const left = Math.max(0, Math.ceil((endsAt.current - gameNow()) / 1000));
       setCore((x) => (x.secsLeft === left ? x : { ...x, secsLeft: left }));
       if (left > 0) return;
       clearInterval(t);
       if (phase === "countdown") {
-        endsAt.current = Date.now() + openSeconds * 1000;
+        endsAt.current = gameNow() + openSeconds * 1000;
         sfx.whoosh();
         setCore((x) => ({ ...x, phase: "open", seq: x.seq + 1, showStart: true, secsLeft: openSeconds }));
       } else if (phase === "open") reveal({ kind: coreRef.current.locked.length ? "wrong" : "nobody", by: null });
@@ -156,7 +157,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         if (!p) return;
         sfx.buzz();
         // المثل يختفي أول ما أحد يضغط
-        endsAt.current = Date.now() + (answerSeconds || 0) * 1000;
+        endsAt.current = gameNow() + (answerSeconds || 0) * 1000;
         setCore((x) =>
           x.phase === "open" && x.seq === a.seq
             ? { ...x, phase: "buzzed", showStart: false, buzz: { id: p.id, name: `${p.emoji} ${p.name}` }, secsLeft: answerSeconds, result: null }

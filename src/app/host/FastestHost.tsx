@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow, usePaused } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -147,7 +148,7 @@ export default function FastestHost({
   useEffect(() => {
     if (phase !== "question") return;
     const t = setInterval(() => {
-      const left = DURATION_MS - (Date.now() - startedAt.current);
+      const left = DURATION_MS - (gameNow() - startedAt.current);
       setRemaining(Math.max(0, left));
       if (left <= 0) reveal();
     }, 250);
@@ -164,20 +165,21 @@ export default function FastestHost({
   }, [phase, count]);
 
   // السؤال لحاله ٣ ثواني، بعدين تطلع الخيارات بالشاشة والجوالات مع بعض
+  const paused = usePaused();
   useEffect(() => {
-    if (phase !== "read") return;
+    if (phase !== "read" || paused) return;
     const t = setTimeout(() => {
-      startedAt.current = Date.now();
+      startedAt.current = gameNow();
       setRemaining(DURATION_MS);
       setPhase("question");
     }, READ_MS);
     return () => clearTimeout(t);
-  }, [phase, index, DURATION_MS]);
+  }, [phase, index, DURATION_MS, paused]);
 
   // بعد كشف الجواب: عدّ تنازلي ٣ ثواني ثم السؤال اللي بعده
   const isLast = !!items && index + 1 >= items.length;
   useEffect(() => {
-    if (phase !== "reveal") return;
+    if (phase !== "reveal" || paused) return;
     const t = setTimeout(() => {
       if (isLast) next();
       else {
@@ -186,20 +188,20 @@ export default function FastestHost({
       }
     }, REVEAL_MS);
     return () => clearTimeout(t);
-  }, [phase, next, isLast]);
+  }, [phase, next, isLast, paused]);
 
   useEffect(() => {
-    if (phase !== "countdown") return;
+    if (phase !== "countdown" || paused) return;
     const t = setTimeout(() => (count > 1 ? setCount(count - 1) : next()), 1000);
     return () => clearTimeout(t);
-  }, [phase, count, next]);
+  }, [phase, count, next, paused]);
 
   // إجابات الجوالات
   useEffect(() => {
     onAction((a: PlayerAction) => {
       if (a.type !== "answer" || phase !== "question" || !item || a.questionId !== item.id) return;
       if (answers.current.has(a.from)) return;
-      answers.current.set(a.from, { option: a.option, at: Date.now() });
+      answers.current.set(a.from, { option: a.option, at: gameNow() });
       const ids = [...answers.current.keys()];
       setAnsweredIds(ids);
       const everyone = playersRef.current.map((p) => p.id);

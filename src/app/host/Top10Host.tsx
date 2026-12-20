@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -167,17 +168,17 @@ export default function Top10Host({
 
   // كل ما تغيّر الدور، المؤقت يبدأ من جديد
   useEffect(() => {
-    endsAt.current = Date.now() + TURN_MS;
+    endsAt.current = gameNow() + TURN_MS;
   }, [core.seq, TURN_MS]);
 
   // المؤقت: لو خلص الوقت، الدور يروح للفريق الثاني
   useEffect(() => {
     if (core.phase !== "guess") return;
     const t = setInterval(() => {
-      const left = endsAt.current - Date.now();
+      const left = endsAt.current - gameNow();
       setSecsLeft(Math.max(0, Math.ceil(left / 1000)));
       if (left <= 0) {
-        endsAt.current = Date.now() + TURN_MS;
+        endsAt.current = gameNow() + TURN_MS;
         setCore((c) => {
           if (c.phase !== "guess") return c;
           const misses = c.misses + 1;
@@ -216,7 +217,7 @@ export default function Top10Host({
       // من المؤقت مباشرة، عشان أول رسالة بعد تغيّر الدور ما تطلع بالرقم القديم
       secsLeft:
         core.phase === "guess"
-          ? Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000))
+          ? Math.max(0, Math.ceil((endsAt.current - gameNow()) / 1000))
           : 0,
       scores: core.scores,
       last: core.last,

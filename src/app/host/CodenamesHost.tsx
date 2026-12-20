@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -134,9 +135,9 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
   const isOver = core.phase === "over";
   useEffect(() => {
     if (!turnSeconds || isOver) return;
-    const endsAt = Date.now() + turnSeconds * 1000;
+    const endsAt = gameNow() + turnSeconds * 1000;
     const tick = () => {
-      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      const s = Math.max(0, Math.ceil((endsAt - gameNow()) / 1000));
       setSecsLeft(s);
       if (s === 0) {
         clearInterval(t);

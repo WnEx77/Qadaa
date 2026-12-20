@@ -1,5 +1,6 @@
 "use client";
 
+import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
@@ -171,7 +172,7 @@ export default function DrawHost({
       const word = turnRef.current.options[index] ?? turnRef.current.options[0];
       markSeenIds("draw", [word.id]);
       setTurn((t) => ({ ...t, word }));
-      endsAt.current = Date.now() + seconds * 1000;
+      endsAt.current = gameNow() + seconds * 1000;
       setSecsLeft(seconds);
       setPhase("draw");
       sfx.whoosh();
@@ -182,7 +183,7 @@ export default function DrawHost({
   const reveal = useCallback(() => {
     if (phaseRef.current !== "draw") return;
     setPhase("reveal");
-    endsAt.current = Date.now() + REVEAL_SECONDS * 1000;
+    endsAt.current = gameNow() + REVEAL_SECONDS * 1000;
     if (guessedRef.current.length) sfx.correct();
     else sfx.wrong();
   }, []);
@@ -213,7 +214,7 @@ export default function DrawHost({
       word: null,
       shown: [],
     });
-    endsAt.current = Date.now() + CHOOSE_SECONDS * 1000;
+    endsAt.current = gameNow() + CHOOSE_SECONDS * 1000;
     setSecsLeft(CHOOSE_SECONDS);
     setPhase("choose");
   }, [turnNo, order]);
@@ -246,9 +247,9 @@ export default function DrawHost({
   // الساعة: وحدة لكل المراحل
   useEffect(() => {
     if (phase === "over") return;
-    if (!endsAt.current) endsAt.current = Date.now() + CHOOSE_SECONDS * 1000;
+    if (!endsAt.current) endsAt.current = gameNow() + CHOOSE_SECONDS * 1000;
     const t = setInterval(() => {
-      const left = Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000));
+      const left = Math.max(0, Math.ceil((endsAt.current - gameNow()) / 1000));
       setSecsLeft(left);
       if (phase === "draw" && hints) hint(left);
       if (left > 0) return;
@@ -289,7 +290,7 @@ export default function DrawHost({
       const result = checkGuess(text, t.word);
       const n = ++feedN.current;
       if (result === "ok") {
-        const left = Math.max(0, (endsAt.current - Date.now()) / 1000);
+        const left = Math.max(0, (endsAt.current - gameNow()) / 1000);
         const points = Math.round(
           (50 + 50 * (left / seconds)) * (1 + (t.word.level - 1) * 0.25),
         );
