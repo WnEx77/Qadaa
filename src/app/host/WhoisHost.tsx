@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
 import { type GameOptions, opt } from "@/lib/options";
-import { type PlayerAction, type TeamId, type WhoisState, ar } from "@/lib/room";
+import {
+  type PlayerAction,
+  type TeamId,
+  type WhoisState,
+  ar,
+} from "@/lib/room";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
 import { sfx } from "@/lib/sound";
 import { WHOIS_QUESTIONS } from "@/lib/whois";
@@ -12,15 +17,38 @@ import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
 const AUTO_NEXT = 10;
-const titlesWord = (n: number) => (n === 1 ? "لقب واحد" : n === 2 ? "لقبين" : n <= 10 ? `${ar(n)} ألقاب` : `${ar(n)} لقب`);
+const titlesWord = (n: number) =>
+  n === 1
+    ? "لقب واحد"
+    : n === 2
+      ? "لقبين"
+      : n <= 10
+        ? `${ar(n)} ألقاب`
+        : `${ar(n)} لقب`;
 
-export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+export default function WhoisHost({
+  ctx,
+  code,
+  options,
+}: {
+  ctx: HostContext;
+  code: string;
+  options?: GameOptions;
+}) {
   const { onAction, publish, finish } = ctx;
   const [setup] = useState(() => ({
     seconds: opt("whois", options, "seconds"),
     open: opt("whois", options, "open") === 1,
-    questions: unseenFirst("whois", WHOIS_QUESTIONS, (q) => q.id).slice(0, opt("whois", options, "count")),
-    players: ctx.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team })),
+    questions: unseenFirst("whois", WHOIS_QUESTIONS, (q) => q.id).slice(
+      0,
+      opt("whois", options, "count"),
+    ),
+    players: ctx.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      emoji: p.emoji,
+      team: p.team,
+    })),
   }));
   const { seconds, open, questions, players } = setup;
   const [index, setIndex] = useState(0);
@@ -33,7 +61,9 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
   const q = questions[index];
 
   // اللي حاضرين الحين: لو أحد طلع ما ننتظر صوته
-  const presentIds = players.filter((p) => ctx.players.some((x) => x.id === p.id)).map((p) => p.id);
+  const presentIds = players
+    .filter((p) => ctx.players.some((x) => x.id === p.id))
+    .map((p) => p.id);
   const presentRef = useRef(presentIds);
   useEffect(() => {
     presentRef.current = presentIds;
@@ -47,7 +77,8 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
   const tally: Record<string, number> = {};
   for (const t of Object.values(votes)) tally[t] = (tally[t] ?? 0) + 1;
   const top = Math.max(0, ...Object.values(tally));
-  const winners = top > 0 ? Object.keys(tally).filter((id) => tally[id] === top) : [];
+  const winners =
+    top > 0 ? Object.keys(tally).filter((id) => tally[id] === top) : [];
 
   // الكشف: اللقب يروح للفايزين مرة وحدة لكل سؤال
   const awarded = useRef(-1);
@@ -63,7 +94,8 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
     markSeenIds("whois", [question.id]);
     sfx.correct();
     const t: Record<string, number> = {};
-    for (const target of Object.values(votesRef.current)) t[target] = (t[target] ?? 0) + 1;
+    for (const target of Object.values(votesRef.current))
+      t[target] = (t[target] ?? 0) + 1;
     const best = Math.max(0, ...Object.values(t));
     const won = best > 0 ? Object.keys(t).filter((id) => t[id] === best) : [];
     if (won.length)
@@ -117,8 +149,13 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
 
   useEffect(() => {
     onAction((a: PlayerAction) => {
-      if (a.type !== "whois-vote" || a.qid !== q.id || a.from === a.target) return;
-      if (!players.some((p) => p.id === a.from) || !players.some((p) => p.id === a.target)) return;
+      if (a.type !== "whois-vote" || a.qid !== q.id || a.from === a.target)
+        return;
+      if (
+        !players.some((p) => p.id === a.from) ||
+        !players.some((p) => p.id === a.target)
+      )
+        return;
       if (votesRef.current[a.from]) return;
       const nv = { ...votesRef.current, [a.from]: a.target };
       votesRef.current = nv;
@@ -156,9 +193,14 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "whois",
-      headline: best && score(best.id) ? `👑 ${best.emoji} ${best.name} أخذ ${titlesWord(score(best.id))}` : undefined,
+      headline:
+        best && score(best.id)
+          ? `👑 ${best.emoji} ${best.name} أخذ ${titlesWord(score(best.id))}`
+          : undefined,
       teamScores,
-      players: players.map((p) => ({ ...p, score: score(p.id) })).sort((a, b) => b.score - a.score),
+      players: players
+        .map((p) => ({ ...p, score: score(p.id) }))
+        .sort((a, b) => b.score - a.score),
       solo: true,
     });
   };
@@ -174,30 +216,58 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
       title="👀 مين فينا؟"
       code={code}
       right={
-        <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          سؤال {ar(Math.min(index + 1, questions.length))} من {ar(questions.length)}
+        <span className="flex items-center gap-2">
+          <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
+            سؤال {ar(Math.min(index + 1, questions.length))} من{" "}
+            {ar(questions.length)}
+          </span>
+          <button
+            type="button"
+            onClick={finishGame}
+            className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+          >
+            إنهاء
+          </button>
         </span>
       }
     >
-      {phase === "question" && <RoundSplash key={`q${index}`} text={`سؤال ${ar(index + 1)}`} />}
+      {phase === "question" && (
+        <RoundSplash key={`q${index}`} text={`سؤال ${ar(index + 1)}`} />
+      )}
 
       {phase === "question" && (
-        <div key={`q${index}`} className="anim-in flex flex-1 flex-col items-center justify-center gap-6 text-center">
+        <div
+          key={`q${index}`}
+          className="anim-in flex flex-1 flex-col items-center justify-center gap-6 text-center"
+        >
           <Dallool mood="think" className="h-[190px] w-[160px]" />
-          <h1 className="max-w-[1000px] font-display text-[clamp(40px,5.5vw,76px)] leading-tight">{q.q}</h1>
-          <span className="rounded-full bg-saffron px-5 py-2 text-2xl font-medium">اللي ياخذ أكثر أصوات ياخذ لقب «{q.title}»</span>
+          <h1 className="max-w-[1000px] font-display text-[clamp(40px,5.5vw,76px)] leading-tight">
+            {q.q}
+          </h1>
+          <span className="rounded-full bg-saffron px-5 py-2 text-2xl font-medium">
+            اللي ياخذ أكثر أصوات ياخذ لقب «{q.title}»
+          </span>
           <div className="flex flex-wrap justify-center gap-2">
             {players.map((p) => (
-              <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${votes[p.id] ? "bg-mint" : "bg-white opacity-60"}`}>
+              <span
+                key={p.id}
+                className={`rounded-2xl px-4 py-2 text-xl ${votes[p.id] ? "bg-mint" : "bg-white opacity-60"}`}
+              >
                 {p.emoji} {p.name} {votes[p.id] ? "✅" : "⏳"}
               </span>
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <span className={`rounded-full px-5 py-2 font-display text-3xl ${secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}>
+            <span
+              className={`rounded-full px-5 py-2 font-display text-3xl ${secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}
+            >
               ⏱️ {ar(secsLeft)}
             </span>
-            <button type="button" onClick={reveal} className="rounded-full bg-white px-5 py-3 font-medium underline">
+            <button
+              type="button"
+              onClick={reveal}
+              className="rounded-full bg-white px-5 py-3 font-medium underline"
+            >
               اكشف الحين
             </button>
           </div>
@@ -207,12 +277,18 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
       {phase === "reveal" && (
         <div className="anim-in flex flex-1 flex-wrap items-center justify-center gap-10">
           <div className="flex flex-col items-center gap-3 text-center">
-            <h2 className="max-w-[520px] font-display text-4xl leading-snug">{q.q}</h2>
+            <h2 className="max-w-[520px] font-display text-4xl leading-snug">
+              {q.q}
+            </h2>
             {winners.length ? (
               <>
                 <Dallool mood="wow" className="h-[170px] w-[144px]" />
-                <span className="pop-in rounded-[24px] bg-saffron px-6 py-4 font-display text-5xl">{q.title}</span>
-                <span className="font-display text-4xl">{winners.map(name).join(" و ")}</span>
+                <span className="pop-in rounded-[24px] bg-saffron px-6 py-4 font-display text-5xl">
+                  {q.title}
+                </span>
+                <span className="font-display text-4xl">
+                  {winners.map(name).join(" و ")}
+                </span>
               </>
             ) : (
               <>
@@ -234,7 +310,10 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
                 <div className="h-6 overflow-hidden rounded-full bg-white">
                   <div
                     className={`h-full rounded-full ${winners.includes(p.id) ? "bg-shemagh" : "bg-saffron"}`}
-                    style={{ width: `${(n / maxVotes) * 100}%`, transition: "width 600ms ease" }}
+                    style={{
+                      width: `${(n / maxVotes) * 100}%`,
+                      transition: "width 600ms ease",
+                    }}
                   />
                 </div>
                 {open && (
@@ -254,7 +333,9 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
                 onClick={next}
                 className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
               >
-                {index + 1 >= questions.length ? "الألقاب كلها 🏆" : "السؤال الجاي ←"}
+                {index + 1 >= questions.length
+                  ? "الألقاب كلها 🏆"
+                  : "السؤال الجاي ←"}
               </button>
               <span className="opacity-70">يكمل لحاله بعد {ar(nextIn)}</span>
             </div>
@@ -267,9 +348,15 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
           <h1 className="font-display text-5xl">ألقاب الليلة 🏆</h1>
           <div className="grid w-full max-w-[1000px] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
             {[...players]
-              .sort((a, b) => (titles[b.id]?.length ?? 0) - (titles[a.id]?.length ?? 0))
+              .sort(
+                (a, b) =>
+                  (titles[b.id]?.length ?? 0) - (titles[a.id]?.length ?? 0),
+              )
               .map((p) => (
-                <div key={p.id} className="flex flex-col gap-2 rounded-[24px] bg-white p-4">
+                <div
+                  key={p.id}
+                  className="flex flex-col gap-2 rounded-[24px] bg-white p-4"
+                >
                   <span className="font-display text-3xl">
                     {p.emoji} {p.name}
                   </span>
@@ -279,7 +366,9 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
                         {t}
                       </span>
                     ))}
-                    {!titles[p.id]?.length && <span className="opacity-60">نجا من الألقاب 😇</span>}
+                    {!titles[p.id]?.length && (
+                      <span className="opacity-60">نجا من الألقاب 😇</span>
+                    )}
                   </div>
                 </div>
               ))}

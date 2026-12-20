@@ -139,18 +139,21 @@ export default function TabooHost({
     sendCard(null);
   }, [sendCard]);
 
+  const finishGame = () =>
+    finish({
+      kind: "taboo",
+      teamScores: scores,
+      players: players.map((p) => ({
+        name: p.name,
+        emoji: p.emoji,
+        team: p.team,
+        score: scores[p.team],
+      })),
+    });
+
   const nextTurn = () => {
     if (turn + 1 >= totalTurns) {
-      finish({
-        kind: "taboo",
-        teamScores: scores,
-        players: players.map((p) => ({
-          name: p.name,
-          emoji: p.emoji,
-          team: p.team,
-          score: scores[p.team],
-        })),
-      });
+      finishGame();
       return;
     }
     setTurn((t) => t + 1);
@@ -249,8 +252,17 @@ export default function TabooHost({
       title="🤐 ولا كلمة"
       code={code}
       right={
-        <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          دور {ar(turn + 1)} من {ar(totalTurns)}
+        <span className="flex items-center gap-2">
+          <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
+            دور {ar(turn + 1)} من {ar(totalTurns)}
+          </span>
+          <button
+            type="button"
+            onClick={finishGame}
+            className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+          >
+            إنهاء
+          </button>
         </span>
       }
     >

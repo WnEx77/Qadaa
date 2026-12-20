@@ -2,25 +2,48 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
-import { type OutsiderState, type PlayerAction, type PlayerMeta, type TeamId, ar } from "@/lib/room";
+import {
+  type OutsiderState,
+  type PlayerAction,
+  type PlayerMeta,
+  type TeamId,
+  ar,
+} from "@/lib/room";
 import { OUTSIDER_CATEGORIES, shuffle } from "@/lib/words";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
 
-
-type Setup = { round: string; players: PlayerMeta[]; outsiderId: string; word: string; category: (typeof OUTSIDER_CATEGORIES)[number] };
+type Setup = {
+  round: string;
+  players: PlayerMeta[];
+  outsiderId: string;
+  word: string;
+  category: (typeof OUTSIDER_CATEGORIES)[number];
+};
 
 function makeSetup(players: PlayerMeta[], categoryId: string | null): Setup {
   const category = categoryId
     ? OUTSIDER_CATEGORIES.find((c) => c.id === categoryId)!
-    : OUTSIDER_CATEGORIES[Math.floor(Math.random() * OUTSIDER_CATEGORIES.length)];
+    : OUTSIDER_CATEGORIES[
+        Math.floor(Math.random() * OUTSIDER_CATEGORIES.length)
+      ];
   // كلمة ما انلعبت على هذا الجهاز قبل (لو خلصت نرجع للأقدم)
-  const word = unseenFirst("words", category.words, (w) => `${category.id}:${w}`)[0];
+  const word = unseenFirst(
+    "words",
+    category.words,
+    (w) => `${category.id}:${w}`,
+  )[0];
   markSeenIds("words", [`${category.id}:${word}`]);
   const outsider = players[Math.floor(Math.random() * players.length)];
-  return { round: crypto.randomUUID(), players: shuffle(players), outsiderId: outsider.id, word, category };
+  return {
+    round: crypto.randomUUID(),
+    players: shuffle(players),
+    outsiderId: outsider.id,
+    word,
+    category,
+  };
 }
 
 export default function OutsiderHost({
@@ -41,7 +64,10 @@ export default function OutsiderHost({
   const [askIndex, setAskIndex] = useState(0);
   const [seconds, setSeconds] = useState(ASK_SECONDS);
   const [votes, setVotes] = useState<Record<string, string>>({});
-  const [guess, setGuess] = useState<{ options: string[]; correct: boolean | null } | null>(null);
+  const [guess, setGuess] = useState<{
+    options: string[];
+    correct: boolean | null;
+  } | null>(null);
   const sentCards = useRef(false);
   const votesRef = useRef<Record<string, string>>({});
 
@@ -50,7 +76,10 @@ export default function OutsiderHost({
     const p = players.find((x) => x.id === id);
     return p ? `${p.emoji} ${p.name}` : "؟";
   };
-  const asks = players.map((p, i) => ({ from: p.id, to: players[(i + 1) % players.length].id }));
+  const asks = players.map((p, i) => ({
+    from: p.id,
+    to: players[(i + 1) % players.length].id,
+  }));
   const ask = asks[askIndex % asks.length];
 
   // نرسل لكل جوال بطاقته
@@ -60,11 +89,20 @@ export default function OutsiderHost({
     sentCards.current = true;
     for (const p of players) {
       const insider = p.id !== outsiderId;
-      sendPrivate(p.id, { kind: "outsider-card", round, insider, word: insider ? word : null, category: category.name });
+      sendPrivate(p.id, {
+        kind: "outsider-card",
+        round,
+        insider,
+        word: insider ? word : null,
+        category: category.name,
+      });
     }
   }, [players, outsiderId, word, category, round, sendPrivate]);
 
-  useEffect(() => () => players.forEach((p) => sendPrivate(p.id, null)), [players, sendPrivate]);
+  useEffect(
+    () => () => players.forEach((p) => sendPrivate(p.id, null)),
+    [players, sendPrivate],
+  );
 
   useEffect(() => {
     if (phase !== "ask") return;
@@ -78,23 +116,26 @@ export default function OutsiderHost({
     return t;
   })();
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-  const caught = top.length > 0 && top[0][0] === outsiderId && (top.length < 2 || top[1][1] < top[0][1]);
+  const caught =
+    top.length > 0 &&
+    top[0][0] === outsiderId &&
+    (top.length < 2 || top[1][1] < top[0][1]);
 
   const revealVotes = useCallback(() => setPhase("reveal"), []);
 
   const startGuess = () => {
-    const options = shuffle([word, ...shuffle(category.words.filter((w) => w !== word)).slice(0, 5)]);
+    const options = shuffle([
+      word,
+      ...shuffle(category.words.filter((w) => w !== word)).slice(0, 5),
+    ]);
     setGuess({ options, correct: null });
     setPhase("guess");
   };
 
-  const done = useCallback(
-    (guessCorrect: boolean | null) => {
-      setGuess((g) => (g ? { ...g, correct: guessCorrect } : g));
-      setPhase("done");
-    },
-    [],
-  );
+  const done = useCallback((guessCorrect: boolean | null) => {
+    setGuess((g) => (g ? { ...g, correct: guessCorrect } : g));
+    setPhase("done");
+  }, []);
 
   // أفعال الجوالات
   useEffect(() => {
@@ -103,7 +144,12 @@ export default function OutsiderHost({
       if (a.type === "ready" && phase === "cards") {
         setReadyIds((r) => (r.includes(a.from) ? r : [...r, a.from]));
       }
-      if (a.type === "vote" && phase === "vote" && a.target !== a.from && !votesRef.current[a.from]) {
+      if (
+        a.type === "vote" &&
+        phase === "vote" &&
+        a.target !== a.from &&
+        !votesRef.current[a.from]
+      ) {
         const nv = { ...votesRef.current, [a.from]: a.target };
         votesRef.current = nv;
         setVotes(nv);
@@ -126,10 +172,19 @@ export default function OutsiderHost({
       readyIds,
       ask: phase === "ask" ? ask : null,
       votedIds: Object.keys(votes),
-      tally: phase === "reveal" || phase === "guess" || phase === "done" ? tally : null,
-      outsiderId: phase === "reveal" || phase === "guess" || phase === "done" ? outsiderId : null,
+      tally:
+        phase === "reveal" || phase === "guess" || phase === "done"
+          ? tally
+          : null,
+      outsiderId:
+        phase === "reveal" || phase === "guess" || phase === "done"
+          ? outsiderId
+          : null,
       word: phase === "done" ? word : null,
-      caught: phase === "reveal" || phase === "guess" || phase === "done" ? caught : null,
+      caught:
+        phase === "reveal" || phase === "guess" || phase === "done"
+          ? caught
+          : null,
       guessOptions: phase === "guess" ? (guess?.options ?? null) : null,
       guessCorrect: phase === "done" ? (guess?.correct ?? null) : null,
     });
@@ -149,29 +204,80 @@ export default function OutsiderHost({
     for (const p of players) teamScores[p.team] += scores[p.id];
     finish({
       kind: "outsider",
-      headline: outsiderWins ? `${name(outsiderId)} فاز وهو برا السالفة! 😎` : `كشفتوا ${name(outsiderId)}! 🎉`,
+      headline: outsiderWins
+        ? `${name(outsiderId)} فاز وهو برا السالفة! 😎`
+        : `كشفتوا ${name(outsiderId)}! 🎉`,
       teamScores,
       players: players
-        .map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: scores[p.id] }))
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          emoji: p.emoji,
+          team: p.team,
+          score: scores[p.id],
+        }))
         .sort((a, b) => b.score - a.score),
       solo: true,
     });
   };
 
+  /** إنهاء قبل الوقت: لو اللعبة خلصت نحسب عادي، وإلا محد ياخذ نقاط ونقول مين كان برا السالفة */
+  const endNow = () => {
+    if (phase === "done") return finishGame();
+    const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
+    finish({
+      kind: "outsider",
+      headline: `انتهت قبل وقتها: برا السالفة كان ${name(outsiderId)} 🕵️`,
+      teamScores,
+      players: players.map((p) => ({
+        id: p.id,
+        name: p.name,
+        emoji: p.emoji,
+        team: p.team,
+        score: 0,
+      })),
+      solo: true,
+    });
+  };
+
   return (
-    <HostShell title="🕵️ برا السالفة" code={code}>
+    <HostShell
+      title="🕵️ برا السالفة"
+      code={code}
+      right={
+        <button
+          type="button"
+          onClick={endNow}
+          className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+        >
+          إنهاء
+        </button>
+      }
+    >
       <div className="flex flex-1 flex-wrap items-center justify-center gap-10">
         <div className="flex flex-col items-center gap-2">
           <span className="rotate-2 rounded-[24px_24px_24px_6px] bg-white px-5 py-3 text-2xl font-medium">
             {phase === "cards" && "شوفوا جوالاتكم بدون ما أحد يشوف 🤫"}
             {phase === "ask" && "اسألوا بعض عن السالفة… بس لا تفضحونها! 👀"}
             {phase === "vote" && "صوّتوا من جوالاتكم 🗳️"}
-            {phase === "reveal" && (caught ? "كشفتوه! بس عنده فرصة أخيرة 😏" : "طاح الصوت على غلط! 😂")}
+            {phase === "reveal" &&
+              (caught
+                ? "كشفتوه! بس عنده فرصة أخيرة 😏"
+                : "طاح الصوت على غلط! 😂")}
             {phase === "guess" && "يا برا السالفة، خمّن الكلمة من جوالك!"}
-            {phase === "done" && (outsiderWins ? "برا السالفة فاز! 😎" : "مبروك، كشفتوه! 🎉")}
+            {phase === "done" &&
+              (outsiderWins ? "برا السالفة فاز! 😎" : "مبروك، كشفتوه! 🎉")}
           </span>
           <Dallool
-            mood={phase === "done" ? (outsiderWins ? "sad" : "wow") : phase === "reveal" ? "wow" : "think"}
+            mood={
+              phase === "done"
+                ? outsiderWins
+                  ? "sad"
+                  : "wow"
+                : phase === "reveal"
+                  ? "wow"
+                  : "think"
+            }
             className="h-[260px] w-[220px]"
           />
         </div>
@@ -186,7 +292,10 @@ export default function OutsiderHost({
               <h1 className="font-display text-5xl">كل واحد يشوف بطاقته 📱</h1>
               <div className="flex flex-wrap gap-2">
                 {players.map((p) => (
-                  <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${readyIds.includes(p.id) ? "bg-mint" : "bg-white opacity-60"}`}>
+                  <span
+                    key={p.id}
+                    className={`rounded-2xl px-4 py-2 text-xl ${readyIds.includes(p.id) ? "bg-mint" : "bg-white opacity-60"}`}
+                  >
                     {p.emoji} {p.name} {readyIds.includes(p.id) ? "✅" : "⏳"}
                   </span>
                 ))}
@@ -196,20 +305,33 @@ export default function OutsiderHost({
                 onClick={() => setPhase("ask")}
                 className="self-start rounded-[18px] bg-shemagh px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
               >
-                {readyIds.length >= players.length ? "يلا نبدأ الأسئلة ←" : "نبدأ بدون انتظار ←"}
+                {readyIds.length >= players.length
+                  ? "يلا نبدأ الأسئلة ←"
+                  : "نبدأ بدون انتظار ←"}
               </button>
             </>
           )}
 
           {phase === "ask" && (
             <>
-              <span className="self-start rounded-full bg-white px-4 py-1.5 text-xl">⏱️ {ar(Math.floor(seconds / 60))}:{String(seconds % 60).padStart(2, "0")}</span>
+              <span className="self-start rounded-full bg-white px-4 py-1.5 text-xl">
+                ⏱️ {ar(Math.floor(seconds / 60))}:
+                {String(seconds % 60).padStart(2, "0")}
+              </span>
               <h1 className="font-display text-6xl leading-tight">
-                {name(ask.from)} <span className="text-shemagh">يسأل</span> {name(ask.to)}
+                {name(ask.from)} <span className="text-shemagh">يسأل</span>{" "}
+                {name(ask.to)}
               </h1>
-              <p className="text-xl">سؤال واحد عن السالفة، والجواب لازم يكون واضح لكم ومبهم لبرا السالفة.</p>
+              <p className="text-xl">
+                سؤال واحد عن السالفة، والجواب لازم يكون واضح لكم ومبهم لبرا
+                السالفة.
+              </p>
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => setAskIndex((i) => i + 1)} className="rounded-[18px] bg-white px-6 py-3 font-display text-2xl">
+                <button
+                  type="button"
+                  onClick={() => setAskIndex((i) => i + 1)}
+                  className="rounded-[18px] bg-white px-6 py-3 font-display text-2xl"
+                >
                   السؤال الجاي ←
                 </button>
                 <button
@@ -228,12 +350,19 @@ export default function OutsiderHost({
               <h1 className="font-display text-5xl">مين برا السالفة؟ 🗳️</h1>
               <div className="flex flex-wrap gap-2">
                 {players.map((p) => (
-                  <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${votes[p.id] ? "bg-mint" : "bg-white opacity-60"}`}>
+                  <span
+                    key={p.id}
+                    className={`rounded-2xl px-4 py-2 text-xl ${votes[p.id] ? "bg-mint" : "bg-white opacity-60"}`}
+                  >
                     {p.emoji} {p.name} {votes[p.id] ? "✅ صوّت" : "⏳"}
                   </span>
                 ))}
               </div>
-              <button type="button" onClick={revealVotes} className="self-start rounded-[18px] bg-white px-6 py-3 font-display text-2xl">
+              <button
+                type="button"
+                onClick={revealVotes}
+                className="self-start rounded-[18px] bg-white px-6 py-3 font-display text-2xl"
+              >
                 اكشف الأصوات ←
               </button>
             </>
@@ -242,14 +371,18 @@ export default function OutsiderHost({
           {(phase === "reveal" || phase === "guess" || phase === "done") && (
             <>
               <h1 className="font-display text-5xl">
-                برا السالفة كان: <span className="text-shemagh">{name(outsiderId)}</span>
+                برا السالفة كان:{" "}
+                <span className="text-shemagh">{name(outsiderId)}</span>
               </h1>
               <div className="flex flex-col gap-2">
                 {players
                   .map((p) => ({ p, n: tally[p.id] ?? 0 }))
                   .sort((a, b) => b.n - a.n)
                   .map(({ p, n }) => (
-                    <div key={p.id} className={`flex items-center gap-3 rounded-2xl px-4 py-2 text-xl ${p.id === outsiderId ? "bg-saffron" : "bg-white"}`}>
+                    <div
+                      key={p.id}
+                      className={`flex items-center gap-3 rounded-2xl px-4 py-2 text-xl ${p.id === outsiderId ? "bg-saffron" : "bg-white"}`}
+                    >
                       <span className="flex-1">
                         {p.emoji} {p.name}
                       </span>
@@ -267,15 +400,29 @@ export default function OutsiderHost({
                     فرصته الأخيرة: يخمّن السالفة ←
                   </button>
                 ) : (
-                  <button type="button" onClick={() => done(null)} className="self-start rounded-[18px] bg-white px-6 py-3 font-display text-2xl">
+                  <button
+                    type="button"
+                    onClick={() => done(null)}
+                    className="self-start rounded-[18px] bg-white px-6 py-3 font-display text-2xl"
+                  >
                     اكشف السالفة ←
                   </button>
                 ))}
-              {phase === "guess" && <p className="text-2xl">⏳ ننتظر {name(outsiderId)} يخمّن من جواله…</p>}
+              {phase === "guess" && (
+                <p className="text-2xl">
+                  ⏳ ننتظر {name(outsiderId)} يخمّن من جواله…
+                </p>
+              )}
               {phase === "done" && (
                 <>
-                  <p className="-rotate-1 self-start rounded-[22px] bg-cardamom px-6 py-3 font-display text-4xl text-white">السالفة: {word}</p>
-                  {guess?.correct != null && <p className="text-2xl">{guess.correct ? "وخمّنها صح! 😱" : "وخمّنها غلط! 😅"}</p>}
+                  <p className="-rotate-1 self-start rounded-[22px] bg-cardamom px-6 py-3 font-display text-4xl text-white">
+                    السالفة: {word}
+                  </p>
+                  {guess?.correct != null && (
+                    <p className="text-2xl">
+                      {guess.correct ? "وخمّنها صح! 😱" : "وخمّنها غلط! 😅"}
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={finishGame}
