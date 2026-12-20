@@ -5,8 +5,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import ReportButton from "@/components/ReportButton";
 import RoundSplash from "@/components/RoundSplash";
-import { type HiveQuestion, SIZE, loadHivePool, pickLetters, winningPath } from "@/lib/hive";
-import { type HiveState, type PlayerAction, type TeamId, ar, otherTeam } from "@/lib/room";
+import {
+  type HiveQuestion,
+  SIZE,
+  loadHivePool,
+  pickLetters,
+  winningPath,
+} from "@/lib/hive";
+import {
+  type HiveState,
+  type PlayerAction,
+  type TeamId,
+  ar,
+  otherTeam,
+} from "@/lib/room";
 import { markSeenIds } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
@@ -34,9 +46,25 @@ const center = (i: number) => {
 const VB_W = PAD * 2 + W * SIZE + W / 2;
 const VB_H = PAD * 2 + R * 2 + H * (SIZE - 1);
 
-export default function HiveHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+export default function HiveHost({
+  ctx,
+  code,
+  options,
+}: {
+  ctx: HostContext;
+  code: string;
+  options?: GameOptions;
+}) {
   const [answerSeconds] = useState(() => opt("hive", options, "seconds"));
-  const { players, teams, onAction, publish, finish, sendPresenter } = ctx;
+  const {
+    players,
+    teams,
+    onAction,
+    publish,
+    finish,
+    sendPresenter,
+    presenterId,
+  } = ctx;
   const [pool, setPool] = useState<Record<string, HiveQuestion[]> | null>(null);
   const [letters, setLetters] = useState<string[]>([]);
   const [error, setError] = useState(false);
@@ -75,7 +103,9 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
   const questionFor = useCallback(
     (letter: string): HiveQuestion | null => {
       const list = pool?.[letter] ?? [];
-      const fresh = list.find((q) => !used.current.has(q.id)) ?? list[Math.floor(Math.random() * list.length)];
+      const fresh =
+        list.find((q) => !used.current.has(q.id)) ??
+        list[Math.floor(Math.random() * list.length)];
       if (fresh) {
         used.current.add(fresh.id);
         markSeenIds("questions", [fresh.id]);
@@ -90,7 +120,17 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
     const q = questionFor(letters[i]);
     if (!q) return;
     setShowAnswer(false);
-    setCore((c) => ({ ...c, phase: "question", cell: i, q, question: q.question, buzz: null, tried: [], answer: null, seq: c.seq + 1 }));
+    setCore((c) => ({
+      ...c,
+      phase: "question",
+      cell: i,
+      q,
+      question: q.question,
+      buzz: null,
+      tried: [],
+      answer: null,
+      seq: c.seq + 1,
+    }));
   };
 
   const newQuestion = () => {
@@ -98,7 +138,16 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
     const q = questionFor(letters[core.cell]);
     if (!q) return;
     setShowAnswer(false);
-    setCore((c) => ({ ...c, phase: "question", q, question: q.question, buzz: null, tried: [], answer: null, seq: c.seq + 1 }));
+    setCore((c) => ({
+      ...c,
+      phase: "question",
+      q,
+      question: q.question,
+      buzz: null,
+      tried: [],
+      answer: null,
+      seq: c.seq + 1,
+    }));
   };
 
   /** حكم: صح = الخانة لفريق اللي ضغط الجرس، غلط = الفرصة للفريق الثاني */
@@ -111,7 +160,8 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
     const now = coreRef.current;
     if (now.phase === "buzzed" && now.q) {
       if (correct) recordAnswers([{ id: now.q.id, answers: 1, correct: 1 }]);
-      else if (now.tried.length + 1 >= 2) recordAnswers([{ id: now.q.id, answers: 1, correct: 0 }]);
+      else if (now.tried.length + 1 >= 2)
+        recordAnswers([{ id: now.q.id, answers: 1, correct: 0 }]);
     }
     if (correct) sfx.correct();
     else sfx.wrong();
@@ -133,7 +183,14 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
         };
       }
       const tried = [...c.tried, team];
-      if (tried.length >= 2) return { ...c, phase: "reveal", tried, answer: c.q?.answer ?? null, buzz: c.buzz };
+      if (tried.length >= 2)
+        return {
+          ...c,
+          phase: "reveal",
+          tried,
+          answer: c.q?.answer ?? null,
+          buzz: c.buzz,
+        };
       return { ...c, phase: "question", tried, buzz: null, seq: c.seq + 1 };
     });
   }, []);
@@ -146,28 +203,39 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
   useEffect(() => {
     onAction((a: PlayerAction) => {
       if (a.type === "buzz") {
+        // المقدّم يعرف الجواب: ما يضغط الجرس
+        if (a.from === presenterId) return;
         const p = playersRef.current.find((x) => x.id === a.from);
         if (!p) return;
         setCore((c) =>
           c.phase === "question" && a.seq === c.seq && !c.tried.includes(p.team)
-            ? { ...c, phase: "buzzed", buzz: { id: p.id, name: `${p.emoji} ${p.name}`, team: p.team } }
+            ? {
+                ...c,
+                phase: "buzzed",
+                buzz: { id: p.id, name: `${p.emoji} ${p.name}`, team: p.team },
+              }
             : c,
         );
-      } else if (a.type === "judge") {
+      } else if (a.type === "judge" && a.from === presenterId) {
         judge(a.winner !== "none");
       }
     });
     return () => onAction(null);
-  }, [onAction, judge]);
+  }, [onAction, judge, presenterId]);
 
   // المقدّم يشوف السؤال والجواب بجواله
   useEffect(() => {
-    sendPresenter(core.q && core.phase !== "pick" ? { question: core.q.question, answer: core.q.answer } : null);
+    sendPresenter(
+      core.q && core.phase !== "pick"
+        ? { question: core.q.question, answer: core.q.answer }
+        : null,
+    );
   }, [sendPresenter, core.q, core.phase]);
 
   // وقت الجواب بعد الجرس: لو خلص تنحسب غلط
   const [secs, setSecs] = useState(answerSeconds);
-  const buzzKey = core.phase === "buzzed" ? core.seq * 10 + core.tried.length : -1;
+  const buzzKey =
+    core.phase === "buzzed" ? core.seq * 10 + core.tried.length : -1;
   const timeLeft = answerSeconds && buzzKey >= 0 ? secs : null;
   useEffect(() => {
     if (!answerSeconds || buzzKey < 0) return;
@@ -189,7 +257,12 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
     if (!letters.length) return;
     const { q, ...rest } = core;
     void q;
-    publish({ kind: "hive", letters, ...rest, timeLeft: core.phase === "buzzed" ? timeLeft : null });
+    publish({
+      kind: "hive",
+      letters,
+      ...rest,
+      timeLeft: core.phase === "buzzed" ? timeLeft : null,
+    });
   }, [publish, core, letters, timeLeft]);
 
   useEffect(() => {
@@ -201,7 +274,20 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
   useEffect(() => {
     if (core.phase !== "reveal") return;
     const t = setTimeout(
-      () => setCore((c) => (c.phase === "reveal" ? { ...c, phase: "pick", cell: null, q: null, question: null, buzz: null, answer: null } : c)),
+      () =>
+        setCore((c) =>
+          c.phase === "reveal"
+            ? {
+                ...c,
+                phase: "pick",
+                cell: null,
+                q: null,
+                question: null,
+                buzz: null,
+                answer: null,
+              }
+            : c,
+        ),
       3500,
     );
     return () => clearTimeout(t);
@@ -215,7 +301,13 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
       headline: core.winner ? `${teamName(w)} وصّلوها! 🐝` : undefined,
       winnerTeam: core.winner ?? undefined,
       teamScores: { a: count("a"), b: count("b") },
-      players: playersRef.current.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: 0 })),
+      players: playersRef.current.map((p) => ({
+        id: p.id,
+        name: p.name,
+        emoji: p.emoji,
+        team: p.team,
+        score: 0,
+      })),
     });
   };
 
@@ -225,7 +317,11 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <Dallool mood="sad" className="h-[230px] w-[195px]" />
           <p className="font-display text-3xl">ما قدرنا نجيب الأسئلة 😕</p>
-          <button type="button" onClick={ctx.quit} className="rounded-2xl bg-white px-6 py-3 font-bold">
+          <button
+            type="button"
+            onClick={ctx.quit}
+            className="rounded-2xl bg-white px-6 py-3 font-bold"
+          >
             رجوع
           </button>
         </div>
@@ -246,19 +342,34 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
   const count = (t: TeamId) => core.owner.filter((o) => o === t).length;
   const cellLetter = core.cell !== null ? letters[core.cell] : "";
   const fill = (i: number) =>
-    core.owner[i] === "a" ? "#FFC93C" : core.owner[i] === "b" ? "#9ED8A4" : core.cell === i ? "#FFD9DD" : "#FFFFFF";
+    core.owner[i] === "a"
+      ? "#FFC93C"
+      : core.owner[i] === "b"
+        ? "#9ED8A4"
+        : core.cell === i
+          ? "#FFD9DD"
+          : "#FFFFFF";
 
   return (
     <HostShell
       title="🐝 وصّلها"
       code={code}
       right={
-        <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] underline">
+        <button
+          type="button"
+          onClick={finishGame}
+          className="rounded-full bg-white px-4 py-2 text-[15px] underline"
+        >
           إنهاء
         </button>
       }
     >
-      {core.phase === "pick" && <RoundSplash key={`p${core.seq}-${core.turn}`} text={`${teamName(core.turn)} يختارون`} />}
+      {core.phase === "pick" && (
+        <RoundSplash
+          key={`p${core.seq}-${core.turn}`}
+          text={`${teamName(core.turn)} يختارون`}
+        />
+      )}
       <div className="flex flex-1 flex-wrap items-center justify-center gap-8">
         {/* الخلية */}
         <div className="flex flex-col items-center gap-2">
@@ -273,9 +384,23 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
           >
             {/* حدود الفرق */}
             <rect x="0" y="0" width={VB_W} height="12" rx="6" fill="#9ED8A4" />
-            <rect x="0" y={VB_H - 12} width={VB_W} height="12" rx="6" fill="#9ED8A4" />
+            <rect
+              x="0"
+              y={VB_H - 12}
+              width={VB_W}
+              height="12"
+              rx="6"
+              fill="#9ED8A4"
+            />
             <rect x="0" y="0" width="12" height={VB_H} rx="6" fill="#FFC93C" />
-            <rect x={VB_W - 12} y="0" width="12" height={VB_H} rx="6" fill="#FFC93C" />
+            <rect
+              x={VB_W - 12}
+              y="0"
+              width="12"
+              height={VB_H}
+              rx="6"
+              fill="#FFC93C"
+            />
             {letters.map((l, i) => {
               const { x, y } = center(i);
               const free = core.owner[i] === null && core.phase === "pick";
@@ -321,80 +446,106 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
           {core.phase === "pick" && (
             <div className="anim-in flex flex-col items-center gap-3 text-center">
               <Dallool mood="happy" className="h-[170px] w-[144px]" />
-              <span className={`rounded-[20px] px-5 py-3 font-display text-4xl ${core.turn === "a" ? "bg-saffron" : "bg-mint"}`}>
+              <span
+                className={`rounded-[20px] px-5 py-3 font-display text-4xl ${core.turn === "a" ? "bg-saffron" : "bg-mint"}`}
+              >
                 {teamName(core.turn)}
               </span>
               <span className="text-2xl">اختاروا حرف من الخلية 👆</span>
             </div>
           )}
 
-          {(core.phase === "question" || core.phase === "buzzed" || core.phase === "reveal") && core.q && (
-            <div key={`q${core.seq}`} className="anim-in flex flex-col gap-4">
-              <span className="self-start rounded-full bg-coffee px-4 py-1.5 font-display text-2xl text-paper">
-                حرف «{cellLetter}»
-              </span>
-              <h1 className="font-display text-5xl leading-snug">{core.q.question}</h1>
-              {core.phase === "question" && (
-                <span className="text-2xl">
-                  🔔 اضغطوا الجرس من جوالاتكم!
-                  {core.tried.length > 0 && ` (الفرصة لـ${teamName(otherTeam(core.tried[0]))})`}
+          {(core.phase === "question" ||
+            core.phase === "buzzed" ||
+            core.phase === "reveal") &&
+            core.q && (
+              <div key={`q${core.seq}`} className="anim-in flex flex-col gap-4">
+                <span className="self-start rounded-full bg-coffee px-4 py-1.5 font-display text-2xl text-paper">
+                  حرف «{cellLetter}»
                 </span>
-              )}
-              {core.phase === "buzzed" && core.buzz && (
-                <div className="flex flex-col gap-3">
-                  <span
-                    className={`pop-in self-start rounded-[20px] px-5 py-3 font-display text-4xl ${core.buzz.team === "a" ? "bg-saffron" : "bg-mint"}`}
-                  >
-                    🔔 {core.buzz.name}
+                <h1 className="font-display text-5xl leading-snug">
+                  {core.q.question}
+                </h1>
+                {core.phase === "question" && (
+                  <span className="text-2xl">
+                    🔔 اضغطوا الجرس من جوالاتكم!
+                    {core.tried.length > 0 &&
+                      ` (الفرصة لـ${teamName(otherTeam(core.tried[0]))})`}
                   </span>
-                  {timeLeft !== null && (
+                )}
+                {core.phase === "buzzed" && core.buzz && (
+                  <div className="flex flex-col gap-3">
                     <span
-                      className={`count-pop self-start rounded-full px-5 py-2 font-display text-4xl ${timeLeft <= 3 ? "bg-shemagh text-white" : "bg-sand"}`}
-                      key={timeLeft}
+                      className={`pop-in self-start rounded-[20px] px-5 py-3 font-display text-4xl ${core.buzz.team === "a" ? "bg-saffron" : "bg-mint"}`}
                     >
-                      ⏱️ {ar(timeLeft)}
+                      🔔 {core.buzz.name}
                     </span>
-                  )}
-                  <span className="text-xl">جاوب بصوت عالي، والمضيف يحكم 👇</span>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => judge(true)}
-                      className="rounded-[18px] bg-cardamom px-6 py-3 font-display text-3xl text-white"
-                    >
-                      ✅ صح
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => judge(false)}
-                      className="rounded-[18px] bg-shemagh px-6 py-3 font-display text-3xl text-white"
-                    >
-                      ❌ غلط
-                    </button>
-                    <button type="button" onClick={() => setShowAnswer((v) => !v)} className="rounded-[18px] bg-white px-4 py-3 font-medium">
-                      {showAnswer ? `الجواب: ${core.q.answer}` : "👀 الجواب"}
-                    </button>
+                    {timeLeft !== null && (
+                      <span
+                        className={`count-pop self-start rounded-full px-5 py-2 font-display text-4xl ${timeLeft <= 3 ? "bg-shemagh text-white" : "bg-sand"}`}
+                        key={timeLeft}
+                      >
+                        ⏱️ {ar(timeLeft)}
+                      </span>
+                    )}
+                    <span className="text-xl">
+                      جاوب بصوت عالي، والمضيف يحكم 👇
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => judge(true)}
+                        className="rounded-[18px] bg-cardamom px-6 py-3 font-display text-3xl text-white"
+                      >
+                        ✅ صح
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => judge(false)}
+                        className="rounded-[18px] bg-shemagh px-6 py-3 font-display text-3xl text-white"
+                      >
+                        ❌ غلط
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowAnswer((v) => !v)}
+                        className="rounded-[18px] bg-white px-4 py-3 font-medium"
+                      >
+                        {showAnswer ? `الجواب: ${core.q.answer}` : "👀 الجواب"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-              {core.phase === "reveal" && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="pop-in rounded-[20px] bg-white px-5 py-3 font-display text-3xl">الجواب: {core.q.answer}</span>
-                  <ReportButton questionId={core.q.id} questionText={core.q.question} page="hive" />
-                </div>
-              )}
-              {core.phase === "question" && (
-                <button type="button" onClick={newQuestion} className="self-start rounded-full bg-white px-4 py-2 font-medium">
-                  🔄 سؤال ثاني لنفس الحرف
-                </button>
-              )}
-            </div>
-          )}
+                )}
+                {core.phase === "reveal" && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="pop-in rounded-[20px] bg-white px-5 py-3 font-display text-3xl">
+                      الجواب: {core.q.answer}
+                    </span>
+                    <ReportButton
+                      questionId={core.q.id}
+                      questionText={core.q.question}
+                      page="hive"
+                    />
+                  </div>
+                )}
+                {core.phase === "question" && (
+                  <button
+                    type="button"
+                    onClick={newQuestion}
+                    className="self-start rounded-full bg-white px-4 py-2 font-medium"
+                  >
+                    🔄 سؤال ثاني لنفس الحرف
+                  </button>
+                )}
+              </div>
+            )}
 
           {core.phase === "over" && core.winner && (
             <div className="anim-in flex flex-col items-center gap-3 text-center">
               <Dallool mood="wow" className="h-[190px] w-[160px]" />
-              <span className="font-display text-5xl">🏆 {teamName(core.winner)} وصّلوها!</span>
+              <span className="font-display text-5xl">
+                🏆 {teamName(core.winner)} وصّلوها!
+              </span>
               <button
                 type="button"
                 onClick={finishGame}

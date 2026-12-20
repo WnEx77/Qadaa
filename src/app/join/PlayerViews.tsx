@@ -31,7 +31,15 @@ const OPTION_STYLES = [
   { mark: "🌙", cls: "bg-coffee text-paper", tilt: "-rotate-1" },
 ];
 
-export function Center({ mood, title, body }: { mood: "happy" | "wow" | "think" | "sad"; title: string; body?: string }) {
+export function Center({
+  mood,
+  title,
+  body,
+}: {
+  mood: "happy" | "wow" | "think" | "sad";
+  title: string;
+  body?: string;
+}) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       <Dallool mood={mood} className="h-[210px] w-[178px]" />
@@ -42,11 +50,27 @@ export function Center({ mood, title, body }: { mood: "happy" | "wow" | "think" 
 }
 
 export function PickingView() {
-  return <Center mood="think" title="نختار اللعبة… 🎲" body="عيونكم على التلفزيون." />;
+  return (
+    <Center
+      mood="think"
+      title="نختار اللعبة… 🎲"
+      body="عيونكم على التلفزيون."
+    />
+  );
 }
 
-export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: string; send: Send }) {
-  const [picked, setPicked] = useState<{ q: string; option: number } | null>(null);
+export function FastestPlayer({
+  game,
+  myId,
+  send,
+}: {
+  game: FastestState;
+  myId: string;
+  send: Send;
+}) {
+  const [picked, setPicked] = useState<{ q: string; option: number } | null>(
+    null,
+  );
   const myPick = picked?.q === game.questionId ? picked.option : null;
   const answered = myPick !== null || game.answeredIds.includes(myId);
   const myTotal = game.scores[myId] ?? 0;
@@ -74,7 +98,10 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
       <>
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
           <span className="text-xl">السؤال الجاي بعد</span>
-          <span key={game.countdown} className="count-pop font-display text-[120px] leading-none text-shemagh">
+          <span
+            key={game.countdown}
+            className="count-pop font-display text-[120px] leading-none text-shemagh"
+          >
             {ar(game.countdown)}
           </span>
         </div>
@@ -90,8 +117,18 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
       <>
         <Center
           mood={correct ? "wow" : "sad"}
-          title={correct ? `صح عليك! +${ar(got ?? 0)} 🔥` : myPick === null ? "ما لحقت 😅" : "قريبة… بس لا 😅"}
-          body={game.correctIndex !== null ? `الجواب: ${OPTION_STYLES[game.correctIndex].mark} ${game.options[game.correctIndex]}` : undefined}
+          title={
+            correct
+              ? `صح عليك! +${ar(got ?? 0)} 🔥`
+              : myPick === null
+                ? "ما لحقت 😅"
+                : "قريبة… بس لا 😅"
+          }
+          body={
+            game.correctIndex !== null
+              ? `الجواب: ${OPTION_STYLES[game.correctIndex].mark} ${game.options[game.correctIndex]}`
+              : undefined
+          }
         />
         <MyScore score={myTotal} />
       </>
@@ -101,7 +138,11 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
   if (answered) {
     return (
       <>
-        <Center mood="think" title="تم! ✅" body="ننتظر الباقين… عيونك على التلفزيون." />
+        <Center
+          mood="think"
+          title="تم! ✅"
+          body="ننتظر الباقين… عيونك على التلفزيون."
+        />
         <MyScore score={myTotal} />
       </>
     );
@@ -123,7 +164,12 @@ export function FastestPlayer({ game, myId, send }: { game: FastestState; myId: 
               onClick={() => {
                 setPicked({ q: game.questionId, option: i });
                 navigator.vibrate?.(30);
-                send({ type: "answer", from: myId, questionId: game.questionId, option: i });
+                send({
+                  type: "answer",
+                  from: myId,
+                  questionId: game.questionId,
+                  option: i,
+                });
               }}
               className={`pop-in flex flex-col items-center justify-center gap-2 rounded-[26px] p-3 ${st.cls} ${st.tilt} active:scale-95`}
             >
@@ -184,14 +230,21 @@ export function BoardPlayer({
   if (isPresenter && game.phase === "question" && game.current) {
     return (
       <>
-        <div className="-rotate-1 rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">🎤 أنت المقدّم</div>
+        <div className="-rotate-1 rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">
+          🎤 أنت المقدّم
+        </div>
         <div className="flex flex-col gap-3 rounded-[26px] bg-white p-5">
           <span className="text-sm">
-            {game.categories[game.current.cat].emoji} {game.categories[game.current.cat].name} – {ar(game.current.value)}
+            {game.categories[game.current.cat].emoji}{" "}
+            {game.categories[game.current.cat].name} – {ar(game.current.value)}
             {game.current.doubled ? " – ✖️٢" : ""}
           </span>
-          <p className="font-display text-2xl leading-snug">{presenter?.question ?? game.current.question}</p>
-          <p className="rounded-2xl bg-cardamom px-4 py-2 font-display text-2xl text-white">✅ {presenter?.answer ?? "…"}</p>
+          <p className="font-display text-2xl leading-snug">
+            {presenter?.question ?? game.current.question}
+          </p>
+          <p className="rounded-2xl bg-cardamom px-4 py-2 font-display text-2xl text-white">
+            ✅ {presenter?.answer ?? "…"}
+          </p>
         </div>
         <div className="flex flex-col gap-2">
           {(["a", "b"] as TeamId[]).map((t) => (
@@ -213,7 +266,11 @@ export function BoardPlayer({
             ❌ محد جاوب
           </button>
           {!game.answer && (
-            <button type="button" onClick={() => send({ type: "reveal", from: myId })} className="h-12 rounded-2xl underline">
+            <button
+              type="button"
+              onClick={() => send({ type: "reveal", from: myId })}
+              className="h-12 rounded-2xl underline"
+            >
               👀 اكشف الجواب على الشاشة
             </button>
           )}
@@ -233,14 +290,30 @@ export function BoardPlayer({
 
   return (
     <>
-      {isPresenter && <div className="rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">🎤 أنت المقدّم: الأسئلة تطلع هنا</div>}
-      <Center mood={game.phase === "reveal" ? "wow" : "think"} title={title} body="عيونكم على التلفزيون 📺" />
+      {isPresenter && (
+        <div className="rounded-[18px] bg-shemagh px-4 py-2 text-center font-medium text-white">
+          🎤 أنت المقدّم: الأسئلة تطلع هنا
+        </div>
+      )}
+      <Center
+        mood={game.phase === "reveal" ? "wow" : "think"}
+        title={title}
+        body="عيونكم على التلفزيون 📺"
+      />
       {scores}
     </>
   );
 }
 
-export function ResultsPlayer({ room, myTeam, myId }: { room: RoomState; myTeam: TeamId; myId: string | null }) {
+export function ResultsPlayer({
+  room,
+  myTeam,
+  myId,
+}: {
+  room: RoomState;
+  myTeam: TeamId;
+  myId: string | null;
+}) {
   if (room.results?.solo) return <SoloResults room={room} myId={myId} />;
   return <TeamResults room={room} myTeam={myTeam} />;
 }
@@ -248,7 +321,8 @@ export function ResultsPlayer({ room, myTeam, myId }: { room: RoomState; myTeam:
 function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
   const r = room.results!;
   const tie = !r.winnerTeam && r.teamScores.a === r.teamScores.b;
-  const winner: TeamId = r.winnerTeam ?? (r.teamScores.a > r.teamScores.b ? "a" : "b");
+  const winner: TeamId =
+    r.winnerTeam ?? (r.teamScores.a > r.teamScores.b ? "a" : "b");
   const won = !tie && winner === myTeam;
   const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
   const [copied, setCopied] = useState(false);
@@ -274,7 +348,11 @@ function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
         body={`${t("a").emoji} ${ar(r.teamScores.a)} – ${t("b").emoji} ${ar(r.teamScores.b)}`}
       />
       <div className="flex flex-col gap-2">
-        <button type="button" onClick={share} className="h-14 rounded-2xl bg-white font-display text-2xl">
+        <button
+          type="button"
+          onClick={share}
+          className="h-14 rounded-2xl bg-white font-display text-2xl"
+        >
           {copied ? "انتسخت ✅" : "📤 شارك النتيجة"}
         </button>
         <a
@@ -285,7 +363,11 @@ function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
         >
           ☕ قهووا دلّول
         </a>
-        <a href="/feedback" target="_blank" className="flex h-12 items-center justify-center rounded-2xl bg-sand text-lg font-bold">
+        <a
+          href="/feedback"
+          target="_blank"
+          className="flex h-12 items-center justify-center rounded-2xl bg-sand text-lg font-bold"
+        >
           💬 قول رأيك بقعدة
         </a>
       </div>
@@ -304,7 +386,10 @@ export function OutsiderPlayer({
 }: {
   game: import("@/lib/room").OutsiderState;
   room: RoomState;
-  card: Extract<import("@/lib/room").PrivateData, { kind: "outsider-card" }> | null;
+  card: Extract<
+    import("@/lib/room").PrivateData,
+    { kind: "outsider-card" }
+  > | null;
   myId: string;
   send: Send;
 }) {
@@ -316,7 +401,14 @@ export function OutsiderPlayer({
   const others = game.players.filter((p) => p.id !== myId);
   void room;
 
-  if (!inRound) return <Center mood="think" title="الجولة بدأت 👀" body="تابع من التلفزيون، وتلعب الجولة الجاية." />;
+  if (!inRound)
+    return (
+      <Center
+        mood="think"
+        title="الجولة بدأت 👀"
+        body="تابع من التلفزيون، وتلعب الجولة الجاية."
+      />
+    );
 
   if (game.phase === "cards") {
     return (
@@ -342,7 +434,10 @@ export function OutsiderPlayer({
             <>
               <span className="text-7xl">🕵️</span>
               <span className="font-display text-4xl">أنت برا السالفة!</span>
-              <span className="text-lg">الفئة: {card.category}. حاول تعرف السالفة من أسئلتهم، ولا تنكشف 😏</span>
+              <span className="text-lg">
+                الفئة: {card.category}. حاول تعرف السالفة من أسئلتهم، ولا تنكشف
+                😏
+              </span>
             </>
           ) : (
             <span className="font-display text-3xl">ننتظر البطاقة…</span>
@@ -361,12 +456,25 @@ export function OutsiderPlayer({
   }
 
   if (game.phase === "ask") {
-    const mine = game.ask?.from === myId ? "دورك تسأل! 🎤" : game.ask?.to === myId ? "انسألت! جاوب 😄" : "اسمعوا زين 👂";
+    const mine =
+      game.ask?.from === myId
+        ? "دورك تسأل! 🎤"
+        : game.ask?.to === myId
+          ? "انسألت! جاوب 😄"
+          : "اسمعوا زين 👂";
     return (
       <>
         <Center mood="think" title={mine} body="عيونكم على التلفزيون." />
-        <button type="button" onClick={() => setShown((v) => !v)} className="h-12 rounded-2xl bg-white">
-          {shown ? (card?.insider ? `السالفة: ${card.word}` : "أنت برا السالفة 🕵️") : "👀 تذكّر بطاقتك"}
+        <button
+          type="button"
+          onClick={() => setShown((v) => !v)}
+          className="h-12 rounded-2xl bg-white"
+        >
+          {shown
+            ? card?.insider
+              ? `السالفة: ${card.word}`
+              : "أنت برا السالفة 🕵️"
+            : "👀 تذكّر بطاقتك"}
         </button>
       </>
     );
@@ -374,7 +482,8 @@ export function OutsiderPlayer({
 
   if (game.phase === "vote") {
     const done = voted !== null || game.votedIds.includes(myId);
-    if (done) return <Center mood="think" title="صوّتت ✅" body="ننتظر الباقين…" />;
+    if (done)
+      return <Center mood="think" title="صوّتت ✅" body="ننتظر الباقين…" />;
     return (
       <>
         <p className="font-display text-3xl">مين برا السالفة؟ 🗳️</p>
@@ -398,7 +507,14 @@ export function OutsiderPlayer({
   }
 
   if (game.phase === "guess" && game.outsiderId === myId && game.guessOptions) {
-    if (guessed) return <Center mood="think" title={`خمّنت: ${guessed}`} body="النتيجة على التلفزيون 📺" />;
+    if (guessed)
+      return (
+        <Center
+          mood="think"
+          title={`خمّنت: ${guessed}`}
+          body="النتيجة على التلفزيون 📺"
+        />
+      );
     return (
       <>
         <p className="font-display text-3xl">خمّن السالفة! 🤔</p>
@@ -424,8 +540,24 @@ export function OutsiderPlayer({
   const iAmOutsider = game.outsiderId === myId;
   return (
     <Center
-      mood={game.phase === "done" ? (iAmOutsider ? (game.caught && !game.guessCorrect ? "sad" : "wow") : game.caught && !game.guessCorrect ? "wow" : "sad") : "wow"}
-      title={iAmOutsider ? "كنت برا السالفة 🕵️" : game.caught ? "كشفتوه! 🎉" : "فلت منكم! 😂"}
+      mood={
+        game.phase === "done"
+          ? iAmOutsider
+            ? game.caught && !game.guessCorrect
+              ? "sad"
+              : "wow"
+            : game.caught && !game.guessCorrect
+              ? "wow"
+              : "sad"
+          : "wow"
+      }
+      title={
+        iAmOutsider
+          ? "كنت برا السالفة 🕵️"
+          : game.caught
+            ? "كشفتوه! 🎉"
+            : "فلت منكم! 😂"
+      }
       body={game.word ? `السالفة: ${game.word}` : "عيونكم على التلفزيون 📺"}
     />
   );
@@ -443,7 +575,10 @@ export function TabooPlayer({
 }: {
   game: import("@/lib/room").TabooState;
   room: RoomState;
-  card: Extract<import("@/lib/room").PrivateData, { kind: "taboo-card" }> | null;
+  card: Extract<
+    import("@/lib/room").PrivateData,
+    { kind: "taboo-card" }
+  > | null;
   myId: string;
   myTeam: TeamId;
   send: Send;
@@ -474,8 +609,18 @@ export function TabooPlayer({
       <>
         <Center
           mood="happy"
-          title={isDescriber ? "دورك توصّف! 🗣️" : isWatcher ? "راقبوهم 👀" : "جهّزوا عقولكم 🧠"}
-          body={isDescriber ? "لا تقول الكلمة ولا الكلمات الممنوعة." : `الدور على ${t(game.team).emoji} ${t(game.team).name}`}
+          title={
+            isDescriber
+              ? "دورك توصّف! 🗣️"
+              : isWatcher
+                ? "راقبوهم 👀"
+                : "جهّزوا عقولكم 🧠"
+          }
+          body={
+            isDescriber
+              ? "لا تقول الكلمة ولا الكلمات الممنوعة."
+              : `الدور على ${t(game.team).emoji} ${t(game.team).name}`
+          }
         />
         {isDescriber && (
           <button
@@ -500,12 +645,21 @@ export function TabooPlayer({
     };
     return (
       <>
-        <div className={`flex flex-1 flex-col items-center justify-center gap-4 rounded-[30px] p-5 text-center ${isDescriber ? "bg-white" : "bg-rose"}`}>
-          {!isDescriber && <span className="text-sm font-medium">راقب {t(game.team).name}: لو قال وحدة من الممنوعة اضغط 🚫</span>}
+        <div
+          className={`flex flex-1 flex-col items-center justify-center gap-4 rounded-[30px] p-5 text-center ${isDescriber ? "bg-white" : "bg-rose"}`}
+        >
+          {!isDescriber && (
+            <span className="text-sm font-medium">
+              راقب {t(game.team).name}: لو قال وحدة من الممنوعة اضغط 🚫
+            </span>
+          )}
           <span className="font-display text-6xl">{card.word}</span>
           <div className="flex flex-col gap-1.5">
             {card.taboo.map((w) => (
-              <span key={w} className="rounded-xl bg-coffee/10 px-4 py-1 text-xl line-through decoration-shemagh decoration-2">
+              <span
+                key={w}
+                className="rounded-xl bg-coffee/10 px-4 py-1 text-xl line-through decoration-shemagh decoration-2"
+              >
                 {w}
               </span>
             ))}
@@ -521,12 +675,20 @@ export function TabooPlayer({
             >
               ⏭️ تخطي ({ar(3 - game.turnSkips)})
             </button>
-            <button type="button" onClick={() => act("correct")} className="h-16 rounded-2xl bg-cardamom font-display text-3xl text-white">
+            <button
+              type="button"
+              onClick={() => act("correct")}
+              className="h-16 rounded-2xl bg-cardamom font-display text-3xl text-white"
+            >
               ✅ صح
             </button>
           </div>
         ) : (
-          <button type="button" onClick={() => act("foul")} className="h-16 rounded-2xl bg-shemagh font-display text-3xl text-white">
+          <button
+            type="button"
+            onClick={() => act("foul")}
+            className="h-16 rounded-2xl bg-shemagh font-display text-3xl text-white"
+          >
             🚫 قال كلمة ممنوعة!
           </button>
         )}
@@ -537,7 +699,11 @@ export function TabooPlayer({
   if (game.phase === "play") {
     return (
       <>
-        <Center mood="think" title="خمّنوا! 🗣️" body="اسمعوا الموصّف وقولوا الكلمة بصوت عالي." />
+        <Center
+          mood="think"
+          title="خمّنوا! 🗣️"
+          body="اسمعوا الموصّف وقولوا الكلمة بصوت عالي."
+        />
         {scores}
       </>
     );
@@ -599,14 +765,20 @@ export function Top10Player({
     <>
       <div className="flex flex-col gap-1 rounded-[22px] bg-white px-4 py-3 text-center">
         <span className="text-sm">
-          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} – لقيتوا {ar(found)} من {ar(game.slots.length)}
+          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} – لقيتوا{" "}
+          {ar(found)} من {ar(game.slots.length)}
         </span>
         <span className="font-display text-2xl leading-snug">{game.title}</span>
       </div>
 
       {game.phase === "guess" && myTurn ? (
-        <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-3">
-          <p className="text-center font-display text-3xl">دوركم! ⏱️ {ar(game.secsLeft)}</p>
+        <form
+          onSubmit={submit}
+          className="flex flex-1 flex-col justify-center gap-3"
+        >
+          <p className="text-center font-display text-3xl">
+            دوركم! ⏱️ {ar(game.secsLeft)}
+          </p>
           {lastLine && <p className="text-center text-lg">{lastLine}</p>}
           <input
             value={text}
@@ -624,12 +796,18 @@ export function Top10Player({
           >
             {sent ? "انرسل… عيونك على الشاشة" : "أرسل ✍️"}
           </button>
-          <span className="text-center text-sm">أول جواب يوصل من فريقك هو اللي ينحسب</span>
+          <span className="text-center text-sm">
+            أول جواب يوصل من فريقك هو اللي ينحسب
+          </span>
         </form>
       ) : (
         <Center
           mood={game.phase === "roundEnd" ? "wow" : "think"}
-          title={game.phase === "roundEnd" ? "خلصت الجولة 👀" : `الدور على ${t(game.turn).emoji} ${t(game.turn).name}`}
+          title={
+            game.phase === "roundEnd"
+              ? "خلصت الجولة 👀"
+              : `الدور على ${t(game.turn).emoji} ${t(game.turn).name}`
+          }
           body={lastLine ?? "فكّروا بجوابكم للدور الجاي 🧠"}
         />
       )}
@@ -657,7 +835,12 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
   const me = rank >= 0 ? r.players[rank] : null;
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const lines = r.players.slice(0, 3).map((p, i) => `${["🥇", "🥈", "🥉"][i]} ${p.emoji} ${p.name}${r.kind === "mafia" ? "" : ` ${ar(p.score)}`}`);
+    const lines = r.players
+      .slice(0, 3)
+      .map(
+        (p, i) =>
+          `${["🥇", "🥈", "🥉"][i]} ${p.emoji} ${p.name}${r.kind === "mafia" ? "" : ` ${ar(p.score)}`}`,
+      );
     const text = `قعدة ${GAME_TITLES[r.kind]}\n${r.headline ? `${r.headline}\n` : ""}${lines.join("\n")}\n${window.location.origin}`;
     try {
       if (navigator.share) await navigator.share({ text });
@@ -674,11 +857,28 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
     <>
       <Center
         mood={won ? "wow" : "happy"}
-        title={r.headline ?? (won ? "أنت الأول! 🏆" : me ? `مركزك ${ar(rank + 1)} من ${ar(r.players.length)}` : "انتهت اللعبة")}
-        body={me && r.kind !== "mafia" ? (r.kind === "whois" ? `ألقابك: ${ar(me.score)}` : `نقاطك: ${ar(me.score)}`) : undefined}
+        title={
+          r.headline ??
+          (won
+            ? "أنت الأول! 🏆"
+            : me
+              ? `مركزك ${ar(rank + 1)} من ${ar(r.players.length)}`
+              : "انتهت اللعبة")
+        }
+        body={
+          me && r.kind !== "mafia"
+            ? r.kind === "whois"
+              ? `ألقابك: ${ar(me.score)}`
+              : `نقاطك: ${ar(me.score)}`
+            : undefined
+        }
       />
       <div className="flex flex-col gap-2">
-        <button type="button" onClick={share} className="h-14 rounded-2xl bg-white font-display text-2xl">
+        <button
+          type="button"
+          onClick={share}
+          className="h-14 rounded-2xl bg-white font-display text-2xl"
+        >
           {copied ? "انتسخت ✅" : "📤 شارك النتيجة"}
         </button>
         <a
@@ -689,7 +889,11 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
         >
           ☕ قهووا دلّول
         </a>
-        <a href="/feedback" target="_blank" className="flex h-12 items-center justify-center rounded-2xl bg-sand text-lg font-bold">
+        <a
+          href="/feedback"
+          target="_blank"
+          className="flex h-12 items-center justify-center rounded-2xl bg-sand text-lg font-bold"
+        >
           💬 قول رأيك بقعدة
         </a>
       </div>
@@ -722,7 +926,8 @@ export function CodenamesPlayer({
   const [count, setCount] = useState(1);
   const [sel, setSel] = useState<number | null>(null);
   const colors = game.key ?? (amSpy ? keyColors : null);
-  const selected = sel !== null && game.revealed[sel] === null && canPick ? sel : null;
+  const selected =
+    sel !== null && game.revealed[sel] === null && canPick ? sel : null;
 
   const tint: Record<CnColor, string> = {
     a: "bg-saffron/45 ring-2 ring-saffron",
@@ -736,12 +941,15 @@ export function CodenamesPlayer({
       <div
         className={`rounded-[20px] px-4 py-2.5 text-center font-display text-2xl ${amSpy ? "bg-coffee text-paper" : myTeam === "a" ? "bg-saffron" : "bg-mint"}`}
       >
-        {amSpy ? "🕵️ أنت الجاسوس: تشوف الألوان" : `🔍 أنت تخمّن مع ${t(myTeam).name}`}
+        {amSpy
+          ? "🕵️ أنت الجاسوس: تشوف الألوان"
+          : `🔍 أنت تخمّن مع ${t(myTeam).name}`}
       </div>
 
       {game.phase === "over" ? (
         <p className="text-center font-display text-3xl">
-          {game.winner === myTeam ? "فزتوا! 🏆" : "خسرتوا 😅"} {game.reason === "assassin" ? "(القاتل 💀)" : ""}
+          {game.winner === myTeam ? "فزتوا! 🏆" : "خسرتوا 😅"}{" "}
+          {game.reason === "assassin" ? "(القاتل 💀)" : ""}
         </p>
       ) : game.phase === "clue" ? (
         amSpy && myTurn ? (
@@ -754,7 +962,9 @@ export function CodenamesPlayer({
               send({ type: "cn-clue", from: myId, word: word.trim(), count });
             }}
           >
-            <span className="text-center font-medium">دورك! اكتب كلمة وحدة تلمّح لكلمات فريقك</span>
+            <span className="text-center font-medium">
+              دورك! اكتب كلمة وحدة تلمّح لكلمات فريقك
+            </span>
             <input
               value={word}
               onChange={(e) => setWord(e.target.value.replace(/\s+/g, ""))}
@@ -783,17 +993,24 @@ export function CodenamesPlayer({
             </button>
           </form>
         ) : (
-          <p className="text-center text-lg">⏳ جاسوس {t(game.turn).name} يفكّر بتلميح…</p>
+          <p className="text-center text-lg">
+            ⏳ جاسوس {t(game.turn).name} يفكّر بتلميح…
+          </p>
         )
       ) : (
         <div className="flex flex-col items-center gap-1 text-center">
           {game.clue && (
             <span className="rounded-[16px] bg-coffee px-4 py-1.5 font-display text-3xl text-paper">
-              {game.clue.word} – {game.clue.count === 0 ? "∞" : ar(game.clue.count)}
+              {game.clue.word} –{" "}
+              {game.clue.count === 0 ? "∞" : ar(game.clue.count)}
             </span>
           )}
           <span className="text-sm">
-            {canPick ? "اضغط كلمة، وبعدين أكّد ✅" : myTurn ? "فريقك يختار…" : `الدور على ${t(game.turn).name}`}
+            {canPick
+              ? "اضغط كلمة، وبعدين أكّد ✅"
+              : myTurn
+                ? "فريقك يختار…"
+                : `الدور على ${t(game.turn).name}`}
           </span>
         </div>
       )}
@@ -874,7 +1091,10 @@ export function HivePlayer({
   const scores = (
     <div className="grid grid-cols-2 gap-3">
       {(["a", "b"] as TeamId[]).map((id) => (
-        <div key={id} className={`flex flex-col items-center rounded-[18px] p-2.5 ${id === "a" ? "bg-saffron" : "bg-mint"}`}>
+        <div
+          key={id}
+          className={`flex flex-col items-center rounded-[18px] p-2.5 ${id === "a" ? "bg-saffron" : "bg-mint"}`}
+        >
           <span className="text-sm">
             {t(id).emoji} {t(id).name} {id === "a" ? "↔" : "↕"}
           </span>
@@ -885,22 +1105,34 @@ export function HivePlayer({
   );
 
   const presenterBox =
-    isPresenter && presenter?.answer && (game.phase === "question" || game.phase === "buzzed") ? (
+    isPresenter &&
+    presenter?.answer &&
+    (game.phase === "question" || game.phase === "buzzed") ? (
       <div className="flex flex-col gap-2 rounded-[22px] bg-shemagh p-4 text-white">
         <span className="text-sm">🎤 للمقدّم بس</span>
-        <span className="font-display text-2xl">الجواب: {presenter.answer}</span>
+        <span className="font-display text-2xl">
+          الجواب: {presenter.answer}
+        </span>
         {game.phase === "buzzed" && (
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => send({ type: "judge", from: myId, winner: game.buzz?.team ?? "none" })}
+              onClick={() =>
+                send({
+                  type: "judge",
+                  from: myId,
+                  winner: game.buzz?.team ?? "none",
+                })
+              }
               className="h-12 rounded-xl bg-cardamom font-display text-xl"
             >
               ✅ صح
             </button>
             <button
               type="button"
-              onClick={() => send({ type: "judge", from: myId, winner: "none" })}
+              onClick={() =>
+                send({ type: "judge", from: myId, winner: "none" })
+              }
               className="h-12 rounded-xl bg-coffee font-display text-xl"
             >
               ❌ غلط
@@ -915,23 +1147,37 @@ export function HivePlayer({
     return (
       <>
         <div className="flex flex-col items-center gap-1 text-center">
-          <span className="rounded-full bg-coffee px-4 py-1 font-display text-xl text-paper">حرف «{letter}»</span>
-          <span className="font-display text-2xl leading-snug">{game.question}</span>
+          <span className="rounded-full bg-coffee px-4 py-1 font-display text-xl text-paper">
+            حرف «{letter}»
+          </span>
+          <span className="font-display text-2xl leading-snug">
+            {game.question}
+          </span>
         </div>
         {presenterBox}
-        <button
-          type="button"
-          disabled={!can}
-          onClick={() => {
-            setBuzzedSeq(game.seq);
-            navigator.vibrate?.(60);
-            sfx.buzz();
-            send({ type: "buzz", from: myId, seq: game.seq });
-          }}
-          className="pop-in grid flex-1 place-items-center rounded-full bg-shemagh font-display text-6xl text-white shadow-[0_10px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-[0_5px_0_var(--color-shemagh-dark)] disabled:opacity-40"
-        >
-          {myTeamTried ? "فريقك جرّب 😅" : buzzedSeq === game.seq ? "ضغطت! ⏳" : "🔔 جرس"}
-        </button>
+        {isPresenter ? (
+          <p className="rounded-2xl bg-sand px-4 py-3 text-center text-lg">
+            🎤 أنت المقدّم: تنتظر أحد يضغط الجرس، وبعدها تحكم
+          </p>
+        ) : (
+          <button
+            type="button"
+            disabled={!can}
+            onClick={() => {
+              setBuzzedSeq(game.seq);
+              navigator.vibrate?.(60);
+              sfx.buzz();
+              send({ type: "buzz", from: myId, seq: game.seq });
+            }}
+            className="pop-in grid flex-1 place-items-center rounded-full bg-shemagh font-display text-6xl text-white shadow-[0_10px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-[0_5px_0_var(--color-shemagh-dark)] disabled:opacity-40"
+          >
+            {myTeamTried
+              ? "فريقك جرّب 😅"
+              : buzzedSeq === game.seq
+                ? "ضغطت! ⏳"
+                : "🔔 جرس"}
+          </button>
+        )}
         {scores}
       </>
     );
@@ -944,7 +1190,9 @@ export function HivePlayer({
         <Center
           mood={me ? "wow" : "think"}
           title={me ? "أنت أول! جاوب بصوت عالي 🗣️" : `🔔 ${game.buzz.name}`}
-          body={me ? `السؤال: ${game.question}` : `من ${t(game.buzz.team).name}`}
+          body={
+            me ? `السؤال: ${game.question}` : `من ${t(game.buzz.team).name}`
+          }
         />
         {typeof game.timeLeft === "number" && (
           <span
@@ -962,7 +1210,11 @@ export function HivePlayer({
   if (game.phase === "reveal") {
     return (
       <>
-        <Center mood="happy" title={`الجواب: ${game.answer ?? ""}`} body="عيونكم على الشاشة 📺" />
+        <Center
+          mood="happy"
+          title={`الجواب: ${game.answer ?? ""}`}
+          body="عيونكم على الشاشة 📺"
+        />
         {scores}
       </>
     );
@@ -971,7 +1223,10 @@ export function HivePlayer({
   if (game.phase === "over" && game.winner) {
     return (
       <>
-        <Center mood={game.winner === myTeam ? "wow" : "sad"} title={game.winner === myTeam ? "وصّلتوها! 🏆" : "وصّلوها قبلكم 😅"} />
+        <Center
+          mood={game.winner === myTeam ? "wow" : "sad"}
+          title={game.winner === myTeam ? "وصّلتوها! 🏆" : "وصّلوها قبلكم 😅"}
+        />
         {scores}
       </>
     );
@@ -981,7 +1236,11 @@ export function HivePlayer({
     <>
       <Center
         mood="happy"
-        title={game.turn === myTeam ? "دوركم تختارون حرف! 👆" : `الدور على ${t(game.turn).name}`}
+        title={
+          game.turn === myTeam
+            ? "دوركم تختارون حرف! 👆"
+            : `الدور على ${t(game.turn).name}`
+        }
         body="الاختيار من الشاشة. جهّزوا أصابعكم للجرس 🔔"
       />
       {scores}
@@ -991,11 +1250,34 @@ export function HivePlayer({
 
 /* ———————————— المافيا ———————————— */
 
-const MAFIA_ROLES: Record<MafiaRole, { name: string; emoji: string; bg: string; goal: string }> = {
-  mafia: { name: "مافيا", emoji: "🔪", bg: "bg-shemagh text-white", goal: "كل ليلة اختاروا واحد تطلّعونه، وبالنهار تمثّلوا إنكم أبرياء." },
-  doctor: { name: "الطبيب", emoji: "🩺", bg: "bg-mint", goal: "كل ليلة اختار واحد تحميه من المافيا (تقدر تحمي نفسك)." },
-  detective: { name: "المحقق", emoji: "🔎", bg: "bg-saffron", goal: "كل ليلة حقق مع واحد، ونقولك إذا هو مافيا أو لا." },
-  citizen: { name: "مواطن", emoji: "🙂", bg: "bg-white", goal: "ركّز بالنقاش وصوّت صح، وطلّعوا المافيا قبل لا تطلّعكم." },
+const MAFIA_ROLES: Record<
+  MafiaRole,
+  { name: string; emoji: string; bg: string; goal: string }
+> = {
+  mafia: {
+    name: "مافيا",
+    emoji: "🔪",
+    bg: "bg-shemagh text-white",
+    goal: "كل ليلة اختاروا واحد تطلّعونه، وبالنهار تمثّلوا إنكم أبرياء.",
+  },
+  doctor: {
+    name: "الطبيب",
+    emoji: "🩺",
+    bg: "bg-mint",
+    goal: "كل ليلة اختار واحد تحميه من المافيا (تقدر تحمي نفسك).",
+  },
+  detective: {
+    name: "المحقق",
+    emoji: "🔎",
+    bg: "bg-saffron",
+    goal: "كل ليلة حقق مع واحد، ونقولك إذا هو مافيا أو لا.",
+  },
+  citizen: {
+    name: "مواطن",
+    emoji: "🙂",
+    bg: "bg-white",
+    goal: "ركّز بالنقاش وصوّت صح، وطلّعوا المافيا قبل لا تطلّعكم.",
+  },
 };
 
 export function MafiaPlayer({
@@ -1005,7 +1287,10 @@ export function MafiaPlayer({
   send,
 }: {
   game: MafiaState;
-  card: Extract<import("@/lib/room").PrivateData, { kind: "mafia-role" }> | null;
+  card: Extract<
+    import("@/lib/room").PrivateData,
+    { kind: "mafia-role" }
+  > | null;
   myId: string;
   send: Send;
 }) {
@@ -1030,10 +1315,16 @@ export function MafiaPlayer({
             {info.emoji} {info.name}
           </span>
           <span className="text-sm leading-relaxed">{info.goal}</span>
-          {card!.mates.length > 0 && <span className="text-sm font-bold">معك بالمافيا: {card!.mates.join("، ")}</span>}
+          {card!.mates.length > 0 && (
+            <span className="text-sm font-bold">
+              معك بالمافيا: {card!.mates.join("، ")}
+            </span>
+          )}
           {card!.checks.length > 0 && (
             <span className="text-sm font-bold">
-              {card!.checks.map((c) => `${c.name}: ${c.isMafia ? "🔪 مافيا!" : "✅ بريء"}`).join(" – ")}
+              {card!.checks
+                .map((c) => `${c.name}: ${c.isMafia ? "🔪 مافيا!" : "✅ بريء"}`)
+                .join(" – ")}
             </span>
           )}
           <span className="text-xs opacity-70">اضغط عشان تخبّيه</span>
@@ -1052,7 +1343,11 @@ export function MafiaPlayer({
       <Center
         mood={iWon ? "wow" : "sad"}
         title={iWon ? "فزت! 🏆" : "خسرت 😅"}
-        body={game.winner === "mafia" ? "المافيا سيطرت على البلد 🔪" : "البلد نظفت من المافيا 🎉"}
+        body={
+          game.winner === "mafia"
+            ? "المافيا سيطرت على البلد 🔪"
+            : "البلد نظفت من المافيا 🎉"
+        }
       />
     );
   }
@@ -1060,7 +1355,11 @@ export function MafiaPlayer({
   if (!alive) {
     return (
       <>
-        <Center mood="sad" title="طلعت من اللعبة 👻" body="تقدر تتفرج، بس لا تتكلم عن دورك 🤐" />
+        <Center
+          mood="sad"
+          title="طلعت من اللعبة 👻"
+          body="تقدر تتفرج، بس لا تتكلم عن دورك 🤐"
+        />
         {roleCard}
       </>
     );
@@ -1069,7 +1368,11 @@ export function MafiaPlayer({
   if (game.phase === "roles") {
     return (
       <>
-        <Center mood="think" title="شوف دورك بسرية 🤫" body="لا تخلي أحد يشوف جوالك." />
+        <Center
+          mood="think"
+          title="شوف دورك بسرية 🤫"
+          body="لا تخلي أحد يشوف جوالك."
+        />
         {roleCard}
         <button
           type="button"
@@ -1077,7 +1380,9 @@ export function MafiaPlayer({
           onClick={() => send({ type: "ready", from: myId })}
           className="h-14 rounded-[18px] bg-shemagh font-display text-2xl text-white disabled:opacity-50"
         >
-          {game.readyIds.includes(myId) ? "تمام ✅ ننتظر الباقين" : "✅ شفت دوري"}
+          {game.readyIds.includes(myId)
+            ? "تمام ✅ ننتظر الباقين"
+            : "✅ شفت دوري"}
         </button>
       </>
     );
@@ -1086,17 +1391,31 @@ export function MafiaPlayer({
   if (game.phase === "night") {
     const targets =
       role === "mafia"
-        ? others.filter((p) => !card.mates.includes(`${p.emoji} ${p.name}`) && p.id !== myId)
+        ? others.filter(
+            (p) =>
+              !card.mates.includes(`${p.emoji} ${p.name}`) && p.id !== myId,
+          )
         : role === "detective"
           ? others.filter((p) => p.id !== myId)
           : role === "doctor"
             ? others
             : [];
-    const verb = role === "mafia" ? "مين تطلّعون الليلة؟ 🔪" : role === "doctor" ? "مين تحمي الليلة؟ 🩺" : "مين تحقق معه؟ 🔎";
+    const verb =
+      role === "mafia"
+        ? "مين تطلّعون الليلة؟ 🔪"
+        : role === "doctor"
+          ? "مين تحمي الليلة؟ 🩺"
+          : "مين تحقق معه؟ 🔎";
     if (role === "citizen" || acted) {
       return (
         <>
-          <Center mood="think" title={acted ? "تم ✅" : "نايم 😴"} body={acted ? "ننتظر الباقين… غمّض عيونك" : "غمّض عيونك لين يطلع الصبح"} />
+          <Center
+            mood="think"
+            title={acted ? "تم ✅" : "نايم 😴"}
+            body={
+              acted ? "ننتظر الباقين… غمّض عيونك" : "غمّض عيونك لين يطلع الصبح"
+            }
+          />
           {roleCard}
         </>
       );
@@ -1112,7 +1431,12 @@ export function MafiaPlayer({
               onClick={() => {
                 setDone(stepKey);
                 navigator.vibrate?.(30);
-                send({ type: "mafia-night", from: myId, target: p.id, round: game.round });
+                send({
+                  type: "mafia-night",
+                  from: myId,
+                  target: p.id,
+                  round: game.round,
+                });
               }}
               className="h-16 rounded-2xl bg-white text-xl font-bold"
             >
@@ -1189,13 +1513,19 @@ export function MafiaPlayer({
   }
 
   // verdict
-  const out = game.eliminated ? game.players.find((p) => p.id === game.eliminated!.id) : null;
+  const out = game.eliminated
+    ? game.players.find((p) => p.id === game.eliminated!.id)
+    : null;
   return (
     <>
       <Center
         mood="wow"
         title={out ? `طلع ${out.emoji} ${out.name}` : "ما طلع أحد 🤷"}
-        body={game.eliminated ? `وكان ${MAFIA_ROLES[game.eliminated.role].emoji} ${MAFIA_ROLES[game.eliminated.role].name}` : undefined}
+        body={
+          game.eliminated
+            ? `وكان ${MAFIA_ROLES[game.eliminated.role].emoji} ${MAFIA_ROLES[game.eliminated.role].name}`
+            : undefined
+        }
       />
       {roleCard}
     </>
