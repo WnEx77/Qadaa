@@ -18,7 +18,7 @@ import { useSyncExternalStore } from "react";
 
 /** إعدادات مشروع Firebase (عامة، مو سرية). متغيرات البيئة في Vercel تغلب القيم هنا */
 const config = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyDbJqfe63tVlZkBXtzbz7wGnJv8qg-8cto",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "qaada-40b6c.firebaseapp.com",
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "qaada-40b6c",
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:1041844043582:web:c04b95352e3cac8784366f",
