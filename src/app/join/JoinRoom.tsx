@@ -17,12 +17,14 @@ import {
   ResultsPlayer,
   TabooPlayer,
   Top10Player,
+  PresenterWatch,
 } from "./PlayerViews";
 import { DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
 import {
   AVATARS,
   DEFAULT_TEAMS,
   GAME_TITLES,
+  PRESENTER_GAMES,
   TEAM_GAMES,
   type Meta,
   type PlayerAction,
@@ -305,6 +307,12 @@ export default function JoinRoom() {
   const team = myId ? room?.assign?.[myId] : undefined;
   const myTeam = teams.find((t) => t.id === team);
   const amPresenter = room?.presenterId && room.presenterId === myId;
+  /** الألعاب اللي فيها دور للمقدّم، وفي الباقي يتابع بس */
+  const watching =
+    !!amPresenter &&
+    room?.status === "playing" &&
+    !!room.game &&
+    !PRESENTER_GAMES.includes(room.game.kind);
   const teamGame =
     !!room?.gameKind &&
     TEAM_GAMES[room.gameKind] !== undefined &&
@@ -472,10 +480,15 @@ export default function JoinRoom() {
           <span className="text-4xl leading-none">{emoji}</span>
           <div className="flex flex-col">
             <span className="text-lg font-bold">{name}</span>
-            {teamGame && myTeam && (
-              <span className="text-sm">
-                {myTeam.emoji} {myTeam.name}
-              </span>
+            {amPresenter && !inLobby ? (
+              <span className="text-sm">🎤 المقدّم</span>
+            ) : (
+              teamGame &&
+              myTeam && (
+                <span className="text-sm">
+                  {myTeam.emoji} {myTeam.name}
+                </span>
+              )
             )}
           </div>
         </div>
@@ -535,126 +548,173 @@ export default function JoinRoom() {
               </p>
               <p className="text-lg">المضيف يوزّع الفرق من الشاشة 👀</p>
             </div>
-            {myTeam && (
-              <div
-                key={team}
-                className={`pop-in rounded-[22px] px-4 py-5 text-center font-display text-3xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
-              >
-                فريقك: {myTeam.emoji} {myTeam.name}
+            {amPresenter ? (
+              <div className="pop-in rounded-[22px] bg-shemagh px-4 py-5 text-center font-display text-3xl text-white">
+                🎤 أنت المقدّم، مو مع أي فريق
               </div>
+            ) : (
+              myTeam && (
+                <div
+                  key={team}
+                  className={`pop-in rounded-[22px] px-4 py-5 text-center font-display text-3xl ${team === "a" ? "bg-saffron" : "bg-mint"}`}
+                >
+                  فريقك: {myTeam.emoji} {myTeam.name}
+                </div>
+              )
             )}
           </>
         )}
         {room?.status === "playing" && !g && <PickingView />}
-        {room?.status === "playing" && g?.kind === "fastest" && myId && (
-          <FastestPlayer key={g.questionId} game={g} myId={myId} send={send} />
-        )}
-        {room?.status === "playing" && g?.kind === "board" && myId && (
-          <BoardPlayer
-            game={g}
-            room={room}
-            isPresenter={!!amPresenter}
-            presenter={presenter}
-            myId={myId}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "outsider" && myId && (
-          <OutsiderPlayer
-            key={g.round}
-            game={g}
-            room={room}
-            card={
-              secret?.kind === "outsider-card" && secret.round === g.round
-                ? secret
-                : null
-            }
-            myId={myId}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "taboo" && myId && (
-          <TabooPlayer
-            game={g}
-            room={room}
-            card={secret?.kind === "taboo-card" ? secret : null}
-            myId={myId}
-            myTeam={team ?? "a"}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "top10" && myId && (
-          <Top10Player
-            key={`${g.listId}-${g.seq}`}
-            game={g}
-            room={room}
-            myId={myId}
-            myTeam={team ?? "a"}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "codenames" && myId && (
-          <CodenamesPlayer
-            key={g.gameId}
-            game={g}
-            room={room}
-            keyColors={
-              secret?.kind === "codenames-key" && secret.gameId === g.gameId
-                ? secret.colors
-                : null
-            }
-            myId={myId}
-            myTeam={team ?? "a"}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "hive" && myId && (
-          <HivePlayer
-            game={g}
-            room={room}
-            myId={myId}
-            myTeam={team ?? "a"}
-            isPresenter={!!amPresenter}
-            presenter={presenter}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "mafia" && myId && (
-          <MafiaPlayer
-            key={g.gameId}
-            game={g}
-            card={
-              secret?.kind === "mafia-role" && secret.gameId === g.gameId
-                ? secret
-                : null
-            }
-            myId={myId}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "draw" && myId && (
-          <DrawPlayer
-            game={g}
-            card={secret?.kind === "draw-word" ? secret : null}
-            myId={myId}
-            code={normalizeDigits(code)}
-            send={send}
-          />
-        )}
-        {room?.status === "playing" && g?.kind === "whois" && myId && (
-          <WhoisPlayer game={g} myId={myId} send={send} />
-        )}
-        {room?.status === "playing" && g?.kind === "proverb" && myId && (
-          <ProverbPlayer
-            game={g}
-            myId={myId}
-            isPresenter={!!amPresenter}
-            presenter={presenter}
-            send={send}
-          />
-        )}
+        {watching && <PresenterWatch />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "fastest" &&
+          myId && (
+            <FastestPlayer
+              key={g.questionId}
+              game={g}
+              myId={myId}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "board" &&
+          myId && (
+            <BoardPlayer
+              game={g}
+              room={room}
+              isPresenter={!!amPresenter}
+              presenter={presenter}
+              myId={myId}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "outsider" &&
+          myId && (
+            <OutsiderPlayer
+              key={g.round}
+              game={g}
+              room={room}
+              card={
+                secret?.kind === "outsider-card" && secret.round === g.round
+                  ? secret
+                  : null
+              }
+              myId={myId}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "taboo" &&
+          myId && (
+            <TabooPlayer
+              game={g}
+              room={room}
+              card={secret?.kind === "taboo-card" ? secret : null}
+              myId={myId}
+              myTeam={team ?? "a"}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "top10" &&
+          myId && (
+            <Top10Player
+              key={`${g.listId}-${g.seq}`}
+              game={g}
+              room={room}
+              myId={myId}
+              myTeam={team ?? "a"}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "codenames" &&
+          myId && (
+            <CodenamesPlayer
+              key={g.gameId}
+              game={g}
+              room={room}
+              keyColors={
+                secret?.kind === "codenames-key" && secret.gameId === g.gameId
+                  ? secret.colors
+                  : null
+              }
+              myId={myId}
+              myTeam={team ?? "a"}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "hive" &&
+          myId && (
+            <HivePlayer
+              game={g}
+              room={room}
+              myId={myId}
+              myTeam={team ?? "a"}
+              isPresenter={!!amPresenter}
+              presenter={presenter}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "mafia" &&
+          myId && (
+            <MafiaPlayer
+              key={g.gameId}
+              game={g}
+              card={
+                secret?.kind === "mafia-role" && secret.gameId === g.gameId
+                  ? secret
+                  : null
+              }
+              myId={myId}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "draw" &&
+          myId && (
+            <DrawPlayer
+              game={g}
+              card={secret?.kind === "draw-word" ? secret : null}
+              myId={myId}
+              code={normalizeDigits(code)}
+              send={send}
+            />
+          )}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "whois" &&
+          myId && <WhoisPlayer game={g} myId={myId} send={send} />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "proverb" &&
+          myId && (
+            <ProverbPlayer
+              game={g}
+              myId={myId}
+              isPresenter={!!amPresenter}
+              presenter={presenter}
+              send={send}
+            />
+          )}
         {room?.status === "results" && room.results && (
-          <ResultsPlayer room={room} myTeam={team ?? "a"} myId={myId} />
+          <ResultsPlayer
+            room={room}
+            myTeam={amPresenter ? null : (team ?? "a")}
+            myId={myId}
+          />
         )}
       </div>
     </Shell>

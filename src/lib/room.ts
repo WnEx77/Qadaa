@@ -395,6 +395,9 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */
+/** الألعاب اللي فيها دور للمقدّم (يحكم من جواله). في الباقي يتابع بس */
+export const PRESENTER_GAMES: string[] = ["board", "hive", "proverb"];
+
 export const TEAM_GAMES: Partial<Record<GameState["kind"], number>> = {
   board: 1,
   taboo: 1,

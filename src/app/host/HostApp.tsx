@@ -123,6 +123,12 @@ export default function HostApp() {
     () => players.find((p) => p.pin === pin)?.id ?? null,
     [players, pin],
   );
+  /** اللي يلعبون: الكل إلا المقدّم، هو لحاله وما يدخل فريق ولا ينحسب */
+  const gamers: PlayerMeta[] = useMemo(
+    () => players.filter((p) => p.id !== presenterId),
+    [players, presenterId],
+  );
+  const presenter = players.find((p) => p.id === presenterId) ?? null;
 
   const roomState: RoomState = useMemo(
     () => ({
@@ -282,7 +288,7 @@ export default function HostApp() {
   }, [broadcast, sendPresenterNow]);
 
   const ctx: HostContext = {
-    players: screenOnly ? NO_PLAYERS : players,
+    players: screenOnly ? NO_PLAYERS : gamers,
     teams: screenOnly ? DEFAULT_TEAMS : teams,
     presenterId: screenOnly ? null : presenterId,
     screenOnly,
@@ -395,7 +401,7 @@ export default function HostApp() {
     return wrap(
       <GamePicker
         code={code}
-        players={players}
+        players={gamers}
         screenOnly={screenOnly}
         onBack={() => {
           setScreenOnly(false);
@@ -422,9 +428,9 @@ export default function HostApp() {
       <TeamSetup
         code={code}
         gameTitle={GAME_TITLES[choice.kind]}
-        players={players}
+        players={gamers}
         teams={teams}
-        presenterId={presenterId}
+        presenter={presenter}
         minPerTeam={TEAM_GAMES[choice.kind] ?? 1}
         onRename={(id, name) =>
           setTeams((t) => t.map((x) => (x.id === id ? { ...x, name } : x)))
@@ -433,7 +439,7 @@ export default function HostApp() {
           setAssign((a) => ({ ...a, [playerId]: team }))
         }
         onShuffle={() => {
-          const ids = present.map((p) => p.id).sort(() => Math.random() - 0.5);
+          const ids = gamers.map((p) => p.id).sort(() => Math.random() - 0.5);
           setAssign((a) => ({
             ...a,
             ...Object.fromEntries(ids.map((id, i) => [id, i % 2 ? "b" : "a"])),

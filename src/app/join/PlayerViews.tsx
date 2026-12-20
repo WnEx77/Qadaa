@@ -311,14 +311,21 @@ export function ResultsPlayer({
   myId,
 }: {
   room: RoomState;
-  myTeam: TeamId;
+  /** null = المقدّم: ما له فريق، يشوف مين فاز بس */
+  myTeam: TeamId | null;
   myId: string | null;
 }) {
   if (room.results?.solo) return <SoloResults room={room} myId={myId} />;
   return <TeamResults room={room} myTeam={myTeam} />;
 }
 
-function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
+function TeamResults({
+  room,
+  myTeam,
+}: {
+  room: RoomState;
+  myTeam: TeamId | null;
+}) {
   const r = room.results!;
   const tie = !r.winnerTeam && r.teamScores.a === r.teamScores.b;
   const winner: TeamId =
@@ -343,8 +350,16 @@ function TeamResults({ room, myTeam }: { room: RoomState; myTeam: TeamId }) {
   return (
     <>
       <Center
-        mood={won || tie ? "wow" : "sad"}
-        title={tie ? "تعادل! 🤝" : won ? "فزتوا! 🏆" : "المرة الجاية لكم 💪"}
+        mood={won || tie || !myTeam ? "wow" : "sad"}
+        title={
+          tie
+            ? "تعادل! 🤝"
+            : !myTeam
+              ? `${t(winner).emoji} ${t(winner).name} فازوا! 🏆`
+              : won
+                ? "فزتوا! 🏆"
+                : "المرة الجاية لكم 💪"
+        }
         body={`${t("a").emoji} ${ar(r.teamScores.a)} – ${t("b").emoji} ${ar(r.teamScores.b)}`}
       />
       <div className="flex flex-col gap-2">
@@ -1528,6 +1543,22 @@ export function MafiaPlayer({
         }
       />
       {roleCard}
+    </>
+  );
+}
+
+/** المقدّم في لعبة ما تحتاج مقدّم: ما يلعب، يتابع من الشاشة */
+export function PresenterWatch() {
+  return (
+    <>
+      <div className="-rotate-1 rounded-[22px] bg-shemagh px-4 py-3 text-center font-medium text-white">
+        🎤 أنت المقدّم
+      </div>
+      <Center
+        mood="happy"
+        title="هاللعبة ما تحتاج مقدّم"
+        body="تابع معهم من التلفزيون 📺 وارجع تدير في لوحة التحدي ووصّلها وكمّل المثل."
+      />
     </>
   );
 }

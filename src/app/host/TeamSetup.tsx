@@ -11,7 +11,7 @@ export default function TeamSetup({
   gameTitle,
   players,
   teams,
-  presenterId,
+  presenter,
   minPerTeam = 1,
   onRename,
   onMove,
@@ -23,7 +23,8 @@ export default function TeamSetup({
   gameTitle: string;
   players: PlayerMeta[];
   teams: Team[];
-  presenterId: string | null;
+  /** المقدّم لحاله: ما يدخل أي فريق */
+  presenter: PlayerMeta | null;
   minPerTeam?: number;
   onRename: (id: TeamId, name: string) => void;
   onMove: (playerId: string, team: TeamId) => void;
@@ -31,7 +32,12 @@ export default function TeamSetup({
   onStart: () => void;
   onBack: () => void;
 }) {
-  const [drag, setDrag] = useState<{ id: string; label: string; x: number; y: number } | null>(null);
+  const [drag, setDrag] = useState<{
+    id: string;
+    label: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [over, setOver] = useState<TeamId | null>(null);
   const dragging = drag?.id ?? null;
   const overRef = useRef<TeamId | null>(null);
@@ -43,8 +49,11 @@ export default function TeamSetup({
   useEffect(() => {
     if (!dragging) return;
     const teamAt = (x: number, y: number) =>
-      ((document.elementFromPoint(x, y)?.closest("[data-team]") as HTMLElement | null)?.dataset.team as TeamId | undefined) ??
-      null;
+      ((
+        document
+          .elementFromPoint(x, y)
+          ?.closest("[data-team]") as HTMLElement | null
+      )?.dataset.team as TeamId | undefined) ?? null;
     const move = (e: PointerEvent) => {
       setDrag((d) => (d ? { ...d, x: e.clientX, y: e.clientY } : d));
       const t = teamAt(e.clientX, e.clientY);
@@ -74,7 +83,9 @@ export default function TeamSetup({
   }, [dragging]);
 
   const byTeam = (id: TeamId) => players.filter((p) => p.team === id);
-  const short = (["a", "b"] as TeamId[]).filter((t) => byTeam(t).length < minPerTeam);
+  const short = (["a", "b"] as TeamId[]).filter(
+    (t) => byTeam(t).length < minPerTeam,
+  );
   const canStart = short.length === 0;
 
   return (
@@ -82,8 +93,15 @@ export default function TeamSetup({
       <div className="anim-in flex flex-1 flex-wrap gap-8">
         <section className="flex min-w-[300px] flex-1 flex-col gap-3">
           <span className="text-[17px] font-medium">
-            ✋ اسحبوا الأسامي بين الفريقين، أو اضغطوا ⇄. واضغطوا على اسم الفريق تغيّرونه
+            ✋ اسحبوا الأسامي بين الفريقين، أو اضغطوا ⇄. واضغطوا على اسم الفريق
+            تغيّرونه
           </span>
+          {presenter && (
+            <span className="self-start rounded-full bg-coffee px-5 py-2 text-[17px] font-medium text-paper">
+              🎤 {presenter.emoji} {presenter.name} المقدّم: يدير اللعبة من
+              جواله، ومو مع أي فريق
+            </span>
+          )}
           <div className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
             {teams.map((t) => (
               <div
@@ -106,7 +124,9 @@ export default function TeamSetup({
                 </label>
                 {byTeam(t.id).length === 0 && (
                   <span className="rounded-2xl border-[3px] border-dashed border-coffee/30 px-4 py-6 text-center text-[17px] opacity-80">
-                    {dragging ? "حطّه هنا 👇" : "⏳ ما فيه أحد… اسحبوا لاعب لهنا"}
+                    {dragging
+                      ? "حطّه هنا 👇"
+                      : "⏳ ما فيه أحد… اسحبوا لاعب لهنا"}
                   </span>
                 )}
                 {byTeam(t.id).map((p, i) => (
@@ -115,7 +135,12 @@ export default function TeamSetup({
                     onPointerDown={(e) => {
                       if ((e.target as HTMLElement).closest("button")) return;
                       e.preventDefault();
-                      setDrag({ id: p.id, label: `${p.emoji} ${p.name}`, x: e.clientX, y: e.clientY });
+                      setDrag({
+                        id: p.id,
+                        label: `${p.emoji} ${p.name}`,
+                        x: e.clientX,
+                        y: e.clientY,
+                      });
                     }}
                     className={`flex cursor-grab touch-none select-none items-center gap-2 self-start rounded-2xl bg-paper px-4 py-2.5 text-xl font-medium active:cursor-grabbing ${dragging === p.id ? "opacity-40" : ""} ${i % 2 ? "rotate-[1.5deg]" : "-rotate-[1.5deg]"}`}
                   >
@@ -123,7 +148,6 @@ export default function TeamSetup({
                       ⠿
                     </span>
                     {p.emoji} {p.name}
-                    {p.id === presenterId && <span className="text-sm text-shemagh">🎤 المقدّم</span>}
                     <button
                       type="button"
                       onClick={() => onMove(p.id, t.id === "a" ? "b" : "a")}
@@ -151,9 +175,14 @@ export default function TeamSetup({
 
         <section className="hidden flex-[0_0_220px] flex-col items-center justify-end gap-1.5 xl:flex">
           <span className="rotate-3 rounded-[22px_22px_6px_22px] bg-white px-4 py-3 text-[17px] font-medium leading-normal">
-            {canStart ? "تمام! يلا نبدأ؟ 🔥" : `كل فريق يحتاج ${ar(minPerTeam)} على الأقل`}
+            {canStart
+              ? "تمام! يلا نبدأ؟ 🔥"
+              : `كل فريق يحتاج ${ar(minPerTeam)} على الأقل`}
           </span>
-          <Dallool mood={canStart ? "happy" : "think"} className="h-[224px] w-[190px]" />
+          <Dallool
+            mood={canStart ? "happy" : "think"}
+            className="h-[224px] w-[190px]"
+          />
         </section>
       </div>
 
@@ -162,7 +191,11 @@ export default function TeamSetup({
           <button type="button" onClick={onBack} className="underline">
             → رجوع للألعاب
           </button>
-          <button type="button" onClick={onShuffle} className="rounded-full bg-white px-5 py-2.5 font-medium">
+          <button
+            type="button"
+            onClick={onShuffle}
+            className="rounded-full bg-white px-5 py-2.5 font-medium"
+          >
             🎲 وزّعهم عشوائي
           </button>
         </div>
@@ -172,7 +205,9 @@ export default function TeamSetup({
           onClick={onStart}
           className="rounded-[18px] bg-shemagh px-10 py-3.5 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
         >
-          {canStart ? "يلا نبدأ 🎲" : `ناقص لاعبين (${ar(minPerTeam)} لكل فريق)`}
+          {canStart
+            ? "يلا نبدأ 🎲"
+            : `ناقص لاعبين (${ar(minPerTeam)} لكل فريق)`}
         </button>
       </footer>
     </HostShell>
