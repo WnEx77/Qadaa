@@ -199,6 +199,46 @@ export type MafiaState = {
   roles: Record<string, MafiaRole> | null;
 };
 
+/** ارسمها */
+export type DrawState = {
+  kind: "draw";
+  phase: "choose" | "draw" | "reveal" | "over";
+  /** رقم فريد لكل دور رسم */
+  round: string;
+  turn: number;
+  totalTurns: number;
+  drawerId: string;
+  players: { id: string; name: string; emoji: string }[];
+  /** الكلمة بشرطات، وتنكشف حروف مع الوقت */
+  hint: string;
+  secsLeft: number;
+  guessedIds: string[];
+  scores: Record<string, number>;
+  /** آخر التخمينات: النص يختفي لو صح، وnear = قريبة */
+  feed: { n: number; by: string; text: string | null; ok: boolean; near: boolean }[];
+  word: string | null;
+};
+
+/** مين فينا؟ */
+export type WhoisState = {
+  kind: "whois";
+  phase: "question" | "reveal" | "over";
+  index: number;
+  total: number;
+  qid: string;
+  question: string;
+  title: string;
+  players: { id: string; name: string; emoji: string }[];
+  votedIds: string[];
+  secsLeft: number;
+  tally: Record<string, number> | null;
+  winners: string[] | null;
+  /** مين صوّت لمين (لو الأصوات مكشوفة) */
+  votes: Record<string, string> | null;
+  /** الألقاب اللي أخذها كل واحد */
+  titles: Record<string, string[]>;
+};
+
 /** رسالة خاصة لجوال واحد */
 export type PrivateData =
   | { kind: "outsider-card"; round: string; insider: boolean; word: string | null; category: string }
@@ -211,6 +251,7 @@ export type PrivateData =
       mates: string[];
       checks: { round: number; name: string; isMafia: boolean }[];
     }
+  | { kind: "draw-word"; round: string; options: string[] | null; word: string | null }
   | null;
 
 export type GameState =
@@ -221,7 +262,9 @@ export type GameState =
   | Top10State
   | CodenamesState
   | HiveState
-  | MafiaState;
+  | MafiaState
+  | DrawState
+  | WhoisState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -262,7 +305,10 @@ export type PlayerAction =
   | { type: "cn-pick"; from: string; index: number }
   | { type: "cn-pass"; from: string }
   | { type: "buzz"; from: string; seq: number }
-  | { type: "mafia-night"; from: string; target: string; round: number };
+  | { type: "mafia-night"; from: string; target: string; round: number }
+  | { type: "draw-pick"; from: string; round: string; index: number }
+  | { type: "draw-guess"; from: string; round: string; text: string }
+  | { type: "whois-vote"; from: string; qid: string; target: string };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -274,6 +320,8 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   codenames: "💡 تلميحة",
   hive: "🐝 وصّلها",
   mafia: "🎭 المافيا",
+  draw: "🎨 ارسمها",
+  whois: "👀 مين فينا؟",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */
@@ -296,6 +344,8 @@ export const ar = (n: number) => n.toLocaleString("ar-SA");
 export const AVATARS = ["😎", "🤓", "🥸", "🤠", "😂", "🥳", "🤩", "😇", "🦁", "🐫"];
 
 export const channelName = (code: string) => `qadaa-room-${code}`;
+/** قناة الرسم: الجوال اللي يرسم يرسل الخطوط للشاشة بس، عشان ما تزحم قناة الغرفة */
+export const drawChannelName = (code: string) => `qadaa-draw-${code}`;
 
 /** يحوّل الأرقام العربية إلى إنجليزية ويشيل أي شي غير رقم */
 export function normalizeDigits(value: string) {

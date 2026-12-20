@@ -57,6 +57,24 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     },
   ],
   mafia: [{ key: "seconds", label: "وقت النقاش بالنهار", def: 120, choices: mins(1, 2, 3, 5) }],
+  draw: [
+    { key: "seconds", label: "وقت الرسمة", def: 80, choices: [...secs(60, 80, 100), { value: 120, label: "دقيقتين" }] },
+    { key: "rounds", label: "كم مرة يرسم كل واحد؟", def: 1, choices: [{ value: 1, label: "مرة وحدة" }, { value: 2, label: "مرتين" }, { value: 3, label: "٣ مرات" }] },
+  ],
+  whois: [
+    { key: "count", label: "كم سؤال؟", def: 10, choices: nums("سؤال", "سؤالين", "أسئلة", 6, 10, 15, 20) },
+    { key: "seconds", label: "وقت التصويت", def: 20, choices: secs(15, 20, 30) },
+    {
+      key: "open",
+      label: "الأصوات",
+      hint: "مكشوفة = يطلع مين صوّت لمين",
+      def: 0,
+      choices: [
+        { value: 0, label: "🤫 سرية" },
+        { value: 1, label: "👀 مكشوفة" },
+      ],
+    },
+  ],
 };
 
 const KEY = "qadaa-options";

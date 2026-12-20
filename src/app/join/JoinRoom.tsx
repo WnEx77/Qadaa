@@ -18,6 +18,7 @@ import {
   TabooPlayer,
   Top10Player,
 } from "./PlayerViews";
+import { DrawPlayer, WhoisPlayer } from "./PartyViews";
 import {
   AVATARS,
   DEFAULT_TEAMS,
@@ -471,6 +472,16 @@ export default function JoinRoom() {
           send={send}
         />
       )}
+      {room?.status === "playing" && g?.kind === "draw" && myId && (
+        <DrawPlayer
+          game={g}
+          card={secret?.kind === "draw-word" ? secret : null}
+          myId={myId}
+          code={normalizeDigits(code)}
+          send={send}
+        />
+      )}
+      {room?.status === "playing" && g?.kind === "whois" && myId && <WhoisPlayer game={g} myId={myId} send={send} />}
       {room?.status === "results" && room.results && <ResultsPlayer room={room} myTeam={team ?? "a"} myId={myId} />}
       </div>
     </Shell>

@@ -35,6 +35,8 @@ import Top10Host from "./Top10Host";
 import CodenamesHost from "./CodenamesHost";
 import HiveHost from "./HiveHost";
 import MafiaHost from "./MafiaHost";
+import DrawHost from "./DrawHost";
+import WhoisHost from "./WhoisHost";
 import TeamSetup from "./TeamSetup";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 
@@ -354,6 +356,13 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "mafia") {
     return wrap(<MafiaHost ctx={ctx} code={code} options={choice.options} />);
+  }
+
+  if (status === "playing" && choice?.kind === "draw") {
+    return wrap(<DrawHost ctx={ctx} code={code} options={choice.options} />);
+  }
+  if (status === "playing" && choice?.kind === "whois") {
+    return wrap(<WhoisHost ctx={ctx} code={code} options={choice.options} />);
   }
 
   if (status === "results" && results) {

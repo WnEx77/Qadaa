@@ -472,6 +472,64 @@ const scenes: Record<string, React.ReactNode> = {
   ),
 
   /* فئات الأسئلة */
+  draw: (
+    <>
+      <rect width="320" height="200" fill={C.paper} />
+      <Sparkles pts={[[24, 28, 5], [300, 26, 4], [150, 16, 3]]} color={C.paper} />
+      <rect y="176" width="320" height="24" fill={C.sand} />
+      {/* حامل اللوحة */}
+      <g {...line}>
+        <path d="M176 184 L196 60 M276 184 L256 60 M226 60 L226 188" strokeWidth="6" stroke="#8C5A32" />
+        <path d="M176 184 L196 60 M276 184 L256 60 M226 60 L226 188" />
+        <rect x="166" y="40" width="120" height="96" rx="8" fill={C.paper} />
+        {/* رسمة جمل بسيطة */}
+        <path d="M188 112 Q196 86 210 98 Q220 76 232 96 Q240 84 252 92 L262 78 L268 84 L258 100 L254 112" fill="none" stroke={C.goldDark} strokeWidth="4" />
+        <path d="M200 112 L198 126 M214 112 L214 126 M236 112 L238 126 M250 112 L250 126" stroke={C.goldDark} strokeWidth="3.5" />
+        <circle cx="270" cy="56" r="9" fill={C.saffron} stroke={C.saffron} />
+        <path d="M166 142 L286 142" strokeWidth="6" stroke="#8C5A32" />
+      </g>
+      {/* لوحة ألوان */}
+      <g {...line} strokeWidth={3}>
+        <path d="M18 168 Q14 136 50 132 Q86 130 88 152 Q90 166 72 164 Q60 162 62 176 Q62 188 44 188 Q22 188 18 168 Z" fill="#E8C9A0" />
+        <circle cx="38" cy="150" r="6" fill={C.shemagh} />
+        <circle cx="56" cy="144" r="6" fill={C.saffron} />
+        <circle cx="74" cy="150" r="6" fill={C.cardamom} />
+        <circle cx="34" cy="170" r="6" fill="#2D7FD3" />
+      </g>
+      <D x={70} y={44} w={112} mood="happy">
+        {/* فرشاة بيد دلّول */}
+        <g {...line} strokeWidth={4}>
+          <path d="M196 120 L232 62" stroke="#8C5A32" strokeWidth="8" />
+          <path d="M228 66 L238 50 Q244 44 240 58 Z" fill={C.shemagh} />
+        </g>
+      </D>
+    </>
+  ),
+  whois: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <Sparkles pts={[[30, 26, 5], [290, 40, 4], [250, 18, 3]]} color={C.saffron} />
+      {/* فناجيل الجمعة */}
+      <Finjan x={34} y={182} />
+      <Finjan x={78} y={182} />
+      <Finjan x={242} y={182} />
+      <Finjan x={286} y={182} />
+      {/* تاج فوق فنجان */}
+      <g {...line} strokeWidth={3}>
+        <path d="M262 132 L268 114 L278 126 L286 108 L294 126 L304 114 L310 132 Z" fill={C.saffron} />
+      </g>
+      {/* أسهم الأصوات */}
+      <g {...line} strokeWidth={3.5} fill="none">
+        <path d="M60 140 Q150 92 266 140" strokeDasharray="2 10" />
+        <path d="M100 150 Q180 120 270 150" strokeDasharray="2 10" />
+        <path d="M258 132 L268 140 L256 146" />
+      </g>
+      <D x={104} y={20} w={112} mood="wow" />
+      <text x="160" y="190" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.shemagh}>
+        مين فينا؟
+      </text>
+    </>
+  ),
   geography: (
     <>
       <rect width="320" height="200" fill={C.sky} />

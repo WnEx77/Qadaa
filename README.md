@@ -63,6 +63,8 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 | 💡 تلميحة | فرق (٢ بكل فريق) | `src/app/host/CodenamesHost.tsx` (الكلمات في `src/lib/codenames.ts`) |
 | 🐝 وصّلها | فرق | `src/app/host/HiveHost.tsx` (تاخذ أسئلتها من البنك حسب أول حرف بالجواب) |
 | 🎭 المافيا | فردي (٤ أو أكثر) | `src/app/host/MafiaHost.tsx` |
+| 🎨 ارسمها | كل واحد لحاله (٣ أو أكثر) | `src/app/host/DrawHost.tsx` (الكلمات في `src/lib/drawwords.ts`، الخطوط في `src/lib/ink.ts`) |
+| 👀 مين فينا؟ | الكل يصوّت (٣ أو أكثر) | `src/app/host/WhoisHost.tsx` (الأسئلة في `src/lib/whois.ts`) |
 | 📅 تحدي اليوم | لحالك | `/daily` |
 
 الترتيب: اللاعبين يدخلون ← تختارون اللعبة ← لو لعبة فرق تطلع شاشة توزيع الفرق ← تبدأ اللعبة.

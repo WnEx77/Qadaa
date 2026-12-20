@@ -31,7 +31,7 @@ const OPTION_STYLES = [
   { mark: "🌙", cls: "bg-coffee text-paper", tilt: "-rotate-1" },
 ];
 
-function Center({ mood, title, body }: { mood: "happy" | "wow" | "think" | "sad"; title: string; body?: string }) {
+export function Center({ mood, title, body }: { mood: "happy" | "wow" | "think" | "sad"; title: string; body?: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       <Dallool mood={mood} className="h-[210px] w-[178px]" />

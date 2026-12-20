@@ -18,6 +18,8 @@ export type GameChoice = (
   | { kind: "codenames" }
   | { kind: "hive" }
   | { kind: "mafia" }
+  | { kind: "draw" }
+  | { kind: "whois" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -106,6 +108,24 @@ const GAMES: {
     who: "🧍 أدوار سرية – ٤ أو أكثر",
     min: 4,
     bg: "bg-mint",
+  },
+  {
+    kind: "draw",
+    scene: "draw",
+    title: "ارسمها",
+    desc: "واحد يرسم بجواله والرسمة تطلع على التلفزيون، والباقين يخمّنون.",
+    who: "🧍 كل واحد لحاله – ٣ أو أكثر",
+    min: 3,
+    bg: "bg-rose",
+  },
+  {
+    kind: "whois",
+    scene: "whois",
+    title: "مين فينا؟",
+    desc: "سؤال عن الجمعة، والكل يصوّت بجواله. اللي ياخذ أكثر أصوات ياخذ اللقب.",
+    who: "🧍 الكل يصوّت – ٣ أو أكثر",
+    min: 3,
+    bg: "bg-sand",
   },
 ];
 
