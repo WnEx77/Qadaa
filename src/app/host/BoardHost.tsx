@@ -316,8 +316,10 @@ export default function BoardHost({
       : "later";
 
   return (
-    <HostShell title="🎯 لوحة التحدي" code={code} right={<span />}>
-      <div className="flex flex-1 flex-col gap-5 lg:flex-row-reverse">
+    <HostShell title="🎯 لوحة التحدي" code={code} right={<span />} wide>
+      <div
+        className={`flex flex-col gap-5 lg:flex-row-reverse ${phase === "pick" ? "" : "flex-1"}`}
+      >
         {/* اللوحة الجانبية: النتيجة والوسائل */}
         <aside className="flex flex-col gap-4 lg:w-[320px] lg:flex-none">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
@@ -411,11 +413,11 @@ export default function BoardHost({
                     key={c.id}
                     className="grid min-h-0 min-w-0 grid-cols-1 content-start gap-3"
                     style={{
-                      gridTemplateRows: `max-content repeat(${ROWS}, minmax(40px, min(84px, calc((100dvh - 380px) / ${ROWS}))))`,
+                      gridTemplateRows: `max-content repeat(${ROWS}, minmax(40px, min(150px, calc((100dvh - 310px - clamp(64px, 10dvh, 112px)) / ${ROWS}))))`,
                     }}
                   >
                     <div className="flex flex-col rounded-[18px] bg-coffee">
-                      <div className="aspect-[16/9] w-full flex-none overflow-hidden rounded-t-[18px]">
+                      <div className="h-[clamp(64px,10dvh,112px)] w-full flex-none overflow-hidden rounded-t-[18px]">
                         <Scene id={c.id} className="block h-full w-full" />
                       </div>
                       <span className="truncate px-2 py-1.5 text-center font-display text-[17px] xl:text-[19px] leading-tight text-paper">
@@ -438,7 +440,7 @@ export default function BoardHost({
                             aria-label={
                               tm ? `انحسبت لـ${tm.name}` : "محد جاوبها"
                             }
-                            className={`grid place-items-center rounded-[18px] border-2 border-dashed text-3xl ${
+                            className={`grid place-items-center rounded-[16px] border-2 border-dashed text-[clamp(26px,3.4dvh,46px)] ${
                               tm
                                 ? st === "a"
                                   ? "border-saffron bg-saffron/15"
@@ -455,7 +457,7 @@ export default function BoardHost({
                           key={ri}
                           type="button"
                           onClick={() => open(ci, ri)}
-                          className={`rounded-[16px] font-display text-[28px] transition hover:-translate-y-1 active:translate-y-1 active:shadow-none ${color} ${doubleArmed ? "ring-4 ring-shemagh/40" : ""}`}
+                          className={`rounded-[16px] font-display text-[clamp(26px,3.4dvh,46px)] transition hover:-translate-y-1 active:translate-y-1 active:shadow-none ${color} ${doubleArmed ? "ring-4 ring-shemagh/40" : ""}`}
                         >
                           {ar(v)}
                         </button>
