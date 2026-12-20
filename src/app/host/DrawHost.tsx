@@ -247,7 +247,7 @@ export default function DrawHost({ ctx, code, options }: { ctx: HostContext; cod
     const list = players.map((p) => ({ ...p, score: scores[p.id] ?? 0 })).sort((a, b) => b.score - a.score);
     finish({
       kind: "draw",
-      headline: list[0]?.score ? `🎨 ${list[0].emoji} ${list[0].name} فنان الليلة` : undefined,
+      headline: list[0]?.score ? `🎨 ${list[0].emoji} ${list[0].name} بطل الرسم والتخمين` : undefined,
       teamScores,
       players: list,
       solo: true,
@@ -302,7 +302,7 @@ export default function DrawHost({ ctx, code, options }: { ctx: HostContext; cod
       }
     >
       {phase === "choose" && <RoundSplash key={turn.round} text={`دور ${drawer} يرسم`} />}
-      <div className="flex flex-1 flex-wrap items-start justify-center gap-6">
+      <div className="flex flex-1 flex-wrap items-start justify-center gap-5">
         {/* اللوحة */}
         <div className="flex flex-col items-center gap-3">
           <div className="flex w-full items-center justify-between gap-3">
@@ -331,7 +331,7 @@ export default function DrawHost({ ctx, code, options }: { ctx: HostContext; cod
               width={1200}
               height={900}
               className="block rounded-[24px] bg-white shadow-[0_6px_0_rgba(59,36,24,0.15)]"
-              style={{ width: "min(62vw, calc((100dvh - 230px) * 4 / 3))", aspectRatio: "4 / 3" }}
+              style={{ width: "min(calc(100vw - 420px), calc((100dvh - 230px) * 4 / 3))", minWidth: "min(100%, 480px)", aspectRatio: "4 / 3" }}
               aria-label={`رسمة ${drawer}`}
             />
             {phase === "choose" && (
@@ -349,7 +349,7 @@ export default function DrawHost({ ctx, code, options }: { ctx: HostContext; cod
         </div>
 
         {/* الجانب: مين عرفها والتخمينات والنقاط */}
-        <aside className="flex w-[300px] flex-col gap-4">
+        <aside className="flex w-[290px] flex-col gap-4">
           <div className="flex flex-col gap-2 rounded-[22px] bg-white p-4">
             <span className="font-display text-2xl">💬 التخمينات</span>
             {feed.length === 0 && <span className="opacity-60">اكتبوا تخميناتكم من الجوالات ✍️</span>}

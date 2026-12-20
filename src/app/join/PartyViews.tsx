@@ -319,7 +319,7 @@ export function WhoisPlayer({ game, myId, send }: { game: WhoisState; myId: stri
       <>
         <Center
           mood={myTitles.length ? "wow" : "happy"}
-          title={myTitles.length ? `أخذت ${ar(myTitles.length)} ألقاب!` : "نجيت من الألقاب 😇"}
+          title={myTitles.length ? `أخذت ${myTitles.length === 1 ? "لقب واحد" : myTitles.length === 2 ? "لقبين" : `${ar(myTitles.length)} ألقاب`}!` : "نجيت من الألقاب 😇"}
         />
         <div className="flex flex-wrap justify-center gap-2">
           {myTitles.map((t, i) => (
@@ -339,7 +339,7 @@ export function WhoisPlayer({ game, myId, send }: { game: WhoisState; myId: stri
       <Center
         mood={won ? "wow" : "happy"}
         title={won ? `صرت «${game.title}» 😂` : game.winners?.length ? `${game.winners.map(name).join(" و ")}` : "محد صوّت 😅"}
-        body={mine ? `جاك ${ar(mine)} ${mine === 1 ? "صوت" : "أصوات"}` : "ما جاك ولا صوت 😇"}
+        body={mine ? `جاك ${mine === 1 ? "صوت واحد" : mine === 2 ? "صوتين" : `${ar(mine)} أصوات`}` : "ما جاك ولا صوت 😇"}
       />
     );
   }

@@ -675,7 +675,7 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
       <Center
         mood={won ? "wow" : "happy"}
         title={r.headline ?? (won ? "أنت الأول! 🏆" : me ? `مركزك ${ar(rank + 1)} من ${ar(r.players.length)}` : "انتهت اللعبة")}
-        body={me && r.kind !== "mafia" ? `نقاطك: ${ar(me.score)}` : undefined}
+        body={me && r.kind !== "mafia" ? (r.kind === "whois" ? `ألقابك: ${ar(me.score)}` : `نقاطك: ${ar(me.score)}`) : undefined}
       />
       <div className="flex flex-col gap-2">
         <button type="button" onClick={share} className="h-14 rounded-2xl bg-white font-display text-2xl">

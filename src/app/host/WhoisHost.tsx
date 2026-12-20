@@ -12,6 +12,7 @@ import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
 const AUTO_NEXT = 10;
+const titlesWord = (n: number) => (n === 1 ? "لقب واحد" : n === 2 ? "لقبين" : n <= 10 ? `${ar(n)} ألقاب` : `${ar(n)} لقب`);
 
 export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
   const { onAction, publish, finish } = ctx;
@@ -155,7 +156,7 @@ export default function WhoisHost({ ctx, code, options }: { ctx: HostContext; co
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "whois",
-      headline: best && score(best.id) ? `👑 ${best.emoji} ${best.name} أخذ ${ar(score(best.id))} ألقاب` : undefined,
+      headline: best && score(best.id) ? `👑 ${best.emoji} ${best.name} أخذ ${titlesWord(score(best.id))}` : undefined,
       teamScores,
       players: players.map((p) => ({ ...p, score: score(p.id) })).sort((a, b) => b.score - a.score),
       solo: true,
