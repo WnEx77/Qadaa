@@ -141,6 +141,139 @@ function QuestionForm({
   );
 }
 
+/* ———————— سؤال واحد: عرض وتعديل وإيقاف وحذف ———————— */
+
+export type QItem = Omit<QRow, "created_at"> & { created_at?: string };
+
+export function QuestionItem({
+  q,
+  categories,
+  onChanged,
+  children,
+}: {
+  q: QItem;
+  categories: Category[];
+  onChanged: () => void;
+  children?: React.ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const catName = (id: string) => {
+    const c = categories.find((x) => x.id === id);
+    return c ? `${c.emoji} ${c.name}` : id;
+  };
+  const act = async (action: string, body: Record<string, unknown>) => {
+    try {
+      await admin(action, body);
+      onChanged();
+    } catch (e) {
+      window.alert((e as Error).message);
+    }
+  };
+
+  if (editing) {
+    return (
+      <div className="rounded-[20px] bg-sand p-4">
+        <QuestionForm
+          categories={categories}
+          initial={{
+            ...emptyDraft(q.category),
+            difficulty: String(q.difficulty),
+            question: q.question,
+            answer: q.answer,
+            wrong1: q.wrong1 ?? "",
+            wrong2: q.wrong2 ?? "",
+            wrong3: q.wrong3 ?? "",
+            hint: q.hint ?? "",
+          }}
+          submitLabel="احفظ التعديل"
+          onSubmit={async (d) => {
+            await admin("q-update", { id: q.id, question: d });
+            setEditing(false);
+            onChanged();
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`flex flex-wrap items-start gap-3 rounded-[20px] bg-white p-4 ${q.active ? "" : "opacity-55"}`}>
+      <div className="flex min-w-[240px] flex-1 flex-col gap-1">
+        <span className="text-sm opacity-70">
+          {catName(q.category)} – {DIFF[q.difficulty]}
+          {!q.active && " – ⏸️ موقوف"}
+        </span>
+        <span className="text-lg font-medium">{q.question}</span>
+        <span className="text-[15px]">
+          <b className="text-cardamom">✅ {q.answer}</b>
+          <span className="opacity-70"> – ❌ {[q.wrong1, q.wrong2, q.wrong3].filter(Boolean).join("، ")}</span>
+        </span>
+        {children}
+      </div>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-sand px-3 py-1.5">
+          ✏️ تعديل
+        </button>
+        <button type="button" onClick={() => act("q-active", { id: q.id, active: !q.active })} className="rounded-full bg-sand px-3 py-1.5">
+          {q.active ? "⏸️ إيقاف" : "▶️ تفعيل"}
+        </button>
+        <button
+          type="button"
+          onClick={() => window.confirm(`تحذف السؤال نهائياً؟\n\n${q.question}`) && act("q-delete", { id: q.id })}
+          className="rounded-full bg-rose px-3 py-1.5"
+          aria-label="حذف السؤال"
+        >
+          🗑️
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ———————— تصدير لإكسل ———————— */
+
+export function ExportButton({ category = "" }: { category?: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const { rows } = await admin<{ rows: Record<string, unknown>[] }>("q-export", { category });
+          const { default: writeXlsxFile } = await import("write-excel-file/browser");
+          const cols = ["id", ...QUESTION_COLUMNS, "active", "answers", "correct"] as const;
+          const head = cols.map((c) => ({ value: c, fontWeight: "bold" as const, backgroundColor: "#FFC93C" }));
+          const body = rows.map((r) =>
+            cols.map((c) => {
+              const v = r[c];
+              if (c === "active") return { value: v ? 1 : 0, type: Number };
+              if (c === "difficulty" || c === "answers" || c === "correct") return { value: Number(v ?? 0), type: Number };
+              return { value: v == null ? "" : String(v), type: String };
+            }),
+          );
+          const date = new Date().toISOString().slice(0, 10);
+          await writeXlsxFile([head, ...body], {
+            sheet: "الأسئلة",
+            rightToLeft: true,
+            stickyRowsCount: 1,
+            columns: [{ width: 38 }, { width: 14 }, { width: 9 }, { width: 60 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 14 }, { width: 14 }, { width: 8 }, { width: 9 }, { width: 9 }],
+          }).toFile(`qadaa-questions-${category || "all"}-${date}.xlsx`);
+        } catch (e) {
+          window.alert((e as Error).message || "ما زبط التصدير");
+        } finally {
+          setBusy(false);
+        }
+      }}
+      className="rounded-full bg-coffee px-4 py-2 font-medium text-paper disabled:opacity-60"
+    >
+      {busy ? "نجهّز الملف…" : "⬇️ تصدير لإكسل"}
+    </button>
+  );
+}
+
 /* ———————— قائمة الأسئلة ———————— */
 
 export function QuestionsTab({ categories, onChange }: { categories: Category[]; onChange: () => void }) {
@@ -150,12 +283,7 @@ export function QuestionsTab({ categories, onChange }: { categories: Category[];
   const [inactive, setInactive] = useState(false);
   const [page, setPage] = useState(0);
   const [data, setData] = useState<{ rows: QRow[]; count: number } | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const catName = (id: string) => {
-    const c = categories.find((x) => x.id === id);
-    return c ? `${c.emoji} ${c.name}` : id;
-  };
 
   const load = useCallback(() => {
     admin<{ rows: QRow[]; count: number }>("q-search", { text, category, difficulty, inactive, page })
@@ -169,16 +297,6 @@ export function QuestionsTab({ categories, onChange }: { categories: Category[];
     const t = setTimeout(load, 300);
     return () => clearTimeout(t);
   }, [load]);
-
-  const act = async (action: string, body: Record<string, unknown>) => {
-    try {
-      await admin(action, body);
-      load();
-      onChange();
-    } catch (e) {
-      window.alert((e as Error).message);
-    }
-  };
 
   const pages = data ? Math.max(1, Math.ceil(data.count / 50)) : 1;
 
@@ -235,67 +353,19 @@ export function QuestionsTab({ categories, onChange }: { categories: Category[];
           />
           الموقوفة بس
         </label>
+        <span className="ms-auto">
+          <ExportButton category={category} />
+        </span>
       </div>
       {error && <p className="rounded-2xl bg-rose p-3">{error}</p>}
       {data && <p className="text-[15px] opacity-80">{ar(data.count)} سؤال</p>}
       <div className="flex flex-col gap-2">
-        {data?.rows.map((q) =>
-          editing === q.id ? (
-            <div key={q.id} className="rounded-[20px] bg-sand p-4">
-              <QuestionForm
-                categories={categories}
-                initial={{
-                  ...emptyDraft(q.category),
-                  difficulty: String(q.difficulty),
-                  question: q.question,
-                  answer: q.answer,
-                  wrong1: q.wrong1 ?? "",
-                  wrong2: q.wrong2 ?? "",
-                  wrong3: q.wrong3 ?? "",
-                  hint: q.hint ?? "",
-                }}
-                submitLabel="احفظ التعديل"
-                onSubmit={async (d) => {
-                  await admin("q-update", { id: q.id, question: d });
-                  setEditing(null);
-                  load();
-                  onChange();
-                }}
-                onCancel={() => setEditing(null)}
-              />
-            </div>
-          ) : (
-            <div key={q.id} className={`flex flex-wrap items-start gap-3 rounded-[20px] bg-white p-4 ${q.active ? "" : "opacity-55"}`}>
-              <div className="flex min-w-[240px] flex-1 flex-col gap-1">
-                <span className="text-sm opacity-70">
-                  {catName(q.category)} – {DIFF[q.difficulty]}
-                  {!q.active && " – ⏸️ موقوف"}
-                </span>
-                <span className="text-lg font-medium">{q.question}</span>
-                <span className="text-[15px]">
-                  <b className="text-cardamom">✅ {q.answer}</b>
-                  <span className="opacity-70"> – ❌ {[q.wrong1, q.wrong2, q.wrong3].filter(Boolean).join("، ")}</span>
-                </span>
-              </div>
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => setEditing(q.id)} className="rounded-full bg-sand px-3 py-1.5">
-                  ✏️ تعديل
-                </button>
-                <button type="button" onClick={() => act("q-active", { id: q.id, active: !q.active })} className="rounded-full bg-sand px-3 py-1.5">
-                  {q.active ? "⏸️ إيقاف" : "▶️ تفعيل"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.confirm(`تحذف السؤال نهائياً؟\n\n${q.question}`) && act("q-delete", { id: q.id })}
-                  className="rounded-full bg-rose px-3 py-1.5"
-                  aria-label="حذف السؤال"
-                >
-                  🗑️
-                </button>
-              </div>
-            </div>
-          ),
-        )}
+        {data?.rows.map((q) => (
+          <QuestionItem key={q.id} q={q} categories={categories} onChanged={() => {
+            load();
+            onChange();
+          }} />
+        ))}
       </div>
       {pages > 1 && (
         <div className="flex items-center justify-center gap-3">
@@ -340,7 +410,7 @@ async function parseExcel(file: File, categoryIds: string[]): Promise<Parsed> {
       if (r.every((c) => c === null || String(c).trim() === "")) return;
       const obj: Record<string, unknown> = { __row: headerIndex + i + 2 };
       header.forEach((h, j) => {
-        if ((QUESTION_COLUMNS as readonly string[]).includes(h)) obj[h] = r[j];
+        if ((QUESTION_COLUMNS as readonly string[]).includes(h) || h === "id" || h === "active") obj[h] = r[j];
       });
       const v = validateQuestion(obj, categoryIds);
       if (v.ok) valid++;
@@ -369,9 +439,16 @@ export function UploadTab({ categories, onChange }: { categories: Category[]; on
           الملف لازم يكون فيه الأعمدة: <code dir="ltr">category, difficulty, question, answer, wrong1, wrong2, wrong3</code>، والباقي
           اختياري (<code dir="ltr">hint, source</code>). الصعوبة ١ أو ٢ أو ٣.
         </p>
-        <a href="/qadaa-questions-template.xlsx" download className="self-start rounded-full bg-sand px-4 py-2 font-medium">
-          ⬇️ تحميل القالب
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href="/qadaa-questions-template.xlsx" download className="rounded-full bg-sand px-4 py-2 font-medium">
+            ⬇️ قالب فاضي
+          </a>
+          <ExportButton />
+        </div>
+        <p className="text-[15px] opacity-80">
+          للتعديل بالجملة: صدّر الأسئلة، عدّل اللي تبي بالملف (لا تمسح عمود <code dir="ltr">id</code>)، وارفعه هنا. الأسئلة اللي لها
+          رقم تتعدّل، والأسطر الجديدة بدون رقم تنضاف. عمود <code dir="ltr">active</code>: ١ مفعّل، ٠ موقوف.
+        </p>
         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[20px] border-4 border-dashed border-coffee/20 p-6 text-center hover:bg-paper">
           <span className="text-4xl">📥</span>
           <span className="font-medium">{fileName || "اختر ملف .xlsx"}</span>
@@ -427,15 +504,18 @@ export function UploadTab({ categories, onChange }: { categories: Category[]; on
                 setBusy(true);
                 setResult(null);
                 try {
-                  const r = await admin<{ valid: number; written: number; skipped: number; errorCount: number }>("q-import", {
+                  const r = await admin<{ valid: number; written: number; updated: number; unchanged: number; skipped: number; errorCount: number }>("q-import", {
                     rows: parsed.rows,
                     mode,
                   });
-                  setResult(
-                    mode === "update"
-                      ? `انحفظ ${ar(r.written)} سؤال (جديد أو محدّث) ✅`
-                      : `انضاف ${ar(r.written)} سؤال جديد ✅${r.skipped ? ` – ${ar(r.skipped)} كانت موجودة وانتركت` : ""}`,
-                  );
+                  const parts = [
+                    r.written ? (mode === "update" ? `انحفظ ${ar(r.written)} سؤال (جديد أو محدّث)` : `انضاف ${ar(r.written)} سؤال جديد`) : "",
+                    r.updated ? `انعدّل ${ar(r.updated)} سؤال` : "",
+                    r.unchanged ? `${ar(r.unchanged)} ما تغيّرت` : "",
+                    r.skipped ? `${ar(r.skipped)} كانت موجودة وانتركت` : "",
+                    r.errorCount ? `❌ ${ar(r.errorCount)} فيها مشكلة` : "",
+                  ].filter(Boolean);
+                  setResult(`${parts.join(" – ") || "ما تغيّر شي"} ✅`);
                   setParsed(null);
                   setFileName("");
                   onChange();

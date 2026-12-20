@@ -147,14 +147,47 @@ export const POST = handler(async (req) => {
       const good: NewQuestion[] = [];
       const errors: { row: number; error: string }[] = [];
       const seen = new Set<string>();
+      // صفوف فيها رقم السؤال (من ملف التصدير) = تعديل لنفس السؤال
+      const edits: (NewQuestion & { id: string; active?: boolean })[] = [];
+      const activeOf = (v: unknown) => {
+        const t = String(v ?? "").trim().toLowerCase();
+        if (["1", "true", "نعم", "yes", "مفعل", "مفعّل"].includes(t)) return true;
+        if (["0", "false", "لا", "no", "موقوف"].includes(t)) return false;
+        return undefined;
+      };
       rows.forEach((r, i) => {
         const v = validateQuestion(r, ids);
         if (!v.ok) return errors.push({ row: Number(r.__row) || i + 2, error: v.error });
         const key = `${v.q.category}|${v.q.question}`;
         if (seen.has(key)) return errors.push({ row: Number(r.__row) || i + 2, error: "مكرر داخل الملف" });
         seen.add(key);
-        good.push(v.q);
+        const id = String(r.id ?? "").trim();
+        if (/^[0-9a-f-]{36}$/i.test(id)) {
+          const active = activeOf(r.active);
+          edits.push({ ...v.q, id, ...(active === undefined ? {} : { active }) });
+        } else good.push(v.q);
       });
+      let updated = 0;
+      // نعدّل بس اللي تغيّر فعلاً عن الموجود
+      const current = edits.length
+        ? new Map(
+            (await all<Record<string, unknown>>(db, "questions", "id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, image_url, source, active")).map(
+              (q) => [String(q.id), q],
+            ),
+          )
+        : new Map<string, Record<string, unknown>>();
+      const changed = edits.filter((e) => {
+        const q = current.get(e.id);
+        if (!q) return false;
+        return (Object.keys(e) as (keyof typeof e)[]).some((k) => k !== "id" && String(e[k] ?? "") !== String(q[k] ?? ""));
+      });
+      const unchanged = edits.length - changed.length;
+      for (const e of changed) {
+        const { id, ...fields } = e;
+        const { data, error } = await db.from("questions").update(fields).eq("id", id).select("id");
+        if (error) errors.push({ row: 0, error: error.code === "23505" ? `«${fields.question.slice(0, 40)}» موجود بنفس الفئة` : error.message });
+        else updated += data?.length ?? 0;
+      }
       const update = body.mode === "update";
       let written = 0;
       for (let i = 0; i < good.length; i += 500) {
@@ -165,7 +198,15 @@ export const POST = handler(async (req) => {
         if (error) throw new HttpError(500, error.message);
         written += data?.length ?? 0;
       }
-      return { valid: good.length, written, skipped: good.length - written, errors: errors.slice(0, 200), errorCount: errors.length };
+      return {
+        valid: good.length + edits.length,
+        written,
+        updated,
+        unchanged,
+        skipped: good.length - written,
+        errors: errors.slice(0, 200),
+        errorCount: errors.length,
+      };
     }
     case "q-update": {
       const id = uuid(body.id);
@@ -184,6 +225,82 @@ export const POST = handler(async (req) => {
       const { error } = await db.from("questions").delete().eq("id", uuid(body.id));
       if (error) throw new HttpError(500, error.message);
       return { ok: true };
+    }
+
+    /* ——— أكثر الأسئلة المُبلّغ عنها ——— */
+    case "reports": {
+      const reports = await all<{ id: string; question_id: string | null; question_text: string | null; message: string; status: string; created_at: string }>(
+        db,
+        "feedback",
+        "id, question_id, question_text, message, status, created_at, kind",
+      ).then((r) => r.filter((x) => (x as unknown as { kind: string }).kind === "report"));
+      const groups = new Map<string, { key: string; questionId: string | null; text: string; total: number; fresh: number; last: string; messages: string[] }>();
+      for (const r of reports) {
+        const key = r.question_id ?? `t:${r.question_text ?? ""}`;
+        const g = groups.get(key) ?? { key, questionId: r.question_id, text: r.question_text ?? "", total: 0, fresh: 0, last: r.created_at, messages: [] };
+        g.total++;
+        if (r.status === "new") g.fresh++;
+        if (r.created_at > g.last) g.last = r.created_at;
+        if (r.status === "new" && g.messages.length < 5) g.messages.push(r.message);
+        groups.set(key, g);
+      }
+      const list = [...groups.values()].sort((a, b) => b.fresh - a.fresh || b.total - a.total || b.last.localeCompare(a.last)).slice(0, 100);
+      const ids = list.map((g) => g.questionId).filter((x): x is string => !!x);
+      const { data: qs, error } = ids.length
+        ? await db.from("questions").select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, active").in("id", ids)
+        : { data: [], error: null };
+      if (error) throw new HttpError(500, error.message);
+      return { rows: list.map((g) => ({ ...g, question: qs?.find((q) => q.id === g.questionId) ?? null })) };
+    }
+    case "reports-done": {
+      const id = uuid(body.questionId);
+      const { error } = await db.from("feedback").update({ status: "done" }).eq("kind", "report").eq("question_id", id);
+      if (error) throw new HttpError(500, error.message);
+      return { ok: true };
+    }
+
+    /* ——— الأسئلة اللي محد يجاوبها صح ——— */
+    case "hard": {
+      const min = Math.max(1, Math.min(50, Number(body.min) || 5));
+      const stats = await all<{ question_id: string; answers: number; correct: number }>(db, "question_stats", "question_id, answers, correct").catch(
+        () => null,
+      );
+      if (!stats) return { missing: true, rows: [] };
+      const list = stats
+        .filter((s) => s.answers >= min)
+        .map((s) => ({ ...s, rate: s.correct / s.answers }))
+        .sort((a, b) => a.rate - b.rate || b.answers - a.answers)
+        .slice(0, 100);
+      const ids = list.map((s) => s.question_id);
+      const { data: qs, error } = ids.length
+        ? await db.from("questions").select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, active").in("id", ids)
+        : { data: [], error: null };
+      if (error) throw new HttpError(500, error.message);
+      return {
+        tracked: stats.length,
+        totalAnswers: stats.reduce((n, s) => n + s.answers, 0),
+        rows: list.map((s) => ({ ...s, question: qs?.find((q) => q.id === s.question_id) ?? null })).filter((r) => r.question),
+      };
+    }
+
+    /* ——— تصدير ——— */
+    case "q-export": {
+      const rows = await all<Record<string, unknown>>(
+        db,
+        "questions",
+        "id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, image_url, source, active, created_at",
+      );
+      const stats = await all<{ question_id: string; answers: number; correct: number }>(db, "question_stats", "question_id, answers, correct").catch(
+        () => [],
+      );
+      const byId = new Map(stats.map((s) => [s.question_id, s]));
+      const cat = body.category ? String(body.category) : null;
+      return {
+        rows: rows
+          .filter((r) => !cat || r.category === cat)
+          .sort((a, b) => String(a.category).localeCompare(String(b.category)) || Number(a.difficulty) - Number(b.difficulty))
+          .map((r) => ({ ...r, answers: byId.get(String(r.id))?.answers ?? 0, correct: byId.get(String(r.id))?.correct ?? 0 })),
+      };
     }
 
     /* ——— الفئات ——— */

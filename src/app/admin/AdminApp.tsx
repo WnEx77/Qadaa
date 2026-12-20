@@ -7,6 +7,7 @@ import { AccountChip } from "@/components/SignInGate";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 import { GAME_TITLES, ar } from "@/lib/room";
 import { QuestionsTab, UploadTab } from "./AdminQuestions";
+import { HardTab, ReportsTab } from "./AdminHealth";
 
 export type Category = { id: string; name: string; emoji: string; sort: number; active: boolean };
 export type Stats = {
@@ -38,10 +39,12 @@ export const dateAr = (iso: string, withTime = false) =>
     ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
   });
 
-type Tab = "overview" | "questions" | "upload" | "feedback" | "users";
+type Tab = "overview" | "questions" | "reports" | "hard" | "upload" | "feedback" | "users";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
   { id: "questions", label: "❓ الأسئلة" },
+  { id: "reports", label: "🚩 المُبلّغ عنها" },
+  { id: "hard", label: "🤯 محد يعرفها" },
   { id: "upload", label: "➕ إضافة ورفع" },
   { id: "feedback", label: "💬 الملاحظات" },
   { id: "users", label: "👤 المستخدمين" },
@@ -107,6 +110,8 @@ export default function AdminApp() {
 
         {tab === "overview" && <Overview stats={stats} />}
         {tab === "questions" && <QuestionsTab categories={stats.categories} onChange={reload} />}
+        {tab === "reports" && <ReportsTab categories={stats.categories} onChange={reload} />}
+        {tab === "hard" && <HardTab categories={stats.categories} onChange={reload} />}
         {tab === "upload" && <UploadTab categories={stats.categories} onChange={reload} />}
         {tab === "feedback" && <FeedbackTab onChange={reload} />}
         {tab === "users" && <UsersTab stats={stats} />}

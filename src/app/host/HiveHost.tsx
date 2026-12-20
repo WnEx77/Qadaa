@@ -11,6 +11,7 @@ import { markSeenIds } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
+import { recordAnswers } from "@/lib/stats";
 
 type Core = Omit<HiveState, "kind" | "letters"> & { q: HiveQuestion | null };
 
@@ -101,7 +102,17 @@ export default function HiveHost({ ctx, code, options }: { ctx: HostContext; cod
   };
 
   /** حكم: صح = الخانة لفريق اللي ضغط الجرس، غلط = الفرصة للفريق الثاني */
+  const coreRef = useRef(core);
+  useEffect(() => {
+    coreRef.current = core;
+  });
   const judge = useCallback((correct: boolean) => {
+    // للوحة الإدارة: السؤال انجاب صح، أو الفريقين غلطوا فيه
+    const now = coreRef.current;
+    if (now.phase === "buzzed" && now.q) {
+      if (correct) recordAnswers([{ id: now.q.id, answers: 1, correct: 1 }]);
+      else if (now.tried.length + 1 >= 2) recordAnswers([{ id: now.q.id, answers: 1, correct: 0 }]);
+    }
     if (correct) sfx.correct();
     else sfx.wrong();
     setCore((c) => {

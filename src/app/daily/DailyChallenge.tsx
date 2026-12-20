@@ -23,6 +23,7 @@ import {
   todayKey,
 } from "@/lib/daily";
 import { ar } from "@/lib/room";
+import { recordAnswers } from "@/lib/stats";
 
 const DURATION_MS = 20_000;
 const FEEDBACK_MS = 1_800;
@@ -98,6 +99,7 @@ export default function DailyChallenge() {
       if (index + 1 >= (items?.length ?? DAILY_COUNT)) {
         const r: DailyResult = { score, marks, picks };
         saveResult(key, r);
+        recordAnswers((items ?? []).map((q, i) => ({ id: q.id, answers: 1, correct: marks[i] === "c" ? 1 : 0 })));
         track("daily_done", { correct: marks.filter((m) => m === "c").length });
         setResult(r);
         setPhase("done");

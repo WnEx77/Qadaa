@@ -19,6 +19,7 @@ import {
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
+import { recordAnswers } from "@/lib/stats";
 
 type QA = { id: string; question: string; answer: string };
 const ROWS = BOARD_VALUES.length;
@@ -123,6 +124,7 @@ export default function BoardHost({
       const key = `${current.cat}-${current.row}`;
       if (judged.current.has(key)) return;
       judged.current.add(key);
+      if (currentQA) recordAnswers([{ id: currentQA.id, answers: 1, correct: winner === "none" ? 0 : 1 }]);
       const points = winner === "none" ? 0 : current.value * (winner === turn && current.doubled ? 2 : 1);
       if (winner !== "none") setScores((s) => ({ ...s, [winner]: s[winner] + points }));
       setCells((c) => c.map((col, ci) => col.map((v, ri) => (ci === current.cat && ri === current.row ? winner : v))));
@@ -132,7 +134,7 @@ export default function BoardHost({
       setShowAnswer(true);
       setPhase("reveal");
     },
-    [phase, current, turn],
+    [phase, current, turn, currentQA],
   );
 
   const { finish, players } = { finish: ctx.finish, players: ctx.players };

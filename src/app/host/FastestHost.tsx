@@ -9,6 +9,7 @@ import { type FastestState, type PlayerAction, type TeamId, ar } from "@/lib/roo
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
+import { recordAnswers } from "@/lib/stats";
 
 const READ_MS = 3_000;
 const REVEAL_MS = 4_000;
@@ -100,6 +101,9 @@ export default function FastestHost({
       } else pts[id] = 0;
     });
     setRoundPoints(pts);
+    // للوحة الإدارة: اللي ما جاوب ينحسب غلط
+    const seen = Math.max(answers.current.size, playersRef.current.length);
+    recordAnswers([{ id: item.id, answers: seen, correct: Object.values(pts).filter((p) => p > 0).length }]);
     setScores((s) => {
       const next = { ...s };
       for (const [id, p] of Object.entries(pts)) next[id] = (next[id] ?? 0) + p;
