@@ -17,7 +17,7 @@ const GOOGLE_KEYS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
 
-export type Account = { uid: string; email: string; name: string; photo: string | null; admin: boolean; verified: boolean };
+export type Account = { uid: string; email: string; name: string; photo: string | null; admin: boolean; verified: boolean; isAdminEmail: boolean };
 
 export class HttpError extends Error {
   constructor(
@@ -49,16 +49,24 @@ export async function accountFrom(req: Request): Promise<Account> {
       photo: typeof payload.picture === "string" ? payload.picture : null,
       admin: verified && ADMINS.includes(email),
       verified,
+      isAdminEmail: ADMINS.includes(email),
     };
   } catch {
     throw new HttpError(401, "الدخول انتهى، سجّل من جديد");
   }
 }
 
+/** الإيميل متأكد: من Firebase (قوقل مثلاً) أو برمز التفعيل اللي أرسلناه */
+export async function isVerified(a: Account): Promise<boolean> {
+  if (a.verified) return true;
+  const { data } = await adminDb().from("hosts").select("email_verified_at").eq("uid", a.uid).maybeSingle();
+  return Boolean(data?.email_verified_at);
+}
+
 export async function adminFrom(req: Request): Promise<Account> {
   const a = await accountFrom(req);
-  if (!a.admin) throw new HttpError(403, "هالصفحة للإدارة بس");
-  return a;
+  if (!ADMINS.includes(a.email) || !(await isVerified(a))) throw new HttpError(403, "هالصفحة للإدارة بس");
+  return { ...a, admin: true };
 }
 
 let db: SupabaseClient | null = null;

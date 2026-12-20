@@ -5,28 +5,17 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import AuthForm from "./AuthForm";
 import VerifyEmail from "./VerifyEmail";
-import { authedPost, firebaseReady, signOut, useEmailVerified, useUser } from "@/lib/firebase";
+import { firebaseReady, signOut, useAccountStatus, useUser } from "@/lib/firebase";
 
 /** زر الدخول والخروج في أعلى الموقع */
 export default function AuthButton() {
   const user = useUser();
-  const verified = useEmailVerified();
-  const [admin, setAdmin] = useState(false);
+  const status = useAccountStatus();
+  const verified = status?.verified ?? false;
+  const admin = status?.admin ?? false;
   const [open, setOpen] = useState(false);
   const [modal, setModal] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-
-  const uid = user?.uid;
-  useEffect(() => {
-    if (!uid) return;
-    let alive = true;
-    authedPost<{ admin: boolean }>("/api/hello", { touch: false })
-      .then((r) => alive && setAdmin(Boolean(r.admin)))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [uid]);
 
   // القائمة تتسكر لو ضغطت برا
   useEffect(() => {
@@ -38,7 +27,7 @@ export default function AuthButton() {
     return () => document.removeEventListener("pointerdown", close);
   }, [open]);
 
-  if (!firebaseReady || user === undefined)
+  if (!firebaseReady || user === undefined || (user && !status))
     return <span className="h-10 w-10" aria-hidden="true" />;
 
   if (!user || !verified) {

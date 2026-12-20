@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, use, useEffect, useState } from "react";
+import { createContext, use, useEffect } from "react";
 import Link from "next/link";
 import type { User } from "firebase/auth";
 import Dallool from "@/components/Dallool";
 import AuthForm from "@/components/AuthForm";
 import VerifyEmail from "@/components/VerifyEmail";
-import { authedPost, firebaseReady, signOut, useEmailVerified, useUser } from "@/lib/firebase";
+import { authedPost, firebaseReady, signOut, useAccountStatus, useUser } from "@/lib/firebase";
 
 export type AccountInfo = { user: User | null; admin: boolean };
 const AccountContext = createContext<AccountInfo>({ user: null, admin: false });
@@ -23,25 +23,20 @@ export default function SignInGate({
   body?: string;
 }) {
   const user = useUser();
-  const verified = useEmailVerified();
-  const [admin, setAdmin] = useState(false);
+  const status = useAccountStatus();
+  const verified = status?.verified ?? false;
+  const admin = status?.admin ?? false;
 
-  // نسجّل الزيارة ونعرف إذا هو من الإدارة
+  // نسجّل زيارة صاحب الشاشة (بعد ما يتفعّل حسابه)
   const uid = user?.uid;
   useEffect(() => {
     if (!uid || !verified) return;
-    let alive = true;
-    authedPost<{ admin: boolean }>("/api/hello", {})
-      .then((r) => alive && setAdmin(Boolean(r.admin)))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+    authedPost("/api/hello", {}).catch(() => {});
   }, [uid, verified]);
 
   if (!firebaseReady) return <AccountContext value={{ user: null, admin: false }}>{children}</AccountContext>;
 
-  if (user === undefined) {
+  if (user === undefined || (user && !status)) {
     return (
       <main className="grid min-h-dvh place-items-center">
         <Dallool mood="think" className="h-[200px] w-[170px]" />
