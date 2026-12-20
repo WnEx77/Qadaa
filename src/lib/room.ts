@@ -138,7 +138,7 @@ export type Top10State = {
   seq: number;
 };
 
-/** الشيفرة (Codenames): a/b = الفريقين، n = محايد، x = القاتل */
+/** تلميحة (Codenames): a/b = الفريقين، n = محايد، x = القاتل */
 export type CnColor = "a" | "b" | "n" | "x";
 export type CodenamesState = {
   kind: "codenames";
@@ -230,7 +230,7 @@ export type Results = {
   players: { id?: string; name: string; emoji: string; team: TeamId; score: number }[];
   /** لعبة فردية: الترتيب بالنقاط للاعبين، مو للفرق */
   solo?: boolean;
-  /** الفايز لو ما ينحسب بالنقاط (مثل الشيفرة: اللي يكشف القاتل يخسر) */
+  /** الفايز لو ما ينحسب بالنقاط (مثل تلميحة: اللي يكشف القاتل يخسر) */
   winnerTeam?: TeamId;
 };
 
@@ -271,7 +271,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   outsider: "🕵️ برا السالفة",
   taboo: "🤐 ولا كلمة",
   top10: "🔟 توب ١٠",
-  codenames: "🗝️ الشيفرة",
+  codenames: "💡 تلميحة",
   hive: "🐝 وصّلها",
   mafia: "🎭 المافيا",
 };

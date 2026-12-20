@@ -1,0 +1,103 @@
+"use client";
+
+import { type FirebaseApp, getApps, initializeApp } from "firebase/app";
+import {
+  type Auth,
+  type User,
+  GoogleAuthProvider,
+  browserLocalPersistence,
+  getAuth,
+  getRedirectResult,
+  onAuthStateChanged,
+  setPersistence,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut as fbSignOut,
+} from "firebase/auth";
+import { useSyncExternalStore } from "react";
+
+/** إعدادات مشروع Firebase (عامة، مو سرية). تنحط في Vercel كمتغيرات بيئة */
+const config = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+};
+
+/** لو Firebase ما انربط للحين، الموقع يشتغل بدون تسجيل دخول عشان ما يتعطل */
+export const firebaseReady = Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
+
+let app: FirebaseApp | null = null;
+let auth: Auth | null = null;
+
+function getAuthOnce(): Auth {
+  if (!auth) {
+    app = getApps()[0] ?? initializeApp(config);
+    auth = getAuth(app);
+    auth.languageCode = "ar";
+    void setPersistence(auth, browserLocalPersistence);
+    void getRedirectResult(auth).catch(() => {});
+  }
+  return auth;
+}
+
+/** حالة الدخول: undefined = نتحقق، null = ما سجّل، User = سجّل */
+type AuthSnapshot = User | null | undefined;
+let current: AuthSnapshot = undefined;
+const listeners = new Set<() => void>();
+let subscribed = false;
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  if (!subscribed && firebaseReady) {
+    subscribed = true;
+    onAuthStateChanged(getAuthOnce(), (u) => {
+      current = u;
+      listeners.forEach((l) => l());
+    });
+  }
+  return () => listeners.delete(cb);
+}
+
+export function useUser(): AuthSnapshot {
+  return useSyncExternalStore(
+    subscribe,
+    () => (firebaseReady ? current : null),
+    () => undefined,
+  );
+}
+
+export async function signInWithGoogle() {
+  const a = getAuthOnce();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    await signInWithPopup(a, provider);
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? "";
+    // بعض المتصفحات (التلفزيون مثلاً) تمنع النوافذ المنبثقة، فنحوّل الصفحة كلها
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(a, provider);
+      return;
+    }
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+    throw e;
+  }
+}
+
+export async function signOut() {
+  if (firebaseReady) await fbSignOut(getAuthOnce());
+}
+
+/** طلب للسيرفر ومعه هوية المستخدم */
+export async function authedPost<T = unknown>(url: string, body: unknown): Promise<T> {
+  const token = firebaseReady ? await getAuthOnce().currentUser?.getIdToken() : null;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error || `HTTP ${res.status}`);
+  return data as T;
+}

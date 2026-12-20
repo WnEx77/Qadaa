@@ -697,7 +697,7 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
   );
 }
 
-/* ———————————— الشيفرة ———————————— */
+/* ———————————— تلميحة ———————————— */
 
 export function CodenamesPlayer({
   game,

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import Dallool from "@/components/Dallool";
 import type { PlayerMeta } from "@/lib/room";
+import { AccountChip } from "@/components/SignInGate";
 import HostShell from "./HostShell";
 import type { Conn } from "./HostApp";
 
@@ -100,6 +101,7 @@ export default function LobbyView({
           <button type="button" onClick={newRoom} className="underline">
             غرفة جديدة
           </button>
+          <AccountChip />
         </div>
         <button
           type="button"

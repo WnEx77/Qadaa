@@ -60,7 +60,7 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 | 🕵️ برا السالفة | فردي | `src/app/host/OutsiderHost.tsx` |
 | 🤐 ولا كلمة | فرق | `src/app/host/TabooHost.tsx` |
 | 🔟 توب ١٠ | فرق | `src/app/host/Top10Host.tsx` (القوائم في `src/lib/top10.ts`) |
-| 🗝️ الشيفرة | فرق (٢ بكل فريق) | `src/app/host/CodenamesHost.tsx` (الكلمات في `src/lib/codenames.ts`) |
+| 💡 تلميحة | فرق (٢ بكل فريق) | `src/app/host/CodenamesHost.tsx` (الكلمات في `src/lib/codenames.ts`) |
 | 🐝 وصّلها | فرق | `src/app/host/HiveHost.tsx` (تاخذ أسئلتها من البنك حسب أول حرف بالجواب) |
 | 🎭 المافيا | فردي (٤ أو أكثر) | `src/app/host/MafiaHost.tsx` |
 | 📅 تحدي اليوم | لحالك | `/daily` |
@@ -81,3 +81,22 @@ NEXT_PUBLIC_SUPPORT_URL=https://buymeacoffee.com/WnEx77
 - [x] المرحلة ٧: زر الدعم، وذاكرة ما انلعب لكل جهاز (`src/lib/seen.ts`)، ورجوع تلقائي للغرفة بعد الانقطاع
 - [x] المرحلة ٨: أصوات، حركات دلّول، صفحات الخصوصية والشروط، بلاغ واقتراح سؤال، إحصائيات، و١٢٠٠ سؤال
 - [ ] المرحلة ٩: التجربة المغلقة والإطلاق
+
+## تسجيل الدخول ولوحة الإدارة (المرحلة ١٠)
+
+- الشاشة (`/host`) تطلب تسجيل دخول بقوقل عن طريق Firebase. اللاعبين بالجوالات ما يسجّلون.
+- لوحة الإدارة في `/admin`: إحصائيات، الأسئلة (بحث وتعديل وإيقاف وحذف)، رفع ملف إكسل، إضافة يدوية، الفئات، الملاحظات، المستخدمين.
+- لو متغيرات Firebase مو موجودة، الشاشة تشتغل بدون تسجيل دخول واللوحة تقول إن Firebase ما انربط.
+
+### متغيرات البيئة في Vercel
+
+| المتغير | من وين | سري؟ |
+| --- | --- | --- |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase ← Project settings ← Your apps (Web) | لا |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | نفس المكان (مثل `xxx.firebaseapp.com`) | لا |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | نفس المكان | لا |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | نفس المكان | لا |
+| `SUPABASE_SECRET_KEY` | Supabase ← Project Settings ← API Keys ← Secret key | **نعم، لا ينرسل لأحد** |
+| `ADMIN_EMAILS` | إيميلات قوقل للإدارة، مفصولة بفاصلة | لا |
+
+وشغّل `supabase/update-phase10.sql` مرة وحدة (جداول `hosts` و`game_sessions`).

@@ -192,8 +192,8 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
         core.reason === "assassin"
           ? `${teamName(otherTeam(w))} كشفوا القاتل 💀`
           : core.reason === "cleared"
-            ? `${teamName(w)} لقوا كل كلماتهم! 🗝️`
-            : `${teamName(w)} كانوا أقرب للفوز 🗝️`,
+            ? `${teamName(w)} لقوا كل كلماتهم! 💡`
+            : `${teamName(w)} كانوا أقرب للفوز 💡`,
       winnerTeam: w,
       teamScores: { a: found("a"), b: found("b") },
       players: playersRef.current.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: 0 })),
@@ -205,7 +205,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
 
   return (
     <HostShell
-      title="🗝️ الشيفرة"
+      title="💡 تلميحة"
       code={code}
       right={
         <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] underline">

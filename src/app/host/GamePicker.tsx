@@ -83,7 +83,7 @@ const GAMES: {
   {
     kind: "codenames",
     scene: "codenames",
-    title: "الشيفرة",
+    title: "تلميحة",
     desc: "٢٥ كلمة. الجاسوس يشوف الألوان بجواله ويلمّح، وفريقه يختار.",
     who: "👥 فريقين – ٢ بكل فريق",
     min: 4,

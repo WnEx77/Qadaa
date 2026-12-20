@@ -66,8 +66,8 @@ export const games: Game[] = [
   {
     slug: "codenames",
     scene: "codenames",
-    name: "الشيفرة",
-    emoji: "🗝️",
+    name: "تلميحة",
+    emoji: "💡",
     description: "٢٥ كلمة على الشاشة. الجاسوس يشوف الألوان بجواله ويلمّح لفريقه.",
     players: "👥 فريقين – ٤ أو أكثر",
     bg: "bg-sand",

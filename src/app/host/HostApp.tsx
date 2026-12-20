@@ -36,6 +36,7 @@ import CodenamesHost from "./CodenamesHost";
 import HiveHost from "./HiveHost";
 import MafiaHost from "./MafiaHost";
 import TeamSetup from "./TeamSetup";
+import { authedPost, firebaseReady } from "@/lib/firebase";
 
 export type Conn = "connecting" | "live" | "error";
 
@@ -182,7 +183,11 @@ export default function HostApp() {
 
   // إحصائيات مجهولة: أي لعبة بدأت وكم لاعب (بدون أسماء)
   useEffect(() => {
-    if (status === "playing" && choice) track("game_start", { game: choice.kind, players: roster.length });
+    if (status !== "playing" || !choice) return;
+    track("game_start", { game: choice.kind, players: roster.length });
+    // للوحة الإدارة: نسجّل اللعبة باسم صاحب الشاشة
+    if (firebaseReady)
+      authedPost("/api/session", { kind: choice.kind, players: roster.length, options: choice.options ?? null }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, choice?.kind]);
   useEffect(() => {
