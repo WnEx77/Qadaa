@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Dallool from "@/components/Dallool";
-import { supabase } from "@/lib/room";
-import { type Category, type Question, fetchCategories, fetchQuestions, shuffledOptions } from "@/lib/questions";
+import { type Category, type Question, fetchAllQuestionRows, fetchCategories, fetchQuestions, shuffledOptions } from "@/lib/questions";
 
 type Row = Category & { counts: [number, number, number] };
 
@@ -17,12 +16,11 @@ export default function BankStatus() {
     (async () => {
       try {
         const cats = await fetchCategories();
-        const { data, error: e } = await supabase().from("questions").select("category, difficulty").limit(10000);
-        if (e) throw e;
+        const data = await fetchAllQuestionRows<{ category: string; difficulty: number }>("category, difficulty");
         setRows(
           cats.map((c) => {
             const counts: [number, number, number] = [0, 0, 0];
-            for (const q of data ?? []) if (q.category === c.id) counts[(q.difficulty as number) - 1]++;
+            for (const q of data) if (q.category === c.id) counts[(q.difficulty as number) - 1]++;
             return { ...c, counts };
           }),
         );

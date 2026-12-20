@@ -77,3 +77,17 @@ export function shuffledOptions(q: Question): string[] {
   }
   return opts;
 }
+
+/** يقرأ كل الأسئلة الفعّالة على دفعات، لأن Supabase يرجّع ألف صف بالمرة كحد أقصى */
+export async function fetchAllQuestionRows<T>(columns: string, onlyActive = true): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    let q = supabase().from("questions").select(columns).order("id").range(from, from + 999);
+    if (onlyActive) q = q.eq("active", true);
+    const { data, error } = await q;
+    if (error) throw error;
+    out.push(...((data ?? []) as T[]));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}

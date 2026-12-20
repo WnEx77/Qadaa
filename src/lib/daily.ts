@@ -1,5 +1,5 @@
 import { supabase } from "./room";
-import type { Question } from "./questions";
+import { type Question, fetchAllQuestionRows } from "./questions";
 
 /** تحدي اليوم: نفس الأسئلة العشر للكل، تتغير منتصف الليل بتوقيت الرياض */
 
@@ -71,11 +71,11 @@ export async function loadDaily(key: string): Promise<DailyItem[]> {
   } catch {}
 
   const db = supabase();
-  const [{ data: ids, error }, { data: cats }] = await Promise.all([
-    db.from("questions").select("id, difficulty").eq("active", true).order("id").range(0, 9999),
+  const [ids, { data: cats }] = await Promise.all([
+    fetchAllQuestionRows<{ id: string; difficulty: number }>("id, difficulty"),
     db.from("categories").select("id, name, emoji"),
   ]);
-  if (error || !ids) throw error ?? new Error("no questions");
+  if (!ids.length) throw new Error("no questions");
 
   const rand = seeded(`qadaa-${key}`);
   const chosen: string[] = [];
