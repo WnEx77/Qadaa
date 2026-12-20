@@ -265,7 +265,7 @@ export default function GamePicker({
       )}
 
       {!setup && !mode && (
-        <div className="anim-in grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="anim-in grid flex-1 grid-cols-1 content-start gap-5 md:grid-cols-2 xl:grid-cols-4">
           {GAMES.filter((g) => !screenOnly || g.screen).map((g, i) => {
             const short = !screenOnly && players.length < g.min;
             return (
