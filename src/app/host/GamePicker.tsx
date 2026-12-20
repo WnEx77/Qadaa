@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { type Category, fetchCategories } from "@/lib/questions";
-import { type PlayerMeta, ar } from "@/lib/room";
+import { DEFAULT_TEAMS, type PlayerMeta, ar } from "@/lib/room";
 import { resetSeen, seenCount } from "@/lib/seen";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
-import { GAME_OPTIONS, type GameOptions, loadOptions, saveOptions } from "@/lib/options";
+import {
+  GAME_OPTIONS,
+  type GameOptions,
+  loadOptions,
+  saveOptions,
+} from "@/lib/options";
 import Scene from "@/components/Scenes";
 import HostShell from "./HostShell";
 
@@ -34,6 +39,8 @@ const GAMES: {
   min: number;
   bg: string;
   mode?: Mode;
+  /** تنلعب من الشاشة بس (بدون جوالات) */
+  screen?: boolean;
 }[] = [
   {
     kind: "fastest",
@@ -54,6 +61,7 @@ const GAMES: {
     min: 2,
     bg: "bg-saffron",
     mode: "board",
+    screen: true,
   },
   {
     kind: "outsider",
@@ -82,6 +90,7 @@ const GAMES: {
     who: "👥 فريقين",
     min: 2,
     bg: "bg-sand",
+    screen: true,
   },
   {
     kind: "codenames",
@@ -142,11 +151,13 @@ const GAMES: {
 export default function GamePicker({
   code,
   players,
+  screenOnly = false,
   onBack,
   onChoose: choose,
 }: {
   code: string;
   players: PlayerMeta[];
+  screenOnly?: boolean;
   onBack: () => void;
   onChoose: (c: GameChoice) => void;
 }) {
@@ -172,11 +183,21 @@ export default function GamePicker({
   }, []);
 
   const toggle = (id: string) =>
-    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 6 ? [...p, id] : p));
+    setPicked((p) =>
+      p.includes(id)
+        ? p.filter((x) => x !== id)
+        : p.length < 6
+          ? [...p, id]
+          : p,
+    );
 
   return (
     <HostShell title="وش نلعب؟ 🎯" code={code}>
-      {error && <p className="rounded-2xl bg-rose p-4">ما قدرنا نجيب الفئات. تأكد من النت وحدّث الصفحة.</p>}
+      {error && (
+        <p className="rounded-2xl bg-rose p-4">
+          ما قدرنا نجيب الفئات. تأكد من النت وحدّث الصفحة.
+        </p>
+      )}
 
       {setup && (
         <section className="anim-in flex flex-col gap-6">
@@ -185,9 +206,17 @@ export default function GamePicker({
             <div key={d.key} className="flex flex-col gap-3">
               <span className="text-2xl font-bold">
                 {d.label}
-                {d.hint && <span className="ms-2 text-lg font-normal opacity-70">({d.hint})</span>}
+                {d.hint && (
+                  <span className="ms-2 text-lg font-normal opacity-70">
+                    ({d.hint})
+                  </span>
+                )}
               </span>
-              <div role="radiogroup" aria-label={d.label} className="flex flex-wrap gap-3">
+              <div
+                role="radiogroup"
+                aria-label={d.label}
+                className="flex flex-wrap gap-3"
+              >
                 {d.choices.map((c) => {
                   const on = options[d.key] === c.value;
                   return (
@@ -196,7 +225,9 @@ export default function GamePicker({
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => setOptions((o) => ({ ...o, [d.key]: c.value }))}
+                      onClick={() =>
+                        setOptions((o) => ({ ...o, [d.key]: c.value }))
+                      }
                       className={`rounded-[18px] px-6 py-3 font-display text-2xl transition ${on ? "bg-saffron ring-4 ring-coffee" : "bg-white hover:ring-4 hover:ring-coffee/30"}`}
                     >
                       {c.label}
@@ -219,23 +250,50 @@ export default function GamePicker({
         </section>
       )}
 
+      {screenOnly && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[24px] bg-white px-5 py-3">
+          <span className="font-display text-2xl">📺 تلعبون من الشاشة بس</span>
+          <span className="text-lg">
+            فريقين:{" "}
+            {DEFAULT_TEAMS.map((t) => `${t.emoji} ${t.name}`).join(" و")}.
+            ولتجربة أحسن يفضّل كل واحد يدخل بجواله ويلعب منه.
+          </span>
+          <button type="button" onClick={onBack} className="underline">
+            📱 أبي ندخل بالجوالات
+          </button>
+        </div>
+      )}
+
       {!setup && !mode && (
         <div className="anim-in grid flex-1 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {GAMES.map((g, i) => {
-            const short = players.length < g.min;
+          {GAMES.filter((g) => !screenOnly || g.screen).map((g, i) => {
+            const short = !screenOnly && players.length < g.min;
             return (
               <button
                 key={g.kind}
                 type="button"
                 disabled={short}
-                onClick={() => (g.mode ? setMode(g.mode) : onChoose({ kind: g.kind } as GameChoice))}
+                onClick={() =>
+                  g.mode
+                    ? setMode(g.mode)
+                    : onChoose({ kind: g.kind } as GameChoice)
+                }
                 className={`pop-in flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:opacity-50 disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
-                <Scene id={g.scene} className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10" />
+                <Scene
+                  id={g.scene}
+                  className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10"
+                />
                 <span className="px-1 font-display text-4xl">{g.title}</span>
                 <span className="px-1 text-lg leading-relaxed">{g.desc}</span>
-                <span className="mt-auto px-1 font-medium">{short ? `⏳ تحتاج ${ar(g.min)} لاعبين أو أكثر` : g.who}</span>
+                <span className="mt-auto px-1 font-medium">
+                  {short
+                    ? `⏳ تحتاج ${ar(g.min)} لاعبين أو أكثر`
+                    : screenOnly
+                      ? "👥 فريقين من الشاشة"
+                      : g.who}
+                </span>
               </button>
             );
           })}
@@ -246,7 +304,12 @@ export default function GamePicker({
         <section className="flex flex-col gap-5">
           <h2 className="font-display text-4xl">🕵️ اختاروا نوع الكلمات</h2>
           <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
-            <CategoryCard scene="mix" label="🎲 منوّع" highlight onClick={() => onChoose({ kind: "outsider", categoryId: null })} />
+            <CategoryCard
+              scene="mix"
+              label="🎲 منوّع"
+              highlight
+              onClick={() => onChoose({ kind: "outsider", categoryId: null })}
+            />
             {OUTSIDER_CATEGORIES.map((c) => (
               <CategoryCard
                 key={c.id}
@@ -263,7 +326,12 @@ export default function GamePicker({
         <section className="flex flex-col gap-5">
           <h2 className="font-display text-4xl">⚡ اختاروا الفئة</h2>
           <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
-            <CategoryCard scene="mix" label="🎲 منوّع" highlight onClick={() => onChoose({ kind: "fastest", category: null })} />
+            <CategoryCard
+              scene="mix"
+              label="🎲 منوّع"
+              highlight
+              onClick={() => onChoose({ kind: "fastest", category: null })}
+            />
             {cats.map((c) => (
               <CategoryCard
                 key={c.id}
@@ -278,7 +346,9 @@ export default function GamePicker({
 
       {!setup && mode === "board" && cats && (
         <section className="flex flex-col gap-5">
-          <h2 className="font-display text-4xl">🎯 اختاروا ٦ فئات ({picked.length}/٦)</h2>
+          <h2 className="font-display text-4xl">
+            🎯 اختاروا ٦ فئات ({picked.length}/٦)
+          </h2>
           <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {cats.map((c) => {
               const on = picked.includes(c.id);
@@ -296,7 +366,14 @@ export default function GamePicker({
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => setPicked([...cats].sort(() => Math.random() - 0.5).slice(0, 6).map((c) => c.id))}
+              onClick={() =>
+                setPicked(
+                  [...cats]
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 6)
+                    .map((c) => c.id),
+                )
+              }
               className="rounded-[18px] bg-white px-6 py-3 text-lg font-medium"
             >
               🎰 دلّول يختار
@@ -304,7 +381,14 @@ export default function GamePicker({
             <button
               type="button"
               disabled={picked.length !== 6}
-              onClick={() => onChoose({ kind: "board", categories: picked.map((id) => cats.find((c) => c.id === id)!) })}
+              onClick={() =>
+                onChoose({
+                  kind: "board",
+                  categories: picked.map((id) =>
+                    cats.find((c) => c.id === id)!,
+                  ),
+                })
+              }
               className="rounded-[18px] bg-shemagh px-10 py-3 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
             >
               التالي ⚙️
@@ -314,15 +398,30 @@ export default function GamePicker({
       )}
 
       <footer className="mt-auto flex items-center justify-between">
-        <button type="button" onClick={() => (setup ? setSetup(null) : mode ? setMode(null) : onBack())} className="underline">
-          {setup && mode ? "→ رجوع للفئات" : setup || mode ? "→ رجوع للألعاب" : "→ رجوع لغرفة الانتظار"}
+        <button
+          type="button"
+          onClick={() =>
+            setup ? setSetup(null) : mode ? setMode(null) : onBack()
+          }
+          className="underline"
+        >
+          {setup && mode
+            ? "→ رجوع للفئات"
+            : setup || mode
+              ? "→ رجوع للألعاب"
+              : "→ رجوع لغرفة الانتظار"}
         </button>
         <span className="flex items-center gap-3 text-[15px]">
           {played > 0 && (
             <button
               type="button"
               onClick={() => {
-                if (!window.confirm("نرجّع كل الأسئلة والكلمات اللي انلعبت على هذا الجهاز كأنها جديدة؟")) return;
+                if (
+                  !window.confirm(
+                    "نرجّع كل الأسئلة والكلمات اللي انلعبت على هذا الجهاز كأنها جديدة؟",
+                  )
+                )
+                  return;
                 resetSeen();
                 setPlayed(0);
               }}
@@ -332,7 +431,9 @@ export default function GamePicker({
               🔄 انلعب {ar(played)} سؤال وكلمة هنا، صفّرها
             </button>
           )}
-          <span>👥 {ar(players.length)} لاعبين</span>
+          <span>
+            {screenOnly ? "📺 من الشاشة" : `👥 ${ar(players.length)} لاعبين`}
+          </span>
         </span>
       </footer>
     </HostShell>

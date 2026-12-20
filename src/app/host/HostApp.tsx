@@ -54,6 +54,7 @@ function loadOrCreateRoom() {
 
 /** توزيع الفرق وأسماؤها: ينحفظون للتبويب عشان تحديث الشاشة ما يلخبطهم */
 const TEAMS_KEY = "qadaa-host-teams";
+const NO_PLAYERS: PlayerMeta[] = [];
 function loadTeams(): { teams: Team[]; assign: Record<string, TeamId> } {
   try {
     const saved = JSON.parse(sessionStorage.getItem(TEAMS_KEY) ?? "null");
@@ -73,6 +74,8 @@ export type HostContext = {
   sendPrivate: (to: string, data: PrivateData) => void;
   finish: (results: Results) => void;
   quit: () => void;
+  /** وضع «الشاشة بس»: محد دخل بجواله، والفريقين يلعبون من الشاشة */
+  screenOnly: boolean;
 };
 
 export default function HostApp() {
@@ -89,12 +92,15 @@ export default function HostApp() {
   }, [teams, assign]);
   const [status, setStatus] = useState<RoomState["status"]>("lobby");
   const [choice, setChoice] = useState<GameChoice | null>(null);
+  const [screenOnly, setScreenOnly] = useState(false);
   const [game, setGame] = useState<GameState | null>(null);
   const [results, setResults] = useState<Results | null>(null);
   const [roster, setRoster] = useState<PlayerMeta[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const actionRef = useRef<((a: PlayerAction) => void) | null>(null);
-  const presenterMsgRef = useRef<{ question: string; answer: string } | null>(null);
+  const presenterMsgRef = useRef<{ question: string; answer: string } | null>(
+    null,
+  );
   const privateRef = useRef(new Map<string, PrivateData>());
 
   /** اللاعبين مع فرقهم حسب توزيع الشاشة */
@@ -103,10 +109,21 @@ export default function HostApp() {
     [present, assign],
   );
 
-  const presenterId = useMemo(() => players.find((p) => p.pin === pin)?.id ?? null, [players, pin]);
+  const presenterId = useMemo(
+    () => players.find((p) => p.pin === pin)?.id ?? null,
+    [players, pin],
+  );
 
   const roomState: RoomState = useMemo(
-    () => ({ status, gameKind: choice?.kind ?? null, teams, assign, presenterId, game, results }),
+    () => ({
+      status,
+      gameKind: choice?.kind ?? null,
+      teams,
+      assign,
+      presenterId,
+      game,
+      results,
+    }),
     [status, choice, teams, assign, presenterId, game, results],
   );
   const roomStateRef = useRef(roomState);
@@ -115,7 +132,11 @@ export default function HostApp() {
   }, [roomState]);
 
   const broadcast = useCallback((state: RoomState) => {
-    channelRef.current?.send({ type: "broadcast", event: "room", payload: state });
+    channelRef.current?.send({
+      type: "broadcast",
+      event: "room",
+      payload: state,
+    });
   }, []);
 
   const sendPresenterNow = useCallback(() => {
@@ -123,7 +144,10 @@ export default function HostApp() {
     channelRef.current?.send({
       type: "broadcast",
       event: "presenter",
-      payload: { to: id, ...(presenterMsgRef.current ?? { question: null, answer: null }) },
+      payload: {
+        to: id,
+        ...(presenterMsgRef.current ?? { question: null, answer: null }),
+      },
     });
   }, []);
 
@@ -134,7 +158,9 @@ export default function HostApp() {
     channelRef.current = ch;
 
     ch.on("presence", { event: "sync" }, () => {
-      const all = flattenPresence(ch.presenceState<Meta>() as unknown as Record<string, Meta[]>);
+      const all = flattenPresence(
+        ch.presenceState<Meta>() as unknown as Record<string, Meta[]>,
+      );
       const list = all.filter((m): m is PlayerPresence => m.role === "player");
       setPresent(list);
       // اللي يدخل جديد يروح للفريق الأقل، والمضيف يقدر يسحبه بعدين
@@ -161,9 +187,16 @@ export default function HostApp() {
         sendPresenterNow();
         const id = (payload as { id?: string })?.id;
         const data = id ? privateRef.current.get(id) : undefined;
-        if (id && data) ch.send({ type: "broadcast", event: "private", payload: { to: id, data } });
+        if (id && data)
+          ch.send({
+            type: "broadcast",
+            event: "private",
+            payload: { to: id, data },
+          });
       })
-      .on("broadcast", { event: "action" }, ({ payload }) => actionRef.current?.(payload as PlayerAction))
+      .on("broadcast", { event: "action" }, ({ payload }) =>
+        actionRef.current?.(payload as PlayerAction),
+      )
       .subscribe(async (s) => {
         if (s === "SUBSCRIBED") {
           await ch.track({ role: "host", id: deviceId() } satisfies Meta);
@@ -187,14 +220,23 @@ export default function HostApp() {
   // إحصائيات مجهولة: أي لعبة بدأت وكم لاعب (بدون أسماء)
   useEffect(() => {
     if (status !== "playing" || !choice) return;
-    track("game_start", { game: choice.kind, players: roster.length });
+    track("game_start", {
+      game: choice.kind,
+      players: roster.length,
+      screen: screenOnly,
+    });
     // للوحة الإدارة: نسجّل اللعبة باسم صاحب الشاشة
     if (firebaseReady)
-      authedPost("/api/session", { kind: choice.kind, players: roster.length, options: choice.options ?? null }).catch(() => {});
+      authedPost("/api/session", {
+        kind: choice.kind,
+        players: roster.length,
+        options: choice.options ?? null,
+      }).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, choice?.kind]);
   useEffect(() => {
-    if (status === "results" && results) track("game_end", { game: results.kind });
+    if (status === "results" && results)
+      track("game_end", { game: results.kind });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
@@ -229,9 +271,10 @@ export default function HostApp() {
   }, [broadcast, sendPresenterNow]);
 
   const ctx: HostContext = {
-    players,
-    teams,
-    presenterId,
+    players: screenOnly ? NO_PLAYERS : players,
+    teams: screenOnly ? DEFAULT_TEAMS : teams,
+    presenterId: screenOnly ? null : presenterId,
+    screenOnly,
     publish: setGame,
     onAction: useCallback((h) => {
       actionRef.current = h;
@@ -245,7 +288,11 @@ export default function HostApp() {
     ),
     sendPrivate: useCallback((to: string, data: PrivateData) => {
       privateRef.current.set(to, data);
-      channelRef.current?.send({ type: "broadcast", event: "private", payload: { to, data } });
+      channelRef.current?.send({
+        type: "broadcast",
+        event: "private",
+        payload: { to, data },
+      });
     }, []),
     finish: useCallback((r: Results) => {
       setResults(r);
@@ -260,14 +307,21 @@ export default function HostApp() {
   };
 
   // اللاعبين وقت بداية اللعبة: عشان نعرف مين انقطع ونطمّن إنه يقدر يرجع
-  const missing = status === "playing" ? roster.filter((r) => !present.some((p) => p.id === r.id)) : [];
+  const missing =
+    status === "playing"
+      ? roster.filter((r) => !present.some((p) => p.id === r.id))
+      : [];
   const wrap = (el: React.ReactNode) => (
     <>
       {el}
       {missing.length > 0 && (
         <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
-          <span className="font-bold">📴 انقطع: {missing.map((m) => `${m.emoji} ${m.name}`).join("، ")}</span>
-          <span className="block text-sm opacity-80">يفتحون الموقع من نفس الجوال ويرجعون للعبة تلقائياً</span>
+          <span className="font-bold">
+            📴 انقطع: {missing.map((m) => `${m.emoji} ${m.name}`).join("، ")}
+          </span>
+          <span className="block text-sm opacity-80">
+            يفتحون الموقع من نفس الجوال ويرجعون للعبة تلقائياً
+          </span>
         </div>
       )}
     </>
@@ -282,8 +336,15 @@ export default function HostApp() {
         conn={conn}
         players={players}
         presenterId={presenterId}
-        onStart={() => setStatus("picking")}
-      />
+        onStart={() => {
+          setScreenOnly(false);
+          setStatus("picking");
+        }}
+        onScreenOnly={() => {
+          setScreenOnly(true);
+          setStatus("picking");
+        }}
+      />,
     );
   }
 
@@ -292,17 +353,24 @@ export default function HostApp() {
       <GamePicker
         code={code}
         players={players}
-        onBack={() => setStatus("lobby")}
+        screenOnly={screenOnly}
+        onBack={() => {
+          setScreenOnly(false);
+          setStatus("lobby");
+        }}
         onChoose={(c) => {
           setChoice(c);
           setResults(null);
-          if (TEAM_GAMES[c.kind] !== undefined) setStatus("teams");
+          if (screenOnly) {
+            setRoster([]);
+            setStatus("playing");
+          } else if (TEAM_GAMES[c.kind] !== undefined) setStatus("teams");
           else {
             setRoster(players);
             setStatus("playing");
           }
         }}
-      />
+      />,
     );
   }
 
@@ -315,11 +383,18 @@ export default function HostApp() {
         teams={teams}
         presenterId={presenterId}
         minPerTeam={TEAM_GAMES[choice.kind] ?? 1}
-        onRename={(id, name) => setTeams((t) => t.map((x) => (x.id === id ? { ...x, name } : x)))}
-        onMove={(playerId, team) => setAssign((a) => ({ ...a, [playerId]: team }))}
+        onRename={(id, name) =>
+          setTeams((t) => t.map((x) => (x.id === id ? { ...x, name } : x)))
+        }
+        onMove={(playerId, team) =>
+          setAssign((a) => ({ ...a, [playerId]: team }))
+        }
         onShuffle={() => {
           const ids = present.map((p) => p.id).sort(() => Math.random() - 0.5);
-          setAssign((a) => ({ ...a, ...Object.fromEntries(ids.map((id, i) => [id, i % 2 ? "b" : "a"])) }));
+          setAssign((a) => ({
+            ...a,
+            ...Object.fromEntries(ids.map((id, i) => [id, i % 2 ? "b" : "a"])),
+          }));
         }}
         onStart={() => {
           setRoster(players);
@@ -329,19 +404,40 @@ export default function HostApp() {
           setChoice(null);
           setStatus("picking");
         }}
-      />
+      />,
     );
   }
 
   if (status === "playing" && choice?.kind === "fastest") {
-    return wrap(<FastestHost ctx={ctx} code={code} category={choice.category} options={choice.options} />);
+    return wrap(
+      <FastestHost
+        ctx={ctx}
+        code={code}
+        category={choice.category}
+        options={choice.options}
+      />,
+    );
   }
   if (status === "playing" && choice?.kind === "board") {
-    return wrap(<BoardHost ctx={ctx} code={code} categories={choice.categories} options={choice.options} />);
+    return wrap(
+      <BoardHost
+        ctx={ctx}
+        code={code}
+        categories={choice.categories}
+        options={choice.options}
+      />,
+    );
   }
 
   if (status === "playing" && choice?.kind === "outsider") {
-    return wrap(<OutsiderHost ctx={ctx} code={code} categoryId={choice.categoryId} options={choice.options} />);
+    return wrap(
+      <OutsiderHost
+        ctx={ctx}
+        code={code}
+        categoryId={choice.categoryId}
+        options={choice.options}
+      />,
+    );
   }
   if (status === "playing" && choice?.kind === "taboo") {
     return wrap(<TabooHost ctx={ctx} code={code} options={choice.options} />);
@@ -350,7 +446,9 @@ export default function HostApp() {
     return wrap(<Top10Host ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "codenames") {
-    return wrap(<CodenamesHost ctx={ctx} code={code} options={choice.options} />);
+    return wrap(
+      <CodenamesHost ctx={ctx} code={code} options={choice.options} />,
+    );
   }
   if (status === "playing" && choice?.kind === "hive") {
     return wrap(<HiveHost ctx={ctx} code={code} options={choice.options} />);
@@ -374,13 +472,13 @@ export default function HostApp() {
     return wrap(
       <ResultsHost
         results={results}
-        teams={teams}
+        teams={screenOnly ? DEFAULT_TEAMS : teams}
         onAgain={() => {
           setResults(null);
           setChoice(null);
           setStatus("picking");
         }}
-      />
+      />,
     );
   }
 

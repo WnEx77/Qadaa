@@ -4,8 +4,20 @@ import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
-import { type PlayerAction, type TeamId, type Top10State, ar, otherTeam } from "@/lib/room";
-import { type Top10List, closeness, matchGuess, pickLists, slotPoints } from "@/lib/top10";
+import {
+  type PlayerAction,
+  type TeamId,
+  type Top10State,
+  ar,
+  otherTeam,
+} from "@/lib/room";
+import {
+  type Top10List,
+  closeness,
+  matchGuess,
+  pickLists,
+  slotPoints,
+} from "@/lib/top10";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
@@ -25,7 +37,12 @@ type Core = {
   seq: number;
 };
 
-const startCore = (round: number, size: number, turn: TeamId, prev?: Core): Core => ({
+const startCore = (
+  round: number,
+  size: number,
+  turn: TeamId,
+  prev?: Core,
+): Core => ({
   round,
   revealed: Array(size).fill(null),
   turn,
@@ -37,14 +54,25 @@ const startCore = (round: number, size: number, turn: TeamId, prev?: Core): Core
   seq: (prev?.seq ?? 0) + 1,
 });
 
-export default function Top10Host({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
+export default function Top10Host({
+  ctx,
+  code,
+  options,
+}: {
+  ctx: HostContext;
+  code: string;
+  options?: GameOptions;
+}) {
   const [{ ROUNDS, TURN_MS }] = useState(() => ({
     ROUNDS: opt("top10", options, "rounds"),
     TURN_MS: opt("top10", options, "seconds") * 1000,
   }));
-  const { players, teams, onAction, publish, finish } = ctx;
+  const { players, teams, onAction, publish, finish, screenOnly } = ctx;
+  const [typed, setTyped] = useState("");
   const [lists] = useState<Top10List[]>(() => pickLists(ROUNDS));
-  const [core, setCore] = useState<Core>(() => startCore(0, lists[0].answers.length, "a"));
+  const [core, setCore] = useState<Core>(() =>
+    startCore(0, lists[0].answers.length, "a"),
+  );
   const [secsLeft, setSecsLeft] = useState(TURN_MS / 1000);
   const endsAt = useRef(0);
 
@@ -53,7 +81,9 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
   const points = list.answers.map((_, i) => slotPoints(i, size));
 
   // الفرق اللي فيها لاعبين: لو فريق فاضي، الدور يبقى عند الثاني
-  const activeTeams = (["a", "b"] as TeamId[]).filter((t) => players.some((p) => p.team === t));
+  const activeTeams = screenOnly
+    ? (["a", "b"] as TeamId[])
+    : (["a", "b"] as TeamId[]).filter((t) => players.some((p) => p.team === t));
   const activeRef = useRef(activeTeams);
   const playersRef = useRef(players);
   useEffect(() => {
@@ -71,15 +101,23 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
     return `${x.emoji} ${x.name}`;
   };
 
-  /** تخمين من جوال */
+  /** تخمين من جوال، أو من الشاشة (from = "screen") في وضع الشاشة بس */
   const applyGuess = useCallback(
     (c: Core, text: string, from: string): Core => {
+      if (c.phase !== "guess") return c;
+      const t = teams.find((x) => x.id === c.turn)!;
       const player = playersRef.current.find((p) => p.id === from);
-      if (!player || player.team !== c.turn || c.phase !== "guess") return c;
+      const who =
+        from === "screen"
+          ? `${t.emoji} ${t.name}`
+          : player && player.team === c.turn
+            ? `${player.emoji} ${player.name}`
+            : null;
+      if (!who) return c;
       const clean = text.trim().slice(0, 40);
       if (!clean) return c;
       const slot = matchGuess(clean, list.answers);
-      const base = { text: clean, team: c.turn, name: `${player.emoji} ${player.name}` };
+      const base = { text: clean, team: c.turn, name: who };
       if (slot >= 0 && c.revealed[slot] === null) {
         const revealed = [...c.revealed];
         revealed[slot] = c.turn;
@@ -107,7 +145,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
         seq: c.seq + 1,
       };
     },
-    [list, size],
+    [list, size, teams],
   );
 
   // تخمينات الجوالات
@@ -167,12 +205,19 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       listId: list.id,
       title: list.title,
       slots: list.answers.map((a, i) =>
-        core.revealed[i] ? { text: a[0], team: core.revealed[i]! } : core.phase === "roundEnd" ? { text: a[0], team: "none" } : null,
+        core.revealed[i]
+          ? { text: a[0], team: core.revealed[i]! }
+          : core.phase === "roundEnd"
+            ? { text: a[0], team: "none" }
+            : null,
       ),
       points,
       turn: core.turn,
       // من المؤقت مباشرة، عشان أول رسالة بعد تغيّر الدور ما تطلع بالرقم القديم
-      secsLeft: core.phase === "guess" ? Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000)) : 0,
+      secsLeft:
+        core.phase === "guess"
+          ? Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000))
+          : 0,
       scores: core.scores,
       last: core.last,
       seq: core.seq,
@@ -182,7 +227,12 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
 
   const endGame = (c: Core) => {
     const ps = playersRef.current
-      .map((p) => ({ name: p.name, emoji: p.emoji, team: p.team, score: c.byPlayer[p.id] ?? 0 }))
+      .map((p) => ({
+        name: p.name,
+        emoji: p.emoji,
+        team: p.team,
+        score: c.byPlayer[p.id] ?? 0,
+      }))
       .sort((x, y) => y.score - x.score);
     finish({ kind: "top10", teamScores: c.scores, players: ps });
   };
@@ -190,7 +240,12 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
   const nextRound = () => {
     if (core.round + 1 >= lists.length) return endGame(core);
     const r = core.round + 1;
-    const first: TeamId = activeRef.current.length === 1 ? activeRef.current[0] : r % 2 === 0 ? "a" : "b";
+    const first: TeamId =
+      activeRef.current.length === 1
+        ? activeRef.current[0]
+        : r % 2 === 0
+          ? "a"
+          : "b";
     setCore(startCore(r, lists[r].answers.length, first, core));
   };
 
@@ -213,12 +268,16 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       const revealed = [...c.revealed];
       revealed[best] = l.team;
       const p = slotPoints(best, size);
-      const from = playersRef.current.find((x) => `${x.emoji} ${x.name}` === l.name)?.id;
+      const from = playersRef.current.find(
+        (x) => `${x.emoji} ${x.name}` === l.name,
+      )?.id;
       return {
         ...c,
         revealed,
         scores: { ...c.scores, [l.team]: c.scores[l.team] + p },
-        byPlayer: from ? { ...c.byPlayer, [from]: (c.byPlayer[from] ?? 0) + p } : c.byPlayer,
+        byPlayer: from
+          ? { ...c.byPlayer, [from]: (c.byPlayer[from] ?? 0) + p }
+          : c.byPlayer,
         last: { ...l, slot: best },
         misses: 0,
         phase: revealed.every((r) => r !== null) ? "roundEnd" : c.phase,
@@ -228,13 +287,28 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
   };
 
   const skipTurn = () =>
-    setCore((c) => (c.phase === "guess" ? { ...c, turn: passTurn(c.turn), last: null, seq: c.seq + 1 } : c));
-  const revealRest = () => setCore((c) => ({ ...c, phase: "roundEnd", seq: c.seq + 1 }));
+    setCore((c) =>
+      c.phase === "guess"
+        ? { ...c, turn: passTurn(c.turn), last: null, seq: c.seq + 1 }
+        : c,
+    );
+  const revealRest = () =>
+    setCore((c) => ({ ...c, phase: "roundEnd", seq: c.seq + 1 }));
 
   const last = core.last;
   const half = Math.ceil(size / 2);
-  const columns = [list.answers.slice(0, half).map((a, i) => i), list.answers.slice(half).map((a, i) => i + half)];
-  const mood = core.phase === "roundEnd" ? "wow" : last?.slot !== undefined && last.slot >= 0 ? "happy" : last ? "sad" : "think";
+  const columns = [
+    list.answers.slice(0, half).map((a, i) => i),
+    list.answers.slice(half).map((a, i) => i + half),
+  ];
+  const mood =
+    core.phase === "roundEnd"
+      ? "wow"
+      : last?.slot !== undefined && last.slot >= 0
+        ? "happy"
+        : last
+          ? "sad"
+          : "think";
 
   return (
     <HostShell
@@ -245,15 +319,28 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
             جولة {ar(core.round + 1)} من {ar(lists.length)}
           </span>
-          <button type="button" onClick={() => endGame(core)} className="rounded-full bg-white px-4 py-2 text-[15px] underline">
+          <button
+            type="button"
+            onClick={() => endGame(core)}
+            className="rounded-full bg-white px-4 py-2 text-[15px] underline"
+          >
             إنهاء
           </button>
         </span>
       }
     >
-      <RoundSplash key={`splash${core.round}`} text={`الجولة ${ar(core.round + 1)}`} sub={list.title} />
-      <div key={`head${core.round}`} className="anim-in flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-5xl leading-tight md:text-6xl">{list.title}</h1>
+      <RoundSplash
+        key={`splash${core.round}`}
+        text={`الجولة ${ar(core.round + 1)}`}
+        sub={list.title}
+      />
+      <div
+        key={`head${core.round}`}
+        className="anim-in flex flex-wrap items-center justify-between gap-4"
+      >
+        <h1 className="font-display text-5xl leading-tight md:text-6xl">
+          {list.title}
+        </h1>
         <div className="flex gap-3">
           {(["a", "b"] as TeamId[]).map((t) => (
             <div
@@ -261,7 +348,9 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
               className={`flex items-center gap-3 rounded-[22px] px-5 py-2 ${t === "a" ? "-rotate-1 bg-saffron" : "rotate-1 bg-mint"} ${core.turn === t && core.phase === "guess" ? "ring-4 ring-coffee" : ""}`}
             >
               <span className="font-display text-3xl">{teamName(t)}</span>
-              <span className="font-display text-4xl leading-none">{ar(core.scores[t])}</span>
+              <span className="font-display text-4xl leading-none">
+                {ar(core.scores[t])}
+              </span>
             </div>
           ))}
         </div>
@@ -274,7 +363,14 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
               {col.map((i) => {
                 const who = core.revealed[i];
                 const shown = who || core.phase === "roundEnd";
-                const bg = who === "a" ? "bg-saffron" : who === "b" ? "bg-mint" : shown ? "bg-sand opacity-70" : "bg-coffee text-paper";
+                const bg =
+                  who === "a"
+                    ? "bg-saffron"
+                    : who === "b"
+                      ? "bg-mint"
+                      : shown
+                        ? "bg-sand opacity-70"
+                        : "bg-coffee text-paper";
                 const fresh = last?.slot === i;
                 return (
                   <div
@@ -284,9 +380,17 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper font-display text-2xl text-coffee">
                       {ar(i + 1)}
                     </span>
-                    <span className="flex-1 font-display text-3xl">{shown ? list.answers[i][0] : "؟ ؟ ؟"}</span>
-                    {who && <span className="text-2xl">{teams.find((t) => t.id === who)?.emoji}</span>}
-                    <span className="rounded-full bg-paper/80 px-3 py-0.5 text-lg font-bold text-coffee">{ar(points[i])}</span>
+                    <span className="flex-1 font-display text-3xl">
+                      {shown ? list.answers[i][0] : "؟ ؟ ؟"}
+                    </span>
+                    {who && (
+                      <span className="text-2xl">
+                        {teams.find((t) => t.id === who)?.emoji}
+                      </span>
+                    )}
+                    <span className="rounded-full bg-paper/80 px-3 py-0.5 text-lg font-bold text-coffee">
+                      {ar(points[i])}
+                    </span>
                   </div>
                 );
               })}
@@ -303,15 +407,56 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
               >
                 {teamName(core.turn)}
               </span>
-              <span className={`flex items-center gap-2 rounded-[20px] px-5 py-2 text-white ${secsLeft <= 5 ? "bg-shemagh" : "bg-coffee"}`}>
+              <span
+                className={`flex items-center gap-2 rounded-[20px] px-5 py-2 text-white ${secsLeft <= 5 ? "bg-shemagh" : "bg-coffee"}`}
+              >
                 <span className="text-3xl">⏱️</span>
-                <span className="font-display text-5xl leading-none">{ar(secsLeft)}</span>
+                <span className="font-display text-5xl leading-none">
+                  {ar(secsLeft)}
+                </span>
               </span>
-              <span className="text-lg">اكتبوا جوابكم من الجوال 📱</span>
+              {screenOnly ? (
+                <form
+                  className="flex w-full max-w-[340px] flex-col gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!typed.trim()) return;
+                    setCore((c) => applyGuess(c, typed, "screen"));
+                    setTyped("");
+                  }}
+                >
+                  <label className="text-lg" htmlFor="top10-screen-guess">
+                    قولوا جوابكم، واكتبوه هنا ⌨️
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="top10-screen-guess"
+                      value={typed}
+                      onChange={(e) => setTyped(e.target.value)}
+                      maxLength={40}
+                      autoComplete="off"
+                      autoFocus
+                      className="min-w-0 flex-1 rounded-[16px] bg-white px-4 py-3 text-2xl ring-2 ring-coffee/20 focus:outline-none focus:ring-coffee"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="أرسل الجواب"
+                      disabled={!typed.trim()}
+                      className="rounded-[16px] bg-coffee px-5 font-display text-2xl text-paper disabled:opacity-50"
+                    >
+                      ✔
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <span className="text-lg">اكتبوا جوابكم من الجوال 📱</span>
+              )}
             </>
           ) : (
             <span className="font-display text-4xl">
-              {core.revealed.every((r) => r !== null) ? "كمّلتوا القائمة! 🔥" : "هذي القائمة كاملة 👀"}
+              {core.revealed.every((r) => r !== null)
+                ? "كمّلتوا القائمة! 🔥"
+                : "هذي القائمة كاملة 👀"}
             </span>
           )}
 
@@ -331,17 +476,33 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
           </div>
 
           <div className="flex flex-wrap justify-center gap-2">
-            {last && last.slot < 0 && !last.dup && !last.timeout && core.phase === "guess" && (
-              <button type="button" onClick={acceptLast} className="rounded-full bg-cardamom px-4 py-2 font-bold text-white">
-                ✅ احسبها صح
-              </button>
-            )}
+            {last &&
+              last.slot < 0 &&
+              !last.dup &&
+              !last.timeout &&
+              core.phase === "guess" && (
+                <button
+                  type="button"
+                  onClick={acceptLast}
+                  className="rounded-full bg-cardamom px-4 py-2 font-bold text-white"
+                >
+                  ✅ احسبها صح
+                </button>
+              )}
             {core.phase === "guess" && (
               <>
-                <button type="button" onClick={skipTurn} className="rounded-full bg-white px-4 py-2 font-medium">
+                <button
+                  type="button"
+                  onClick={skipTurn}
+                  className="rounded-full bg-white px-4 py-2 font-medium"
+                >
                   ⏭️ عدّ الدور
                 </button>
-                <button type="button" onClick={revealRest} className="rounded-full bg-white px-4 py-2 font-medium">
+                <button
+                  type="button"
+                  onClick={revealRest}
+                  className="rounded-full bg-white px-4 py-2 font-medium"
+                >
                   👀 اكشف الباقي
                 </button>
               </>
@@ -352,7 +513,9 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
                 onClick={nextRound}
                 className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
               >
-                {core.round + 1 >= lists.length ? "النتيجة 🏆" : "الجولة الجاية ←"}
+                {core.round + 1 >= lists.length
+                  ? "النتيجة 🏆"
+                  : "الجولة الجاية ←"}
               </button>
             )}
           </div>
