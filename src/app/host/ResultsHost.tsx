@@ -4,7 +4,13 @@ import { useEffect } from "react";
 import { sfx } from "@/lib/sound";
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
-import { GAME_TITLES, type Results, type Team, type TeamId, ar } from "@/lib/room";
+import {
+  GAME_TITLES,
+  type Results,
+  type Team,
+  type TeamId,
+  ar,
+} from "@/lib/room";
 import HostShell from "./HostShell";
 
 export function winnerOf(r: Results): TeamId | "tie" {
@@ -15,16 +21,27 @@ export function winnerOf(r: Results): TeamId | "tie" {
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
-export default function ResultsHost({ results, teams, onAgain }: { results: Results; teams: Team[]; onAgain: () => void }) {
+export default function ResultsHost({
+  results,
+  teams,
+  onAgain,
+}: {
+  results: Results;
+  teams: Team[];
+  onAgain: () => void;
+}) {
   useEffect(() => sfx.win(), []);
   const w = winnerOf(results);
   const team = (t: TeamId) => teams.find((x) => x.id === t)!;
   const top =
-    results.kind === "fastest" || results.kind === "outsider" || results.kind === "top10"
+    results.kind === "fastest" ||
+    results.kind === "outsider" ||
+    results.kind === "top10"
       ? results.players.filter((p) => p.score > 0).slice(0, 3)
       : [];
   const ranked = results.players.slice(0, 8);
-  const champ = ranked[0];
+  // محد ياخذ الكأس لو الكل صفر (مثل لما تنتهي اللعبة قبل وقتها)
+  const champ = ranked[0]?.score > 0 ? ranked[0] : undefined;
 
   return (
     <HostShell title={GAME_TITLES[results.kind]}>
@@ -57,15 +74,26 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
                 style={{ animationDelay: `${i * 90}ms` }}
               >
                 <span className="font-display text-3xl">
-                  {results.kind === "mafia" ? (p.score ? "🏆" : "💀") : (MEDALS[i] ?? `${ar(i + 1)}.`)} {p.emoji} {p.name}
+                  {results.kind === "mafia"
+                    ? p.score
+                      ? "🏆"
+                      : "💀"
+                    : p.score > 0
+                      ? (MEDALS[i] ?? `${ar(i + 1)}.`)
+                      : ""}{" "}
+                  {p.emoji} {p.name}
                 </span>
-                {results.kind !== "mafia" && <span className="font-display text-4xl">{ar(p.score)}</span>}
+                {results.kind !== "mafia" && (
+                  <span className="font-display text-4xl">{ar(p.score)}</span>
+                )}
               </div>
             ))}
           </div>
         ) : (
           <div className="flex min-w-[320px] flex-col gap-4">
-            <h1 className="font-display text-6xl">{w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}</h1>
+            <h1 className="font-display text-6xl">
+              {w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}
+            </h1>
             {(["a", "b"] as TeamId[])
               .sort((x, y) => results.teamScores[y] - results.teamScores[x])
               .map((t, i) => (
@@ -76,7 +104,9 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
                   <span className="font-display text-4xl">
                     {team(t).emoji} {team(t).name}
                   </span>
-                  <span className="font-display text-5xl">{ar(results.teamScores[t])}</span>
+                  <span className="font-display text-5xl">
+                    {ar(results.teamScores[t])}
+                  </span>
                 </div>
               ))}
             {top.length > 0 && (
@@ -102,7 +132,11 @@ export default function ResultsHost({ results, teams, onAgain }: { results: Resu
         >
           ☕ انبسطتوا؟ قهووا دلّول
         </a>
-        <a href="/feedback" target="_blank" className="rounded-full bg-white px-5 py-3 text-lg font-medium">
+        <a
+          href="/feedback"
+          target="_blank"
+          className="rounded-full bg-white px-5 py-3 text-lg font-medium"
+        >
           💬 قولوا رأيكم
         </a>
         <button

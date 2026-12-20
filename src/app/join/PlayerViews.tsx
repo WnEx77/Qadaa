@@ -873,7 +873,7 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
       /* ألغى المشاركة */
     }
   };
-  const won = rank === 0;
+  const won = rank === 0 && (me?.score ?? 0) > 0;
   return (
     <>
       <Center
@@ -882,7 +882,7 @@ function SoloResults({ room, myId }: { room: RoomState; myId: string | null }) {
           r.headline ??
           (won
             ? "أنت الأول! 🏆"
-            : me
+            : me && me.score > 0
               ? `مركزك ${ar(rank + 1)} من ${ar(r.players.length)}`
               : "انتهت اللعبة")
         }
