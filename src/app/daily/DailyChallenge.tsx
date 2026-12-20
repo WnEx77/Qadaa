@@ -316,7 +316,7 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
 
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link href="/host" className="rounded-full bg-shemagh px-5 py-2.5 font-medium text-white">
-          🎲 العبوا مع الجمعة
+          🎲 العب لعبة جديدة
         </Link>
         <SupportButton />
       </div>
