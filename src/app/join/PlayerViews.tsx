@@ -532,7 +532,9 @@ export function OutsiderPlayer({
       );
     return (
       <>
-        <p className="font-display text-3xl">خمّن السالفة! 🤔</p>
+        <p className="font-display text-3xl">
+          {game.caught ? "كشفوك! خمّن السالفة وتفوز 🤔" : "ما كشفوك 😎 خمّن السالفة وخذ نقاط زيادة"}
+        </p>
         <div className="grid grid-cols-2 gap-2">
           {game.guessOptions.map((w) => (
             <button

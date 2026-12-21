@@ -47,6 +47,9 @@ function makeSetup(players: PlayerMeta[], categoryId: string | null): Setup {
   };
 }
 
+/** نقاط زيادة للي برا السالفة لو ما انكشف وخمّن السالفة صح */
+const GUESS_BONUS = 2;
+
 export default function OutsiderHost({
   ctx,
   code,
@@ -201,7 +204,13 @@ export default function OutsiderHost({
   const finishGame = () => {
     const scores: Record<string, number> = {};
     for (const p of players) {
-      if (p.id === outsiderId) scores[p.id] = outsiderWins ? 3 : 0;
+      // ما انكشف: فاز (٣)، ولو خمّن السالفة صح ياخذ ٢ زيادة. انكشف: يفوز بس لو خمّنها
+      if (p.id === outsiderId)
+        scores[p.id] = caught
+          ? guess?.correct
+            ? 3
+            : 0
+          : 3 + (guess?.correct ? GUESS_BONUS : 0);
       else scores[p.id] = votes[p.id] === outsiderId ? 1 : 0;
     }
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
@@ -267,7 +276,7 @@ export default function OutsiderHost({
             {phase === "reveal" &&
               (caught
                 ? "كشفتوه! بس عنده فرصة أخيرة 😏"
-                : "طاح الصوت على غلط! 😂")}
+                : "فلت منكم! 😂 بس السالفة ما تنكشف للحين")}
             {phase === "guess" && "يا برا السالفة، خمّن الكلمة من جوالك!"}
             {phase === "done" &&
               (outsiderWins ? "برا السالفة فاز! 😎" : "مبروك، كشفتوه! 🎉")}
@@ -394,28 +403,30 @@ export default function OutsiderHost({
                     </div>
                   ))}
               </div>
-              {phase === "reveal" &&
-                (caught ? (
-                  <button
-                    type="button"
-                    onClick={startGuess}
-                    className="self-start rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
-                  >
-                    فرصته الأخيرة: يخمّن السالفة ←
-                  </button>
-                ) : (
+              {phase === "reveal" && (
+                <button
+                  type="button"
+                  onClick={startGuess}
+                  className="self-start rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
+                >
+                  {caught
+                    ? "فرصته الأخيرة: يخمّن السالفة ←"
+                    : `يخمّن السالفة من أجوبتكم، ولو جابها +${ar(GUESS_BONUS)} ←`}
+                </button>
+              )}
+              {phase === "guess" && (
+                <>
+                  <p className="text-2xl">
+                    ⏳ ننتظر {name(outsiderId)} يخمّن من جواله…
+                  </p>
                   <button
                     type="button"
                     onClick={() => done(null)}
-                    className="self-start rounded-[18px] bg-white px-6 py-3 font-display text-2xl"
+                    className="self-start text-[15px] opacity-70"
                   >
-                    اكشف السالفة ←
+                    تخطّى التخمين واكشف السالفة
                   </button>
-                ))}
-              {phase === "guess" && (
-                <p className="text-2xl">
-                  ⏳ ننتظر {name(outsiderId)} يخمّن من جواله…
-                </p>
+                </>
               )}
               {phase === "done" && (
                 <>
@@ -424,7 +435,11 @@ export default function OutsiderHost({
                   </p>
                   {guess?.correct != null && (
                     <p className="text-2xl">
-                      {guess.correct ? "وخمّنها صح! 😱" : "وخمّنها غلط! 😅"}
+                      {guess.correct
+                        ? caught
+                          ? "وخمّنها صح! 😱"
+                          : `وخمّنها صح بعد! +${ar(GUESS_BONUS)} 😱`
+                        : "وخمّنها غلط! 😅"}
                     </p>
                   )}
                   <button
