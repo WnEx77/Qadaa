@@ -273,6 +273,8 @@ export type ProverbState = {
   /** اللي غلطوا بهالمثل وما يقدرون يضغطون مرة ثانية */
   locked: string[];
   secsLeft: number;
+  /** خلص الوقت: ما ننتقل لحالنا، ننتظر الشاشة أو المقدّم يقررون */
+  timeUp?: boolean;
   scores: Record<string, number>;
   players: { id: string; name: string; emoji: string }[];
   result: {

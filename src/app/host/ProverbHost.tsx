@@ -75,7 +75,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       }
       setShowAnswer(false);
       endsAt.current = gameNow() + REVEAL_SECONDS * 1000;
-      setCore((x) => ({ ...x, phase: "reveal", secsLeft: REVEAL_SECONDS, showStart: true, buzz: null, result }));
+      setCore((x) => ({ ...x, phase: "reveal", secsLeft: REVEAL_SECONDS, timeUp: false, showStart: true, buzz: null, result }));
     },
     [list],
   );
@@ -109,11 +109,18 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         showStart: true,
         buzz: null,
         secsLeft: openSeconds,
+        timeUp: false,
         result: { kind: timeout ? "timeout" : "wrong", by: id },
       }));
     },
     [reveal, openSeconds],
   );
+
+  /** محد جاوب: ينكشف المثل (بعد ما يخلص الوقت) */
+  const revealNobody = useCallback(() => {
+    sfx.wrong();
+    reveal({ kind: coreRef.current.locked.length ? "wrong" : "nobody", by: null });
+  }, [reveal]);
 
   const next = useCallback(() => {
     const c = coreRef.current;
@@ -139,10 +146,12 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       if (phase === "countdown") {
         endsAt.current = gameNow() + openSeconds * 1000;
         sfx.whoosh();
-        setCore((x) => ({ ...x, phase: "open", seq: x.seq + 1, showStart: true, secsLeft: openSeconds }));
-      } else if (phase === "open") reveal({ kind: coreRef.current.locked.length ? "wrong" : "nobody", by: null });
-      else if (phase === "buzzed" && answerSeconds) verdict(false, true);
-      else if (phase === "reveal") next();
+        setCore((x) => ({ ...x, phase: "open", seq: x.seq + 1, showStart: true, secsLeft: openSeconds, timeUp: false }));
+      } else if (phase === "open" || (phase === "buzzed" && answerSeconds)) {
+        // خلص الوقت: ما ننتقل لحالنا، الشاشة أو المقدّم يقررون
+        sfx.tick();
+        setCore((x) => (x.phase === phase ? { ...x, timeUp: true } : x));
+      } else if (phase === "reveal") next();
     }, 200);
     return () => clearInterval(t);
   }, [list, core.phase, core.seq, core.index, openSeconds, answerSeconds, reveal, verdict, next]);
@@ -160,15 +169,17 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         endsAt.current = gameNow() + (answerSeconds || 0) * 1000;
         setCore((x) =>
           x.phase === "open" && x.seq === a.seq
-            ? { ...x, phase: "buzzed", showStart: false, buzz: { id: p.id, name: `${p.emoji} ${p.name}` }, secsLeft: answerSeconds, result: null }
+            ? { ...x, phase: "buzzed", showStart: false, buzz: { id: p.id, name: `${p.emoji} ${p.name}` }, secsLeft: answerSeconds, timeUp: false, result: null }
             : x,
         );
       } else if (a.type === "verdict" && a.from === presenterId && a.seq === c.seq) {
-        verdict(a.ok);
+        // بعد ما يخلص وقت الجرس: «محد جاوب» تكشف المثل
+        if (c.phase === "open" && c.timeUp) revealNobody();
+        else verdict(a.ok);
       }
     });
     return () => onAction(null);
-  }, [onAction, players, presenterId, answerSeconds, verdict]);
+  }, [onAction, players, presenterId, answerSeconds, verdict, revealNobody]);
 
   // المقدّم يشوف المثل كامل بجواله
   useEffect(() => {
@@ -270,9 +281,23 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
               <h1 key={core.seq} className="pop-in font-display text-[clamp(48px,6.5vw,96px)] leading-tight">
                 {item.start} <span className="text-shemagh">…</span>
               </h1>
-              <span className={`rounded-full px-5 py-2 font-display text-3xl ${core.secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}>
-                ⏱️ {ar(core.secsLeft)}
-              </span>
+              {core.timeUp ? (
+                <div className="flex flex-col items-center gap-3">
+                  <span className="rounded-full bg-shemagh px-5 py-2 font-display text-3xl text-white">⏰ خلص الوقت</span>
+                  <span className="text-xl">الجرس للحين مفتوح. أحد عرفه؟ وإلا اكشفوه</span>
+                  <button
+                    type="button"
+                    onClick={revealNobody}
+                    className="rounded-[18px] bg-coffee px-8 py-3 font-display text-2xl text-paper"
+                  >
+                    🙅 محد جاوب، اكشف المثل
+                  </button>
+                </div>
+              ) : (
+                <span className={`rounded-full px-5 py-2 font-display text-3xl ${core.secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}>
+                  ⏱️ {ar(core.secsLeft)}
+                </span>
+              )}
             </>
           )}
 
@@ -286,7 +311,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
                   key={core.secsLeft}
                   className={`count-pop rounded-full px-5 py-2 font-display text-4xl ${core.secsLeft <= 3 ? "bg-shemagh text-white" : "bg-white"}`}
                 >
-                  ⏱️ {ar(core.secsLeft)}
+                  {core.timeUp ? "⏰ خلص وقته، احكموا" : `⏱️ ${ar(core.secsLeft)}`}
                 </span>
               )}
               <div className="flex flex-wrap justify-center gap-2">

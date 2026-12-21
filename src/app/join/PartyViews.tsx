@@ -437,6 +437,18 @@ export function ProverbPlayer({
               </button>
             </div>
           </>
+        ) : game.phase === "open" && game.timeUp ? (
+          <>
+            <p className="text-center font-display text-3xl">⏰ خلص الوقت</p>
+            <p className="text-center">الجرس للحين مفتوح. لو محد عرفه اكشفوه</p>
+            <button
+              type="button"
+              onClick={() => send({ type: "verdict", from: myId, seq: game.seq, ok: false })}
+              className="h-16 rounded-2xl bg-coffee font-display text-2xl text-paper"
+            >
+              🙅 محد جاوب، اكشف المثل
+            </button>
+          </>
         ) : (
           <Center mood="think" title="ننتظر الجرس 🔔" body={`مثل ${ar(game.index + 1)} من ${ar(game.total)}`} />
         )}

@@ -180,8 +180,11 @@ export default function DrawHost({
     [seconds],
   );
 
-  const reveal = useCallback(() => {
+  // لما يخلص الوقت ننتظر الشاشة تضغط «الرسمة الجاية»، ولما الكل يعرفها ننتقل لحالنا
+  const [waitNext, setWaitNext] = useState(false);
+  const reveal = useCallback((byTime = false) => {
     if (phaseRef.current !== "draw") return;
+    setWaitNext(byTime);
     setPhase("reveal");
     endsAt.current = gameNow() + REVEAL_SECONDS * 1000;
     if (guessedRef.current.length) sfx.correct();
@@ -254,11 +257,11 @@ export default function DrawHost({
       if (phase === "draw" && hints) hint(left);
       if (left > 0) return;
       if (phase === "choose") choose(Math.floor(Math.random() * 3));
-      else if (phase === "draw") reveal();
-      else if (phase === "reveal") nextTurn();
+      else if (phase === "draw") reveal(true);
+      else if (phase === "reveal" && !waitNext) nextTurn();
     }, 250);
     return () => clearInterval(t);
-  }, [phase, choose, reveal, nextTurn, hint, hints]);
+  }, [phase, choose, reveal, nextTurn, hint, hints, waitNext]);
 
   /* ———— التخمينات من الجوالات ———— */
   useEffect(() => {
@@ -546,7 +549,7 @@ export default function DrawHost({
           {phase === "draw" && (
             <button
               type="button"
-              onClick={reveal}
+              onClick={() => reveal(true)}
               className="self-start text-[15px] underline opacity-70"
             >
               اكشف الكلمة الحين

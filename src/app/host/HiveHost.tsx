@@ -244,15 +244,16 @@ export default function HiveHost({
     const tick = () => {
       const s = Math.max(0, Math.ceil((endsAt - gameNow()) / 1000));
       setSecs(s);
+      // خلص الوقت: ما نحسبها غلط لحالنا، الشاشة أو المقدّم يحكمون
       if (s === 0) {
         clearInterval(t);
-        judge(false);
+        sfx.tick();
       }
     };
     const t = setInterval(tick, 250);
     tick();
     return () => clearInterval(t);
-  }, [answerSeconds, buzzKey, judge]);
+  }, [answerSeconds, buzzKey]);
 
   useEffect(() => {
     if (!letters.length) return;
@@ -487,7 +488,7 @@ export default function HiveHost({
                         className={`count-pop self-start rounded-full px-5 py-2 font-display text-4xl ${timeLeft <= 3 ? "bg-shemagh text-white" : "bg-sand"}`}
                         key={timeLeft}
                       >
-                        ⏱️ {ar(timeLeft)}
+                        {timeLeft > 0 ? `⏱️ ${ar(timeLeft)}` : "⏰ خلص وقته، احكموا"}
                       </span>
                     )}
                     <span className="text-xl">
