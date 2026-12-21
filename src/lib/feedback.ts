@@ -1,5 +1,6 @@
 import { SUPPORT_EMAIL } from "./games";
 import { supabase } from "./room";
+import { closeToast, toast } from "@/components/Dialogs";
 
 export type Feedback = {
   kind: "report" | "suggestion";
@@ -23,6 +24,8 @@ async function emailIt(subject: string, fields: Record<string, string>): Promise
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ _subject: subject, _template: "table", _captcha: "false", ...fields }),
+      // يكمل الإرسال حتى لو قفل الصفحة
+      keepalive: true,
     });
     if (!res.ok) return false;
     const data = (await res.json().catch(() => null)) as { success?: string | boolean } | null;
@@ -79,8 +82,15 @@ export async function sendFeedback(f: Feedback): Promise<{ ok: true } | { ok: fa
       return false;
     }
   };
-  const [mailed, saved] = await Promise.all([emailIt(subject, fields), saveIt()]);
-  if (mailed || saved) return { ok: true };
+  const busy = toast({ title: "دلّول يرسل…", mood: "think", busy: true });
+  // الحفظ في القاعدة سريع، والإيميل (FormSubmit) ياخذ ثواني: ما ننتظره لو انحفظ
+  const mail = emailIt(subject, fields);
+  const saved = await saveIt();
+  if (saved || (await mail)) {
+    toast({ title: "وصل! شكراً لك 🙏", mood: "wow" }, busy);
+    return { ok: true };
+  }
+  closeToast(busy);
 
   const body = [
     f.questionText ? `السؤال: ${f.questionText}` : "",
