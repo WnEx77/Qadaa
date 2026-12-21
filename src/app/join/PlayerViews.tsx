@@ -409,7 +409,9 @@ export function OutsiderPlayer({
   send: Send;
 }) {
   const [shown, setShown] = useState(false);
-  const [voted, setVoted] = useState<string | null>(null);
+  const [voted, setVoted] = useState<{ round: number; id: string } | null>(
+    null,
+  );
   const [guessed, setGuessed] = useState<string | null>(null);
   const inRound = game.players.some((p) => p.id === myId);
   const ready = game.readyIds.includes(myId);
@@ -496,19 +498,25 @@ export function OutsiderPlayer({
   }
 
   if (game.phase === "vote") {
-    const done = voted !== null || game.votedIds.includes(myId);
+    const round = game.voteRound ?? 0;
+    const done = voted?.round === round || game.votedIds.includes(myId);
     if (done)
       return <Center mood="think" title="صوّتت ✅" body="ننتظر الباقين…" />;
+    const choices = game.candidates
+      ? others.filter((p) => game.candidates!.includes(p.id))
+      : others;
     return (
       <>
-        <p className="font-display text-3xl">مين برا السالفة؟ 🗳️</p>
+        <p className="font-display text-3xl">
+          {game.candidates ? "⚖️ تعادل! صوّت مرة ثانية" : "مين برا السالفة؟ 🗳️"}
+        </p>
         <div className="flex flex-col gap-2">
-          {others.map((p) => (
+          {choices.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => {
-                setVoted(p.id);
+                setVoted({ round, id: p.id });
                 send({ type: "vote", from: myId, target: p.id });
               }}
               className="h-14 rounded-2xl bg-white text-xl font-medium active:scale-95"

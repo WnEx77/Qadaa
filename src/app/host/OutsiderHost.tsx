@@ -54,6 +54,33 @@ function makeSetup(
   };
 }
 
+type Revote = { candidates: string[]; locked: string[] };
+
+function tallyOf(v: Record<string, string>) {
+  const t: Record<string, number> = {};
+  for (const target of Object.values(v)) t[target] = (t[target] ?? 0) + 1;
+  return t;
+}
+/** الأصوات من الأكثر للأقل (وفي الجولة الثانية: المتعادلين بس) */
+function topOf(v: Record<string, string>, only: string[] | null) {
+  return Object.entries(tallyOf(v))
+    .filter(([id]) => !only || only.includes(id))
+    .sort((a, b) => b[1] - a[1]);
+}
+/** ينكشف أكثر واحد (أو اثنين) أصوات، بشرط ما يتعادلون مع اللي بعدهم */
+function boundary(top: [string, number][], slots: number) {
+  return top
+    .filter((e, i) => i < slots && e[1] > (top[slots]?.[1] ?? 0))
+    .map((e) => e[0]);
+}
+function exposedOf(v: Record<string, string>, rv: Revote | null, k: number) {
+  if (!rv) return boundary(topOf(v, null), k);
+  return [
+    ...rv.locked,
+    ...boundary(topOf(v, rv.candidates), k - rv.locked.length),
+  ];
+}
+
 /** نقاط زيادة للي برا السالفة لو ما انكشف وخمّن السالفة صح */
 const GUESS_BONUS = 2;
 
@@ -131,23 +158,46 @@ export default function OutsiderHost({
     return () => clearInterval(t);
   }, [phase]);
 
-  const tally = (() => {
-    const t: Record<string, number> = {};
-    for (const target of Object.values(votes)) t[target] = (t[target] ?? 0) + 1;
-    return t;
-  })();
-  const top = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-  // ينكشف أكثر واحد (أو اثنين) أصوات، بشرط ما يتعادلون مع اللي بعدهم
-  const exposed = top
-    .filter(
-      (e, i) =>
-        i < outsiderIds.length && e[1] > (top[outsiderIds.length]?.[1] ?? 0),
-    )
-    .map((e) => e[0]);
+  // لو التعادل منع الكشف: جولة تصويت ثانية بين المتعادلين بس (مرة وحدة)
+  const [revote, setRevote] = useState<Revote | null>(null);
+  const [voteRound, setVoteRound] = useState(0);
+
+  const tally = tallyOf(votes);
+  const exposed = exposedOf(votes, revote, outsiderIds.length);
   const caughtIds = outsiderIds.filter((id) => exposed.includes(id));
   const caught = caughtIds.length > 0;
 
-  const revealVotes = useCallback(() => setPhase("reveal"), []);
+  /** يقفل التصويت: يكشف، أو يبدأ جولة ثانية لو فيه تعادل */
+  const closeVote = useCallback(
+    (v: Record<string, string>) => {
+      if (!revote) {
+        const k = outsiderIds.length;
+        const top = topOf(v, null);
+        const locked = boundary(top, k);
+        const s = locked.length;
+        if (
+          s < k &&
+          top[s] &&
+          top[s + 1] &&
+          top[s][1] > 0 &&
+          top[s][1] === top[s + 1][1]
+        ) {
+          const n = top[s][1];
+          setRevote({
+            candidates: top.filter((e) => e[1] === n).map((e) => e[0]),
+            locked,
+          });
+          votesRef.current = {};
+          setVotes({});
+          setVoteRound((r) => r + 1);
+          return;
+        }
+      }
+      setPhase("reveal");
+    },
+    [revote, outsiderIds.length],
+  );
+  const revealVotes = () => closeVote(votesRef.current);
 
   const startGuess = () => {
     const options = shuffle([
@@ -177,7 +227,7 @@ export default function OutsiderHost({
         const nv = { ...votesRef.current, [a.from]: a.target };
         votesRef.current = nv;
         setVotes(nv);
-        if (players.every((p) => nv[p.id])) setPhase("reveal");
+        if (players.every((p) => nv[p.id])) closeVote(nv);
       }
       if (a.type === "guess" && phase === "guess" && isOut(a.from)) {
         setGuess((g) => {
@@ -191,7 +241,7 @@ export default function OutsiderHost({
     return () => onAction(null);
     // isOut مشتق من outsiderIds
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onAction, phase, players, outsiderIds, word]);
+  }, [onAction, phase, players, outsiderIds, word, closeVote]);
 
   useEffect(() => {
     publish({
@@ -203,6 +253,8 @@ export default function OutsiderHost({
       readyIds,
       ask: phase === "ask" ? ask : null,
       votedIds: Object.keys(votes),
+      candidates: phase === "vote" ? (revote?.candidates ?? null) : null,
+      voteRound,
       tally:
         phase === "reveal" || phase === "guess" || phase === "done"
           ? tally
@@ -222,7 +274,17 @@ export default function OutsiderHost({
     });
     // tally وask مشتقين من الحالة نفسها
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publish, phase, readyIds, askIndex, votes, guess, round]);
+  }, [
+    publish,
+    phase,
+    readyIds,
+    askIndex,
+    votes,
+    guess,
+    round,
+    revote,
+    voteRound,
+  ]);
 
   // كل واحد برا السالفة: يفوز لو ما انكشف، أو انكشف وخمّن السالفة صح
   const won = (id: string) =>
@@ -401,6 +463,11 @@ export default function OutsiderHost({
           {phase === "vote" && (
             <>
               <h1 className="font-display text-5xl">مين برا السالفة؟ 🗳️</h1>
+              {revote && (
+                <p className="-rotate-1 self-start rounded-[18px] bg-saffron px-5 py-2 text-2xl font-medium">
+                  ⚖️ تعادل! صوّتوا مرة ثانية بين: {names(revote.candidates)}
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 {players.map((p) => (
                   <span

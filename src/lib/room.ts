@@ -97,6 +97,10 @@ export type OutsiderState = {
   readyIds: string[];
   ask: { from: string; to: string } | null;
   votedIds: string[];
+  /** جولة تصويت ثانية بعد تعادل: التصويت بين هذول بس */
+  candidates?: string[] | null;
+  /** يزيد مع كل جولة تصويت، عشان الجوال يرجّع زر التصويت */
+  voteRound?: number;
   tally: Record<string, number> | null;
   /** اللي برا السالفة (واحد أو اثنين): يطلعون بعد التصويت */
   outsiderIds: string[] | null;
