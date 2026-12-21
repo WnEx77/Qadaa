@@ -8,7 +8,6 @@ import ReportButton from "@/components/ReportButton";
 import RoundSplash from "@/components/RoundSplash";
 import {
   type HiveQuestion,
-  SIZE,
   loadHivePool,
   pickLetters,
   winningPath,
@@ -39,13 +38,15 @@ function hexPoints(cx: number, cy: number, r: number) {
     return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
   }).join(" ");
 }
-const center = (i: number) => {
-  const r = Math.floor(i / SIZE);
-  const c = i % SIZE;
+const center = (i: number, size: number) => {
+  const r = Math.floor(i / size);
+  const c = i % size;
   return { x: PAD + W / 2 + c * W + (r % 2 ? W / 2 : 0), y: PAD + R + r * H };
 };
-const VB_W = PAD * 2 + W * SIZE + W / 2;
-const VB_H = PAD * 2 + R * 2 + H * (SIZE - 1);
+const viewBox = (size: number) => ({
+  VB_W: PAD * 2 + W * size + W / 2,
+  VB_H: PAD * 2 + R * 2 + H * (size - 1),
+});
 
 export default function HiveHost({
   ctx,
@@ -57,6 +58,8 @@ export default function HiveHost({
   options?: GameOptions;
 }) {
   const [answerSeconds] = useState(() => opt("hive", options, "seconds"));
+  const [size] = useState(() => opt("hive", options, "size"));
+  const { VB_W, VB_H } = viewBox(size);
   const {
     players,
     teams,
@@ -72,7 +75,7 @@ export default function HiveHost({
   const used = useRef(new Set<string>());
   const [core, setCore] = useState<Core>(() => ({
     phase: "pick",
-    owner: Array(SIZE * SIZE).fill(null),
+    owner: Array(size * size).fill(null),
     turn: Math.random() < 0.5 ? "a" : "b",
     cell: null,
     question: null,
@@ -90,10 +93,10 @@ export default function HiveHost({
     loadHivePool()
       .then((p) => {
         setPool(p);
-        setLetters(pickLetters(p));
+        setLetters(pickLetters(p, size));
       })
       .catch(() => setError(true));
-  }, []);
+  }, [size]);
 
   const teamName = (t: TeamId) => {
     const x = teams.find((y) => y.id === t)!;
@@ -172,7 +175,7 @@ export default function HiveHost({
       if (correct) {
         const owner = [...c.owner];
         owner[c.cell] = team;
-        const path = winningPath(owner, team);
+        const path = winningPath(owner, team, size);
         return {
           ...c,
           owner,
@@ -194,7 +197,7 @@ export default function HiveHost({
         };
       return { ...c, phase: "question", tried, buzz: null, seq: c.seq + 1 };
     });
-  }, []);
+  }, [size]);
 
   const playersRef = useRef(players);
   useEffect(() => {
@@ -405,7 +408,7 @@ export default function HiveHost({
               fill="#FFC93C"
             />
             {letters.map((l, i) => {
-              const { x, y } = center(i);
+              const { x, y } = center(i, size);
               const free = core.owner[i] === null && core.phase === "pick";
               const onPath = core.path?.includes(i);
               return (

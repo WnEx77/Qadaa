@@ -2,10 +2,11 @@ import { supabase, type TeamId } from "./room";
 import { unseenFirst } from "./seen";
 
 /**
- * وصّلها: خلية ٥×٥ حروف.
+ * وصّلها: خلية ٥×٥ حروف (أو ٤×٤ من الإعدادات).
  * فريق a (الأصفر) يوصّل اليمين باليسار، وفريق b (الأخضر) يوصّل فوق بتحت.
  * كل خانة = سؤال جوابه يبدأ بالحرف.
  */
+/** الحجم الافتراضي */
 export const SIZE = 5;
 
 export type HiveQuestion = { id: string; question: string; answer: string };
@@ -52,33 +53,33 @@ export async function loadHivePool(): Promise<Record<string, HiveQuestion[]>> {
   return pool;
 }
 
-/** ٢٥ حرف للخلية: نفضّل الحروف اللي لها أسئلة أكثر، ولو ما كفت نكرر */
-export function pickLetters(pool: Record<string, HiveQuestion[]>): string[] {
+/** حروف الخلية: نفضّل الحروف اللي لها أسئلة أكثر، ولو ما كفت نكرر */
+export function pickLetters(pool: Record<string, HiveQuestion[]>, size = SIZE): string[] {
   const letters = Object.keys(pool).sort((a, b) => pool[b].length - pool[a].length);
-  const chosen = letters.slice(0, SIZE * SIZE);
+  const chosen = letters.slice(0, size * size);
   let i = 0;
-  while (chosen.length < SIZE * SIZE && letters.length) chosen.push(letters[i++ % letters.length]);
+  while (chosen.length < size * size && letters.length) chosen.push(letters[i++ % letters.length]);
   return chosen.sort(() => Math.random() - 0.5);
 }
 
 /** جيران الخانة في الخلية (الصفوف الفردية مزحومة نص خانة) */
-export function neighbors(i: number): number[] {
-  const r = Math.floor(i / SIZE);
-  const c = i % SIZE;
+export function neighbors(i: number, size = SIZE): number[] {
+  const r = Math.floor(i / size);
+  const c = i % size;
   const odd = r % 2 === 1;
   const d = odd
     ? [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]]
     : [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]];
   return d
     .map(([dr, dc]) => [r + dr, c + dc])
-    .filter(([rr, cc]) => rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE)
-    .map(([rr, cc]) => rr * SIZE + cc);
+    .filter(([rr, cc]) => rr >= 0 && rr < size && cc >= 0 && cc < size)
+    .map(([rr, cc]) => rr * size + cc);
 }
 
 /** هل الفريق وصّل طرفيه؟ يرجّع الطريق لو إيه */
-export function winningPath(owner: (TeamId | null)[], team: TeamId): number[] | null {
-  const isStart = (i: number) => (team === "a" ? i % SIZE === 0 : i < SIZE);
-  const isGoal = (i: number) => (team === "a" ? i % SIZE === SIZE - 1 : i >= SIZE * (SIZE - 1));
+export function winningPath(owner: (TeamId | null)[], team: TeamId, size = SIZE): number[] | null {
+  const isStart = (i: number) => (team === "a" ? i % size === 0 : i < size);
+  const isGoal = (i: number) => (team === "a" ? i % size === size - 1 : i >= size * (size - 1));
   const prev = new Map<number, number>();
   const queue = owner.map((o, i) => i).filter((i) => owner[i] === team && isStart(i));
   queue.forEach((i) => prev.set(i, -1));
@@ -89,7 +90,7 @@ export function winningPath(owner: (TeamId | null)[], team: TeamId): number[] | 
       for (let x = cur; x !== -1; x = prev.get(x)!) path.push(x);
       return path;
     }
-    for (const n of neighbors(cur)) {
+    for (const n of neighbors(cur, size)) {
       if (owner[n] === team && !prev.has(n)) {
         prev.set(n, cur);
         queue.push(n);

@@ -161,6 +161,17 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   hive: [
     {
+      group: "rules",
+      key: "size",
+      label: "حجم الخلية",
+      hint: "الصغيرة أسرع وتخلص بأسئلة أقل",
+      def: 5,
+      choices: [
+        { value: 4, label: "٤×٤ (١٦ حرف)" },
+        { value: 5, label: "٥×٥ (٢٥ حرف)" },
+      ],
+    },
+    {
       group: "time",
       key: "seconds",
       label: "وقت الجواب بعد الجرس",
