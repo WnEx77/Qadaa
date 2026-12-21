@@ -98,11 +98,16 @@ export type OutsiderState = {
   ask: { from: string; to: string } | null;
   votedIds: string[];
   tally: Record<string, number> | null;
-  outsiderId: string | null;
+  /** اللي برا السالفة (واحد أو اثنين): يطلعون بعد التصويت */
+  outsiderIds: string[] | null;
   word: string | null;
-  caught: boolean | null;
+  /** اللي انكشفوا منهم بالتصويت */
+  caughtIds: string[] | null;
   guessOptions: string[] | null;
-  guessCorrect: boolean | null;
+  /** اللي خمّنوا للحين */
+  guessedIds: string[];
+  /** تخمين كل واحد: صح / غلط / null ما خمّن */
+  guessResults: Record<string, boolean | null> | null;
 };
 
 /** ولا كلمة */

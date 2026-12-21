@@ -19,12 +19,17 @@ import { type GameOptions, opt } from "@/lib/options";
 type Setup = {
   round: string;
   players: PlayerMeta[];
-  outsiderId: string;
+  /** واحد أو اثنين برا السالفة (اثنين بس لو ٦ لاعبين أو أكثر) */
+  outsiderIds: string[];
   word: string;
   category: (typeof OUTSIDER_CATEGORIES)[number];
 };
 
-function makeSetup(players: PlayerMeta[], categoryId: string | null): Setup {
+function makeSetup(
+  players: PlayerMeta[],
+  categoryId: string | null,
+  wanted: number,
+): Setup {
   const category = categoryId
     ? OUTSIDER_CATEGORIES.find((c) => c.id === categoryId)!
     : OUTSIDER_CATEGORIES[
@@ -37,11 +42,13 @@ function makeSetup(players: PlayerMeta[], categoryId: string | null): Setup {
     (w) => `${category.id}:${w}`,
   )[0];
   markSeenIds("words", [`${category.id}:${word}`]);
-  const outsider = players[Math.floor(Math.random() * players.length)];
+  const count = wanted >= 2 && players.length >= 6 ? 2 : 1;
   return {
     round: crypto.randomUUID(),
     players: shuffle(players),
-    outsiderId: outsider.id,
+    outsiderIds: shuffle(players)
+      .slice(0, count)
+      .map((p) => p.id),
     word,
     category,
   };
@@ -62,20 +69,25 @@ export default function OutsiderHost({
   options?: GameOptions;
 }) {
   const [ASK_SECONDS] = useState(() => opt("outsider", options, "seconds"));
-  const [setup] = useState(() => makeSetup(ctx.players, categoryId));
+  const [setup] = useState(() =>
+    makeSetup(ctx.players, categoryId, opt("outsider", options, "outsiders")),
+  );
   const [phase, setPhase] = useState<OutsiderState["phase"]>("cards");
   const [readyIds, setReadyIds] = useState<string[]>([]);
   const [askIndex, setAskIndex] = useState(0);
   const [seconds, setSeconds] = useState(ASK_SECONDS);
   const [votes, setVotes] = useState<Record<string, string>>({});
+  // تخمين كل واحد برا السالفة: صح / غلط / null = ما خمّن (تخطّى)
   const [guess, setGuess] = useState<{
     options: string[];
-    correct: boolean | null;
+    results: Record<string, boolean | null>;
   } | null>(null);
   const sentCards = useRef(false);
   const votesRef = useRef<Record<string, string>>({});
 
-  const { players, outsiderId, word, category, round } = setup;
+  const { players, outsiderIds, word, category, round } = setup;
+  const isOut = (id: string) => outsiderIds.includes(id);
+  const names = (ids: string[]) => ids.map(name).join(" و ");
   const name = (id: string) => {
     const p = players.find((x) => x.id === id);
     return p ? `${p.emoji} ${p.name}` : "؟";
@@ -92,7 +104,7 @@ export default function OutsiderHost({
     if (sentCards.current) return;
     sentCards.current = true;
     for (const p of players) {
-      const insider = p.id !== outsiderId;
+      const insider = !isOut(p.id);
       sendPrivate(p.id, {
         kind: "outsider-card",
         round,
@@ -101,7 +113,9 @@ export default function OutsiderHost({
         category: category.name,
       });
     }
-  }, [players, outsiderId, word, category, round, sendPrivate]);
+    // isOut مشتق من outsiderIds
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [players, outsiderIds, word, category, round, sendPrivate]);
 
   useEffect(
     () => () => players.forEach((p) => sendPrivate(p.id, null)),
@@ -123,10 +137,15 @@ export default function OutsiderHost({
     return t;
   })();
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-  const caught =
-    top.length > 0 &&
-    top[0][0] === outsiderId &&
-    (top.length < 2 || top[1][1] < top[0][1]);
+  // ينكشف أكثر واحد (أو اثنين) أصوات، بشرط ما يتعادلون مع اللي بعدهم
+  const exposed = top
+    .filter(
+      (e, i) =>
+        i < outsiderIds.length && e[1] > (top[outsiderIds.length]?.[1] ?? 0),
+    )
+    .map((e) => e[0]);
+  const caughtIds = outsiderIds.filter((id) => exposed.includes(id));
+  const caught = caughtIds.length > 0;
 
   const revealVotes = useCallback(() => setPhase("reveal"), []);
 
@@ -135,14 +154,12 @@ export default function OutsiderHost({
       word,
       ...shuffle(category.words.filter((w) => w !== word)).slice(0, 5),
     ]);
-    setGuess({ options, correct: null });
+    setGuess({ options, results: {} });
     setPhase("guess");
   };
 
-  const done = useCallback((guessCorrect: boolean | null) => {
-    setGuess((g) => (g ? { ...g, correct: guessCorrect } : g));
-    setPhase("done");
-  }, []);
+  /** تخطّي التخمين: اللي ما خمّن ينحسب ما خمّن */
+  const done = useCallback(() => setPhase("done"), []);
 
   // أفعال الجوالات
   useEffect(() => {
@@ -162,12 +179,19 @@ export default function OutsiderHost({
         setVotes(nv);
         if (players.every((p) => nv[p.id])) setPhase("reveal");
       }
-      if (a.type === "guess" && phase === "guess" && a.from === outsiderId) {
-        done(a.word === word);
+      if (a.type === "guess" && phase === "guess" && isOut(a.from)) {
+        setGuess((g) => {
+          if (!g || a.from in g.results) return g;
+          const results = { ...g.results, [a.from]: a.word === word };
+          if (outsiderIds.every((id) => id in results)) setPhase("done");
+          return { ...g, results };
+        });
       }
     });
     return () => onAction(null);
-  }, [onAction, phase, players, outsiderId, word, done]);
+    // isOut مشتق من outsiderIds
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onAction, phase, players, outsiderIds, word]);
 
   useEffect(() => {
     publish({
@@ -183,43 +207,50 @@ export default function OutsiderHost({
         phase === "reveal" || phase === "guess" || phase === "done"
           ? tally
           : null,
-      outsiderId:
+      outsiderIds:
         phase === "reveal" || phase === "guess" || phase === "done"
-          ? outsiderId
+          ? outsiderIds
           : null,
       word: phase === "done" ? word : null,
-      caught:
+      caughtIds:
         phase === "reveal" || phase === "guess" || phase === "done"
-          ? caught
+          ? caughtIds
           : null,
       guessOptions: phase === "guess" ? (guess?.options ?? null) : null,
-      guessCorrect: phase === "done" ? (guess?.correct ?? null) : null,
+      guessedIds: guess ? Object.keys(guess.results) : [],
+      guessResults: phase === "done" ? (guess?.results ?? {}) : null,
     });
     // tally وask مشتقين من الحالة نفسها
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publish, phase, readyIds, askIndex, votes, guess, round]);
 
-  const outsiderWins = !caught || guess?.correct === true;
+  // كل واحد برا السالفة: يفوز لو ما انكشف، أو انكشف وخمّن السالفة صح
+  const won = (id: string) =>
+    !caughtIds.includes(id) || guess?.results[id] === true;
+  const winners = outsiderIds.filter(won);
+  const outsiderWins = winners.length === outsiderIds.length;
 
   const finishGame = () => {
     const scores: Record<string, number> = {};
     for (const p of players) {
       // ما انكشف: فاز (٣)، ولو خمّن السالفة صح ياخذ ٢ زيادة. انكشف: يفوز بس لو خمّنها
-      if (p.id === outsiderId)
-        scores[p.id] = caught
-          ? guess?.correct
+      if (isOut(p.id))
+        scores[p.id] = caughtIds.includes(p.id)
+          ? guess?.results[p.id]
             ? 3
             : 0
-          : 3 + (guess?.correct ? GUESS_BONUS : 0);
-      else scores[p.id] = votes[p.id] === outsiderId ? 1 : 0;
+          : 3 + (guess?.results[p.id] ? GUESS_BONUS : 0);
+      else scores[p.id] = isOut(votes[p.id] ?? "") ? 1 : 0;
     }
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     for (const p of players) teamScores[p.team] += scores[p.id];
     finish({
       kind: "outsider",
       headline: outsiderWins
-        ? `${name(outsiderId)} فاز وهو برا السالفة! 😎`
-        : `كشفتوا ${name(outsiderId)}! 🎉`,
+        ? `${names(outsiderIds)} ${outsiderIds.length > 1 ? "فازوا وهم" : "فاز وهو"} برا السالفة! 😎`
+        : winners.length
+          ? `كشفتوا واحد، و${names(winners)} فلت! 😏`
+          : `كشفتوا ${names(outsiderIds)}! 🎉`,
       teamScores,
       players: players
         .map((p) => ({
@@ -240,7 +271,7 @@ export default function OutsiderHost({
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "outsider",
-      headline: `انتهت قبل وقتها: برا السالفة كان ${name(outsiderId)} 🕵️`,
+      headline: `انتهت قبل وقتها: برا السالفة ${outsiderIds.length > 1 ? "كانوا" : "كان"} ${names(outsiderIds)} 🕵️`,
       teamScores,
       players: players.map((p) => ({
         id: p.id,
@@ -274,10 +305,16 @@ export default function OutsiderHost({
             {phase === "ask" && "اسألوا بعض عن السالفة… بس لا تفضحونها! 👀"}
             {phase === "vote" && "صوّتوا من جوالاتكم 🗳️"}
             {phase === "reveal" &&
-              (caught
-                ? "كشفتوه! بس عنده فرصة أخيرة 😏"
-                : "فلت منكم! 😂 بس السالفة ما تنكشف للحين")}
-            {phase === "guess" && "يا برا السالفة، خمّن الكلمة من جوالك!"}
+              (outsiderIds.length > 1
+                ? caughtIds.length === 2
+                  ? "كشفتوهم! بس عندهم فرصة أخيرة 😏"
+                  : caughtIds.length === 1
+                    ? "كشفتوا واحد، والثاني فلت! 😏"
+                    : "فلتوا منكم! 😂 بس السالفة ما تنكشف للحين"
+                : caught
+                  ? "كشفتوه! بس عنده فرصة أخيرة 😏"
+                  : "فلت منكم! 😂 بس السالفة ما تنكشف للحين")}
+            {phase === "guess" && "يا برا السالفة، خمّنوا الكلمة من جوالاتكم!"}
             {phase === "done" &&
               (outsiderWins ? "برا السالفة فاز! 😎" : "مبروك، كشفتوه! 🎉")}
           </span>
@@ -298,6 +335,7 @@ export default function OutsiderHost({
         <div className="flex min-w-[340px] max-w-[640px] flex-1 flex-col gap-4">
           <span className="self-start rounded-full bg-coffee px-4 py-1.5 text-lg text-paper">
             الفئة: {category.emoji} {category.name}
+            {outsiderIds.length > 1 && " · 🕵️🕵️ فيه اثنين برا السالفة"}
           </span>
 
           {phase === "cards" && (
@@ -384,8 +422,8 @@ export default function OutsiderHost({
           {(phase === "reveal" || phase === "guess" || phase === "done") && (
             <>
               <h1 className="font-display text-5xl">
-                برا السالفة كان:{" "}
-                <span className="text-shemagh">{name(outsiderId)}</span>
+                برا السالفة {outsiderIds.length > 1 ? "كانوا" : "كان"}:{" "}
+                <span className="text-shemagh">{names(outsiderIds)}</span>
               </h1>
               <div className="flex flex-col gap-2">
                 {players
@@ -394,7 +432,7 @@ export default function OutsiderHost({
                   .map(({ p, n }) => (
                     <div
                       key={p.id}
-                      className={`flex items-center gap-3 rounded-2xl px-4 py-2 text-xl ${p.id === outsiderId ? "bg-saffron" : "bg-white"}`}
+                      className={`flex items-center gap-3 rounded-2xl px-4 py-2 text-xl ${isOut(p.id) ? "bg-saffron" : "bg-white"}`}
                     >
                       <span className="flex-1">
                         {p.emoji} {p.name}
@@ -409,19 +447,27 @@ export default function OutsiderHost({
                   onClick={startGuess}
                   className="self-start rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
                 >
-                  {caught
-                    ? "فرصته الأخيرة: يخمّن السالفة ←"
-                    : `يخمّن السالفة من أجوبتكم، ولو جابها +${ar(GUESS_BONUS)} ←`}
+                  {outsiderIds.length > 1
+                    ? "يخمّنون السالفة من جوالاتهم ←"
+                    : caught
+                      ? "فرصته الأخيرة: يخمّن السالفة ←"
+                      : `يخمّن السالفة من أجوبتكم، ولو جابها +${ar(GUESS_BONUS)} ←`}
                 </button>
               )}
               {phase === "guess" && (
                 <>
                   <p className="text-2xl">
-                    ⏳ ننتظر {name(outsiderId)} يخمّن من جواله…
+                    ⏳ ننتظر{" "}
+                    {names(
+                      outsiderIds.filter(
+                        (id) => !(id in (guess?.results ?? {})),
+                      ),
+                    )}{" "}
+                    يخمّن من جواله…
                   </p>
                   <button
                     type="button"
-                    onClick={() => done(null)}
+                    onClick={done}
                     className="self-start text-[15px] opacity-70"
                   >
                     تخطّى التخمين واكشف السالفة
@@ -433,14 +479,17 @@ export default function OutsiderHost({
                   <p className="-rotate-1 self-start rounded-[22px] bg-cardamom px-6 py-3 font-display text-4xl text-white">
                     السالفة: {word}
                   </p>
-                  {guess?.correct != null && (
-                    <p className="text-2xl">
-                      {guess.correct
-                        ? caught
-                          ? "وخمّنها صح! 😱"
-                          : `وخمّنها صح بعد! +${ar(GUESS_BONUS)} 😱`
-                        : "وخمّنها غلط! 😅"}
-                    </p>
+                  {outsiderIds.map((id) =>
+                    guess?.results[id] == null ? null : (
+                      <p key={id} className="text-2xl">
+                        {outsiderIds.length > 1 && `${name(id)}: `}
+                        {guess.results[id]
+                          ? caughtIds.includes(id)
+                            ? "خمّنها صح! 😱"
+                            : `خمّنها صح بعد! +${ar(GUESS_BONUS)} 😱`
+                          : "خمّنها غلط! 😅"}
+                      </p>
+                    ),
                   )}
                   <button
                     type="button"

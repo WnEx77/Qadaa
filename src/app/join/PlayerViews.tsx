@@ -521,19 +521,23 @@ export function OutsiderPlayer({
     );
   }
 
-  if (game.phase === "guess" && game.outsiderId === myId && game.guessOptions) {
-    if (guessed)
+  const iAmOutsider = !!game.outsiderIds?.includes(myId);
+  const iWasCaught = !!game.caughtIds?.includes(myId);
+  if (game.phase === "guess" && iAmOutsider && game.guessOptions) {
+    if (guessed || game.guessedIds.includes(myId))
       return (
         <Center
           mood="think"
-          title={`خمّنت: ${guessed}`}
+          title={guessed ? `خمّنت: ${guessed}` : "خمّنت ✅"}
           body="النتيجة على التلفزيون 📺"
         />
       );
     return (
       <>
         <p className="font-display text-3xl">
-          {game.caught ? "كشفوك! خمّن السالفة وتفوز 🤔" : "ما كشفوك 😎 خمّن السالفة وخذ نقاط زيادة"}
+          {iWasCaught
+            ? "كشفوك! خمّن السالفة وتفوز 🤔"
+            : "ما كشفوك 😎 خمّن السالفة وخذ نقاط زيادة"}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {game.guessOptions.map((w) => (
@@ -554,26 +558,40 @@ export function OutsiderPlayer({
     );
   }
 
-  const iAmOutsider = game.outsiderId === myId;
+  // كل واحد برا السالفة: فاز لو ما انكشف أو خمّنها صح
+  const outs = game.outsiderIds ?? [];
+  const caughtCount = game.caughtIds?.length ?? 0;
+  const iWon = !iWasCaught || game.guessResults?.[myId] === true;
+  const allEscaped =
+    outs.length > 0 &&
+    outs.every(
+      (id) => !game.caughtIds?.includes(id) || game.guessResults?.[id] === true,
+    );
   return (
     <Center
       mood={
         game.phase === "done"
           ? iAmOutsider
-            ? game.caught && !game.guessCorrect
-              ? "sad"
-              : "wow"
-            : game.caught && !game.guessCorrect
+            ? iWon
               ? "wow"
               : "sad"
+            : allEscaped
+              ? "sad"
+              : "wow"
           : "wow"
       }
       title={
         iAmOutsider
           ? "كنت برا السالفة 🕵️"
-          : game.caught
-            ? "كشفتوه! 🎉"
-            : "فلت منكم! 😂"
+          : caughtCount === 0
+            ? outs.length > 1
+              ? "فلتوا منكم! 😂"
+              : "فلت منكم! 😂"
+            : caughtCount < outs.length
+              ? "كشفتوا واحد منهم! 😏"
+              : outs.length > 1
+                ? "كشفتوهم! 🎉"
+                : "كشفتوه! 🎉"
       }
       body={game.word ? `السالفة: ${game.word}` : "عيونكم على التلفزيون 📺"}
     />

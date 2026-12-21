@@ -99,6 +99,17 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   outsider: [
     {
+      group: "rules",
+      key: "outsiders",
+      label: "كم واحد برا السالفة؟",
+      hint: "اثنين يشتغل لو كنتوا ٦ أو أكثر، وما يعرفون بعض",
+      def: 1,
+      choices: [
+        { value: 1, label: "🕵️ واحد" },
+        { value: 2, label: "🕵️🕵️ اثنين" },
+      ],
+    },
+    {
       group: "time",
       key: "seconds",
       label: "وقت الأسئلة قبل التصويت",
