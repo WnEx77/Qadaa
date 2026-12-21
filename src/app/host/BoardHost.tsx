@@ -59,6 +59,8 @@ export default function BoardHost({
   options?: GameOptions;
 }) {
   const ANSWER_SECONDS = opt("board", options, "seconds");
+  // اللي يجاوب سؤال مو دوره ياخذ نص النقاط (من الإعدادات)
+  const [HALF_STEAL] = useState(() => opt("board", options, "steal") === 1);
   // الوسائل اللي اختاروها في الإعدادات
   const [enabled] = useState<Helpers>(() => ({
     double: opt("board", options, "double") === 1,
@@ -162,7 +164,11 @@ export default function BoardHost({
       const points =
         winner === "none"
           ? 0
-          : current.value * (winner === turn && current.doubled ? 2 : 1);
+          : winner === turn
+            ? current.value * (current.doubled ? 2 : 1)
+            : HALF_STEAL
+              ? current.value / 2
+              : current.value;
       if (winner !== "none")
         setScores((s) => ({ ...s, [winner]: s[winner] + points }));
       setCells((c) =>
@@ -178,7 +184,7 @@ export default function BoardHost({
       setShowAnswer(true);
       setPhase("reveal");
     },
-    [phase, current, turn, currentQA],
+    [phase, current, turn, currentQA, HALF_STEAL],
   );
 
   /** تراجع عن آخر حكم (لو انضغط بالغلط): النقاط ترجع والسؤال يرجع مفتوح */
@@ -557,7 +563,7 @@ export default function BoardHost({
                   <p className="flex flex-wrap items-center justify-center gap-3 text-2xl font-medium">
                     {lastResult.winner === "none"
                       ? "محد جابها 😅"
-                      : `${teamName(lastResult.winner)} +${ar(lastResult.points)} 🔥`}
+                      : `${teamName(lastResult.winner)} +${ar(lastResult.points)} ${lastResult.winner !== turn ? "🦊 سرقوها!" : "🔥"}`}
                     <button type="button" onClick={undo} className={UNDO_BTN}>
                       ↩️ تراجع عن الحكم
                     </button>

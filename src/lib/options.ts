@@ -90,6 +90,17 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     },
     {
       group: "rules",
+      key: "steal",
+      label: "🦊 السرقة",
+      hint: "لو جاوب الفريق اللي مو دوره",
+      def: 1,
+      choices: [
+        { value: 1, label: "نص النقاط" },
+        { value: 0, label: "النقاط كاملة" },
+      ],
+    },
+    {
+      group: "rules",
       key: "swap",
       label: "🔄 تغيير السؤال",
       hint: "سؤال ثاني بنفس النقاط",
