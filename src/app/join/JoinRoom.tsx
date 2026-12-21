@@ -20,6 +20,7 @@ import {
   PresenterWatch,
 } from "./PlayerViews";
 import { DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
+import { useTurnBuzz } from "@/lib/buzz";
 import {
   AVATARS,
   DEFAULT_TEAMS,
@@ -313,6 +314,8 @@ export default function JoinRoom() {
     room?.status === "playing" &&
     !!room.game &&
     !PRESENTER_GAMES.includes(room.game.kind);
+  // يهتز الجوال لما يجي دورك (المقدّم يتابع بس)
+  useTurnBuzz(watching ? null : room?.game, myId);
   const teamGame =
     !!room?.gameKind &&
     TEAM_GAMES[room.gameKind] !== undefined &&
