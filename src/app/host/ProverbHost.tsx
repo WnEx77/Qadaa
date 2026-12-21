@@ -210,6 +210,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       buzz: core.buzz,
       locked: core.locked,
       secsLeft: core.secsLeft,
+      timeUp: core.timeUp,
       scores: core.scores,
       players: players.map(({ id, name, emoji }) => ({ id, name, emoji })),
       result: core.result,
