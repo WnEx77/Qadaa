@@ -249,7 +249,9 @@ export default function OutsiderHost({
       headline: outsiderWins
         ? `${names(outsiderIds)} ${outsiderIds.length > 1 ? "فازوا وهم" : "فاز وهو"} برا السالفة! 😎`
         : winners.length
-          ? `كشفتوا واحد، و${names(winners)} فلت! 😏`
+          ? caughtIds.includes(winners[0])
+            ? `كشفتوهم، بس ${name(winners[0])} خمّن السالفة! 😏`
+            : `كشفتوا واحد، و${name(winners[0])} فلت! 😏`
           : `كشفتوا ${names(outsiderIds)}! 🎉`,
       teamScores,
       players: players
