@@ -530,6 +530,41 @@ const scenes: Record<string, React.ReactNode> = {
       </text>
     </>
   ),
+  color: (
+    <>
+      <rect width="320" height="200" fill={C.paper} />
+      <Sparkles pts={[[22, 22, 4], [300, 24, 5], [150, 12, 3]]} color={C.saffron} />
+      {/* تلفزيون فيه لون */}
+      <g {...line} strokeWidth={4}>
+        <rect x="168" y="22" width="134" height="88" rx="10" fill="#2F9C95" />
+      </g>
+      <rect x="182" y="34" width="26" height="8" rx="4" fill={C.paper} opacity="0.45" />
+      {/* جوال فيه شريط الألوان والمربع */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="214" y="96" width="62" height="98" rx="10" fill={C.paper} />
+      </g>
+      <defs>
+        <linearGradient id="hueBar" x1="0" x2="1" y1="0" y2="0">
+          {["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"].map((c, i) => (
+            <stop key={i} offset={i / 6} stopColor={c} />
+          ))}
+        </linearGradient>
+        <linearGradient id="shadeBox" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.5" stopColor="#2F9C95" />
+          <stop offset="1" stopColor="#0d2a28" />
+        </linearGradient>
+      </defs>
+      <rect x="222" y="106" width="46" height="46" rx="5" fill="url(#shadeBox)" stroke={INK} strokeWidth="2.5" />
+      <rect x="222" y="160" width="46" height="10" rx="5" fill="url(#hueBar)" stroke={INK} strokeWidth="2.5" />
+      <circle cx="248" cy="165" r="6" fill={C.paper} stroke={INK} strokeWidth="2.5" />
+      <path d="M232 180 L258 180" stroke={C.cardamom} strokeWidth="6" strokeLinecap="round" />
+      <D x={22} y={38} w={124} mood="think" />
+      <text x="84" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.shemagh}>
+        تذكّر اللون
+      </text>
+    </>
+  ),
   proverb: (
     <>
       <rect width="320" height="200" fill={C.sand} />

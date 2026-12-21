@@ -37,6 +37,7 @@ import HiveHost from "./HiveHost";
 import MafiaHost from "./MafiaHost";
 import DrawHost from "./DrawHost";
 import WhoisHost from "./WhoisHost";
+import ColorHost from "./ColorHost";
 import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
 import { LeaveGuard, PauseCtl } from "./HostShell";
@@ -529,6 +530,9 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "whois") {
     return wrap(<WhoisHost ctx={ctx} code={code} options={choice.options} />);
+  }
+  if (status === "playing" && choice?.kind === "color") {
+    return wrap(<ColorHost ctx={ctx} code={code} options={choice.options} />);
   }
 
   if (status === "playing" && choice?.kind === "proverb") {

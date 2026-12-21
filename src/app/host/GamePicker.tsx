@@ -29,6 +29,7 @@ export type GameChoice = (
   | { kind: "draw" }
   | { kind: "whois" }
   | { kind: "proverb" }
+  | { kind: "color" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -139,6 +140,15 @@ const GAMES: {
     who: "🧍 الكل يصوّت – ٣ أو أكثر",
     min: 3,
     bg: "bg-sand",
+  },
+  {
+    kind: "color",
+    scene: "color",
+    title: "تذكّر اللون",
+    desc: "لون يطلع على التلفزيون ثواني ويختفي، وكل واحد يطلّع نفس الدرجة بجواله.",
+    who: "🧍 كل واحد لحاله – ٢ أو أكثر",
+    min: 2,
+    bg: "bg-mint",
   },
   {
     kind: "proverb",

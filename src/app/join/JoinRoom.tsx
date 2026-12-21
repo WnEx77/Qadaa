@@ -20,7 +20,7 @@ import {
   Top10Player,
   PresenterWatch,
 } from "./PlayerViews";
-import { DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
+import { ColorPlayer, DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
 import { useTurnBuzz } from "@/lib/buzz";
 import {
   AVATARS,
@@ -813,6 +813,10 @@ export default function JoinRoom() {
           room?.status === "playing" &&
           g?.kind === "whois" &&
           myId && <WhoisPlayer game={g} myId={myId} send={send} />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "color" &&
+          myId && <ColorPlayer game={g} myId={myId} send={send} />}
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "proverb" &&

@@ -317,6 +317,30 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       ],
     },
   ],
+  color: [
+    {
+      group: "length",
+      key: "count",
+      label: "كم لون؟",
+      def: 5,
+      choices: nums("لون", "لونين", "ألوان", 3, 5, 8, 10),
+    },
+    {
+      group: "time",
+      key: "show",
+      label: "مدة عرض اللون",
+      hint: "أقل = أصعب",
+      def: 5,
+      choices: secs(3, 5, 8),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت الاختيار",
+      def: 30,
+      choices: secs(20, 30, 45),
+    },
+  ],
 };
 
 const KEY = "qadaa-options";

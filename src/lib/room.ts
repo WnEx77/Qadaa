@@ -266,6 +266,25 @@ export type WhoisState = {
   titles: Record<string, string[]>;
 };
 
+/** تذكّر اللون */
+export type ColorState = {
+  kind: "color";
+  /** ready: استعدوا، show: اللون على التلفزيون، pick: الجوالات تختار، reveal: الكشف */
+  phase: "ready" | "show" | "pick" | "reveal" | "over";
+  /** رقم فريد للجولة عشان اختيار قديم ما ينحسب */
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string }[];
+  submittedIds: string[];
+  /** اللون واختيارات الكل: تطلع للجوالات بعد الكشف بس */
+  target: { h: number; s: number; b: number } | null;
+  guesses: Record<string, { h: number; s: number; b: number }> | null;
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+};
+
 /** كمّل المثل */
 export type ProverbState = {
   kind: "proverb";
@@ -335,6 +354,7 @@ export type GameState =
   | MafiaState
   | DrawState
   | WhoisState
+  | ColorState
   | ProverbState;
 
 export type Results = {
@@ -393,6 +413,7 @@ export type PlayerAction =
   | { type: "draw-pick"; from: string; round: string; index: number }
   | { type: "draw-guess"; from: string; round: string; text: string }
   | { type: "whois-vote"; from: string; qid: string; target: string }
+  | { type: "color-pick"; from: string; rid: string; h: number; s: number; b: number }
   | { type: "verdict"; from: string; seq: number; ok: boolean };
 
 /** أسماء الألعاب للعرض والمشاركة */
@@ -407,6 +428,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   mafia: "🎭 المافيا",
   draw: "🎨 ارسمها",
   whois: "👀 مين فينا؟",
+  color: "🌈 تذكّر اللون",
   proverb: "📜 كمّل المثل",
 };
 

@@ -114,6 +114,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "color",
+    scene: "color",
+    name: "تذكّر اللون",
+    emoji: "🌈",
+    description: "لون يطلع على التلفزيون ثواني ويختفي، وكل واحد يحاول يطلّع نفس الدرجة بجواله. الأقرب ياخذ أكثر.",
+    players: "🧍 ٢ أو أكثر",
+    bg: "bg-mint",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "proverb",
     scene: "proverb",
     name: "كمّل المثل",

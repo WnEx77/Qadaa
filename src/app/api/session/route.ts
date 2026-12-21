@@ -1,6 +1,6 @@
 import { accountFrom, adminDb, handler } from "@/lib/server";
 
-const KINDS = ["fastest", "board", "outsider", "taboo", "top10", "codenames", "hive", "mafia", "draw", "whois", "proverb"];
+const KINDS = ["fastest", "board", "outsider", "taboo", "top10", "codenames", "hive", "mafia", "draw", "whois", "proverb", "color"];
 
 /** يسجّل إن لعبة بدأت: للإحصائيات في لوحة الإدارة */
 export const POST = handler(async (req) => {

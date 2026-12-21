@@ -4,7 +4,8 @@ import { ask } from "@/components/Dialogs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { INK_COLORS, INK_H, INK_SIZES, INK_W, type InkOp, type Stroke, applyOps, fullOps, paint } from "@/lib/ink";
-import { type DrawState, type PlayerAction, type PrivateData, type ProverbState, type WhoisState, ar, drawChannelName, supabase } from "@/lib/room";
+import { type ColorState, type DrawState, type PlayerAction, type PrivateData, type ProverbState, type WhoisState, ar, drawChannelName, supabase } from "@/lib/room";
+import { type Hsb, css, round1, verdict } from "@/lib/colors";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -521,6 +522,152 @@ export function ProverbPlayer({
       <span className="text-lg">
         {locked ? "ما تقدر تضغط بهالمثل" : `نقاطك: ${ar(myScore)}`} – ⏱️ {ar(game.secsLeft)}
       </span>
+    </div>
+  );
+}
+
+/* ———————————— تذكّر اللون ———————————— */
+
+/** منتقي لون باللمس: مربع للتشبّع والسطوع، وشريط للدرجة */
+function ColorPicker({ onPick }: { onPick: (c: Hsb) => void }) {
+  const [c, setC] = useState<Hsb>(() => ({ h: Math.floor(Math.random() * 360), s: 50, b: 50 }));
+  const drag = (el: HTMLElement, e: React.PointerEvent, fn: (x: number, y: number) => void) => {
+    const r = el.getBoundingClientRect();
+    fn(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
+  };
+  const square = (e: React.PointerEvent<HTMLDivElement>) =>
+    drag(e.currentTarget, e, (x, y) => setC((o) => ({ ...o, s: Math.round(x * 100), b: Math.round((1 - y) * 100) })));
+  const strip = (e: React.PointerEvent<HTMLDivElement>) => drag(e.currentTarget, e, (x) => setC((o) => ({ ...o, h: Math.round(x * 359) })));
+  const start = (fn: (e: React.PointerEvent<HTMLDivElement>) => void) => (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fn(e);
+  };
+  const move = (fn: (e: React.PointerEvent<HTMLDivElement>) => void) => (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) fn(e);
+  };
+
+  return (
+    <div dir="ltr" className="flex flex-col gap-3">
+      <div className="h-20 rounded-[20px] border-4 border-white shadow-[0_4px_0_rgba(59,36,24,0.12)]" style={{ background: css(c) }} />
+      <div
+        role="slider"
+        aria-label="التشبّع والسطوع"
+        aria-valuenow={c.s}
+        tabIndex={0}
+        onPointerDown={start(square)}
+        onPointerMove={move(square)}
+        className="relative aspect-square w-full touch-none select-none overflow-hidden rounded-[20px]"
+        style={{
+          background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${c.h} 100% 50%))`,
+        }}
+      >
+        <span
+          className="pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.35)]"
+          style={{ left: `${c.s}%`, top: `${100 - c.b}%`, background: css(c) }}
+        />
+      </div>
+      <div
+        role="slider"
+        aria-label="درجة اللون"
+        aria-valuenow={c.h}
+        tabIndex={0}
+        onPointerDown={start(strip)}
+        onPointerMove={move(strip)}
+        className="relative h-12 w-full touch-none select-none rounded-full"
+        style={{ background: "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)" }}
+      >
+        <span
+          className="pointer-events-none absolute top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.35)]"
+          style={{ left: `${(c.h / 359) * 100}%`, background: `hsl(${c.h} 100% 50%)` }}
+        />
+      </div>
+      <button
+        type="button"
+        onClick={() => onPick(c)}
+        className="h-16 rounded-[20px] bg-cardamom font-display text-3xl text-white shadow-[0_5px_0_#2c7a37] active:translate-y-1 active:shadow-none"
+      >
+        ثبّت ✅
+      </button>
+    </div>
+  );
+}
+
+export function ColorPlayer({ game, myId, send }: { game: ColorState; myId: string; send: Send }) {
+  const [picked, setPicked] = useState<{ rid: string; c: Hsb } | null>(null);
+  const mine = picked?.rid === game.rid ? picked.c : null;
+  const myScore = game.scores[myId] ?? 0;
+
+  if (!game.players.some((p) => p.id === myId)) {
+    return <Center mood="think" title="اللعبة بدأت 🌈" body="تابع من التلفزيون، وتلعب الجاية." />;
+  }
+
+  if (game.phase === "over") {
+    return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body={`من ${ar(game.total * 10)} – الترتيب على التلفزيون 📺`} />;
+  }
+
+  if (game.phase === "ready" || game.phase === "show") {
+    return <Center mood="wow" title="عيونك على التلفزيون 👀" body="احفظ اللون، يختفي بعد ثواني!" />;
+  }
+
+  if (game.phase === "reveal") {
+    const g = game.guesses?.[myId] ?? mine;
+    const pts = game.points?.[myId] ?? 0;
+    return (
+      <div className="anim-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <div className="flex w-full max-w-[360px] gap-3">
+          <div className="flex flex-1 flex-col gap-1">
+            <div className="h-28 rounded-[20px] border-4 border-white" style={{ background: game.target ? css(game.target) : "#fff" }} />
+            <span>اللون الصح</span>
+          </div>
+          <div className="flex flex-1 flex-col gap-1">
+            <div
+              className="grid h-28 place-items-center rounded-[20px] border-4 border-white"
+              style={g ? { background: css(g) } : { background: "#f3e6d1" }}
+            >
+              {!g && "😴"}
+            </div>
+            <span>لونك</span>
+          </div>
+        </div>
+        <p className="font-display text-5xl">{ar(round1(pts))} من ١٠</p>
+        <p className="text-xl">{g ? verdict(pts) : "ما لحقت تختار 😅"}</p>
+        <p className="opacity-70">مجموعك: {ar(myScore)}</p>
+      </div>
+    );
+  }
+
+  const done = mine !== null || game.submittedIds.includes(myId);
+  return (
+    <div className="anim-in flex flex-1 flex-col gap-3">
+      <div className="flex items-center justify-between text-[15px]">
+        <span>
+          لون {ar(game.index + 1)} من {ar(game.total)}
+        </span>
+        <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}>
+          ⏱️ {ar(game.secsLeft)}
+        </span>
+      </div>
+      {done ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+          {mine && <div className="h-28 w-28 rounded-[24px] border-4 border-white" style={{ background: css(mine) }} />}
+          <p className="font-display text-3xl">ثبّتت ✅</p>
+          <p>
+            اختار {ar(game.submittedIds.length)} من {ar(game.players.length)}، ننتظر الباقين…
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="text-center font-display text-2xl">طلّع نفس اللون 🎯</p>
+          <ColorPicker
+            key={game.rid}
+            onPick={(c) => {
+              setPicked({ rid: game.rid, c });
+              sfx.pop();
+              send({ type: "color-pick", from: myId, rid: game.rid, ...c });
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }
