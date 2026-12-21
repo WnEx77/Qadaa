@@ -5,6 +5,7 @@ import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import ReportButton from "@/components/ReportButton";
+import QuestionImage from "@/components/QuestionImage";
 import { type Category, fetchCategories, fetchQuestions, markSeen, shuffledOptions } from "@/lib/questions";
 import { type FastestState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import HostShell from "./HostShell";
@@ -23,7 +24,7 @@ export const OPTION_STYLES = [
   { mark: "🌙", cls: "bg-coffee text-paper" },
 ];
 
-type Item = { id: string; category: string; question: string; options: string[]; correct: number };
+type Item = { id: string; category: string; question: string; image: string | null; options: string[]; correct: number };
 
 async function loadItems(category: Category | null, TOTAL: number): Promise<Item[]> {
   const cats = await fetchCategories();
@@ -41,7 +42,7 @@ async function loadItems(category: Category | null, TOTAL: number): Promise<Item
   }
   return qs.slice(0, TOTAL).map((q) => {
     const options = shuffledOptions(q);
-    return { id: q.id, category: label(q.category), question: q.question, options, correct: options.indexOf(q.answer) };
+    return { id: q.id, category: label(q.category), question: q.question, image: q.image_url, options, correct: options.indexOf(q.answer) };
   });
 }
 
@@ -312,6 +313,12 @@ export default function FastestHost({
               {item.question}
             </h1>
           </div>
+
+          {item.image && (
+            <div className="flex justify-center">
+              <QuestionImage src={item.image} className={phase === "read" ? "max-h-[40vh]" : "max-h-[26vh]"} />
+            </div>
+          )}
 
           {phase === "read" && (
             <div className="flex flex-1 flex-col items-center justify-center gap-4">

@@ -11,7 +11,7 @@ const MIX: [1 | 2 | 3, number][] = [
   [3, 3],
 ];
 
-export type DailyItem = { id: string; category: string; question: string; options: string[]; answer: string };
+export type DailyItem = { id: string; category: string; question: string; image?: string | null; options: string[]; answer: string };
 export type Mark = "c" | "w" | "t"; // صح، غلط، خلص الوقت
 export type DailyResult = { score: number; marks: Mark[]; picks: (string | null)[] };
 
@@ -86,7 +86,7 @@ export async function loadDaily(key: string): Promise<DailyItem[]> {
 
   const { data: rows, error: e2 } = await db
     .from("questions")
-    .select("id, category, question, answer, wrong1, wrong2, wrong3")
+    .select("id, category, question, answer, wrong1, wrong2, wrong3, image_url")
     .in("id", chosen);
   if (e2 || !rows) throw e2 ?? new Error("no questions");
 
@@ -95,12 +95,13 @@ export async function loadDaily(key: string): Promise<DailyItem[]> {
     return c ? `${c.emoji} ${c.name}` : "";
   };
   const items = chosen
-    .map((id) => rows.find((r) => r.id === id) as Pick<Question, "id" | "category" | "question" | "answer" | "wrong1" | "wrong2" | "wrong3"> | undefined)
+    .map((id) => rows.find((r) => r.id === id) as Pick<Question, "id" | "category" | "question" | "answer" | "wrong1" | "wrong2" | "wrong3" | "image_url"> | undefined)
     .filter((q): q is NonNullable<typeof q> => !!q)
     .map((q) => ({
       id: q.id,
       category: label(q.category),
       question: q.question,
+      image: q.image_url,
       answer: q.answer,
       options: seededShuffle([q.answer, q.wrong1, q.wrong2, q.wrong3].filter((x): x is string => !!x), rand),
     }));

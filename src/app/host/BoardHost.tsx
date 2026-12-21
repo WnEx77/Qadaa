@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import Scene from "@/components/Scenes";
 import ReportButton from "@/components/ReportButton";
+import QuestionImage from "@/components/QuestionImage";
 import { type Category, fetchQuestions, markSeen } from "@/lib/questions";
 import {
   BOARD_DIFFICULTY,
@@ -23,7 +24,7 @@ import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
 import { recordAnswers } from "@/lib/stats";
 
-type QA = { id: string; question: string; answer: string };
+type QA = { id: string; question: string; answer: string; image: string | null };
 const ROWS = BOARD_VALUES.length;
 
 /** يجيب ٣ أسئلة لكل صعوبة في كل فئة: اثنين للوحة وواحد احتياط لـ«تغيير السؤال» */
@@ -36,7 +37,7 @@ async function loadBoard(categories: Category[]) {
         [1, 2, 3].map((d) => fetchQuestions(c.id, 3, d as 1 | 2 | 3)),
       );
       const pool = byDiff.map((list) =>
-        list.map((q) => ({ id: q.id, question: q.question, answer: q.answer })),
+        list.map((q) => ({ id: q.id, question: q.question, answer: q.answer, image: q.image_url })),
       );
       grid[ci] = BOARD_DIFFICULTY.map(
         (d, row) => pool[d - 1][row % 2] ?? pool[d - 1][0],
@@ -541,6 +542,7 @@ export default function BoardHost({
                 <h1 className="max-w-[1100px] font-display text-5xl leading-snug md:text-6xl">
                   {current.question}
                 </h1>
+                <QuestionImage src={currentQA?.image} className="max-h-[36vh]" />
                 {showAnswer && currentQA ? (
                   <p className="pop-in -rotate-1 rounded-[22px] bg-cardamom px-7 py-3 font-display text-4xl text-white">
                     ✅ {currentQA.answer}

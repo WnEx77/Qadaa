@@ -122,7 +122,7 @@ export const POST = handler(async (req) => {
       const page = Math.max(0, Number(body.page) || 0);
       let q = db
         .from("questions")
-        .select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, active, created_at", { count: "exact" })
+        .select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, image_url, source, active, created_at", { count: "exact" })
         .order("created_at", { ascending: false })
         .range(page * 50, page * 50 + 49);
       const text = String(body.text ?? "").trim().slice(0, 80);
@@ -216,6 +216,19 @@ export const POST = handler(async (req) => {
       if (error) throw new HttpError(400, error.code === "23505" ? "فيه سؤال ثاني بنفس النص والفئة" : error.message);
       return { ok: true };
     }
+    case "img-upload": {
+      const type = String(body.type ?? "");
+      const ext = ({ "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" } as Record<string, string>)[type];
+      if (!ext) throw new HttpError(400, "الصورة لازم تكون webp أو jpg أو png");
+      const bytes = Buffer.from(String(body.data ?? ""), "base64");
+      if (!bytes.length) throw new HttpError(400, "الصورة فاضية");
+      if (bytes.length > 3 * 1024 * 1024) throw new HttpError(400, "الصورة أكبر من ٣ ميقا");
+      const path = `q/${crypto.randomUUID()}.${ext}`;
+      const store = db.storage.from("question-images");
+      const { error } = await store.upload(path, bytes, { contentType: type, cacheControl: "31536000", upsert: false });
+      if (error) throw new HttpError(500, error.message);
+      return { url: store.getPublicUrl(path).data.publicUrl };
+    }
     case "q-active": {
       const { error } = await db.from("questions").update({ active: Boolean(body.active) }).eq("id", uuid(body.id));
       if (error) throw new HttpError(500, error.message);
@@ -247,7 +260,7 @@ export const POST = handler(async (req) => {
       const list = [...groups.values()].sort((a, b) => b.fresh - a.fresh || b.total - a.total || b.last.localeCompare(a.last)).slice(0, 100);
       const ids = list.map((g) => g.questionId).filter((x): x is string => !!x);
       const { data: qs, error } = ids.length
-        ? await db.from("questions").select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, active").in("id", ids)
+        ? await db.from("questions").select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, image_url, source, active").in("id", ids)
         : { data: [], error: null };
       if (error) throw new HttpError(500, error.message);
       return { rows: list.map((g) => ({ ...g, question: qs?.find((q) => q.id === g.questionId) ?? null })) };
@@ -273,7 +286,7 @@ export const POST = handler(async (req) => {
         .slice(0, 100);
       const ids = list.map((s) => s.question_id);
       const { data: qs, error } = ids.length
-        ? await db.from("questions").select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, active").in("id", ids)
+        ? await db.from("questions").select("id, category, difficulty, question, answer, wrong1, wrong2, wrong3, hint, image_url, source, active").in("id", ids)
         : { data: [], error: null };
       if (error) throw new HttpError(500, error.message);
       return {

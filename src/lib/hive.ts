@@ -35,6 +35,7 @@ export async function loadHivePool(): Promise<Record<string, HiveQuestion[]>> {
       .from("questions")
       .select("id, question, answer")
       .eq("active", true)
+      .is("image_url", null)
       .order("id")
       .range(from, from + 999);
     if (error) throw error;

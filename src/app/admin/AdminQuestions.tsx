@@ -16,12 +16,82 @@ type QRow = {
   wrong2: string | null;
   wrong3: string | null;
   hint: string | null;
+  image_url: string | null;
+  source: string | null;
   active: boolean;
   created_at: string;
 };
 
 const DIFF = ["", "سهل", "متوسط", "صعب"];
 const input = "w-full rounded-[14px] bg-white px-4 py-2.5 ring-2 ring-coffee/10 focus:ring-coffee/40 focus:outline-none";
+
+/* ———————— صورة السؤال ———————— */
+
+/** يصغّر الصورة في المتصفح (أطول ضلع ١٦٠٠) ويحولها webp قبل الرفع */
+async function shrink(file: File): Promise<{ data: string; type: string }> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.85));
+  const out = blob && blob.type === "image/webp" ? blob : await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+  if (!out) throw new Error("ما قدرت أقرأ الصورة");
+  const bytes = new Uint8Array(await out.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { data: btoa(bin), type: out.type };
+}
+
+function ImageField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <div className="flex flex-col gap-2 rounded-[16px] bg-paper p-3">
+      <span className="font-medium">🖼️ صورة السؤال (اختياري)</span>
+      {value && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value} alt="صورة السؤال" className="max-h-56 w-fit max-w-full rounded-[12px] object-contain" />
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="cursor-pointer rounded-full bg-saffron px-4 py-1.5 font-medium">
+          {busy ? "يرفع…" : value ? "غيّر الصورة" : "ارفع صورة"}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={busy}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setBusy(true);
+              setErr("");
+              try {
+                const img = await shrink(file);
+                const { url } = await admin<{ url: string }>("img-upload", img);
+                onChange(url);
+              } catch (x) {
+                setErr((x as Error).message);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        </label>
+        {value && (
+          <button type="button" onClick={() => onChange("")} className="rounded-full bg-sand px-4 py-1.5">
+            شيل الصورة
+          </button>
+        )}
+        {err && <span className="rounded-full bg-rose px-3 py-1">{err}</span>}
+      </div>
+      <span className="text-sm opacity-70">تطلع على شاشة التلفزيون تحت السؤال. استخدم صورك أو صور مسموح استخدامها، واكتب مصدرها في «المصدر».</span>
+    </div>
+  );
+}
 
 /* ———————— نموذج سؤال (إضافة أو تعديل) ———————— */
 
@@ -123,6 +193,7 @@ function QuestionForm({
           <input value={d.source} onChange={set("source")} className={input} maxLength={100} />
         </label>
       </div>
+      <ImageField value={d.image_url} onChange={(url) => setD((x) => ({ ...x, image_url: url }))} />
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
@@ -185,6 +256,8 @@ export function QuestionItem({
             wrong2: q.wrong2 ?? "",
             wrong3: q.wrong3 ?? "",
             hint: q.hint ?? "",
+            image_url: q.image_url ?? "",
+            source: q.source ?? "",
           }}
           submitLabel="احفظ التعديل"
           onSubmit={async (d) => {
@@ -205,7 +278,10 @@ export function QuestionItem({
           {catName(q.category)} – {DIFF[q.difficulty]}
           {!q.active && " – ⏸️ موقوف"}
         </span>
-        <span className="text-lg font-medium">{q.question}</span>
+        <span className="text-lg font-medium">
+          {q.image_url ? "🖼️ " : ""}
+          {q.question}
+        </span>
         <span className="text-[15px]">
           <b className="text-cardamom">✅ {q.answer}</b>
           <span className="opacity-70"> – ❌ {[q.wrong1, q.wrong2, q.wrong3].filter(Boolean).join("، ")}</span>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { track } from "@vercel/analytics";
 import Dallool from "@/components/Dallool";
 import ReportButton from "@/components/ReportButton";
+import QuestionImage from "@/components/QuestionImage";
 import { SupportButton } from "@/components/SiteChrome";
 import {
   DAILY_COUNT,
@@ -188,6 +189,12 @@ export default function DailyChallenge() {
         )}
         <h1 className="font-display text-3xl leading-snug md:text-4xl">{item.question}</h1>
       </div>
+
+      {item.image && (
+        <div className="flex justify-center">
+          <QuestionImage src={item.image} className="max-h-[32vh]" />
+        </div>
+      )}
 
       <div className="flex flex-col gap-3">
         {item.options.map((o, i) => {
