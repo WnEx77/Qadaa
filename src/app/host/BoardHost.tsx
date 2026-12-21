@@ -181,6 +181,25 @@ export default function BoardHost({
     [phase, current, turn, currentQA],
   );
 
+  /** تراجع عن آخر حكم (لو انضغط بالغلط): النقاط ترجع والسؤال يرجع مفتوح */
+  const undo = () => {
+    if (phase !== "reveal" || !current || !lastResult) return;
+    const { winner, points } = lastResult;
+    if (winner !== "none")
+      setScores((s) => ({ ...s, [winner]: s[winner] - points }));
+    setCells((c) =>
+      c.map((col, ci) =>
+        col.map((v, ri) =>
+          ci === current.cat && ri === current.row ? null : v,
+        ),
+      ),
+    );
+    judged.current.delete(`${current.cat}-${current.row}`);
+    setLastResult(null);
+    setShowAnswer(false);
+    setPhase("question");
+  };
+
   const { finish, players } = { finish: ctx.finish, players: ctx.players };
   const endGame = useCallback(() => {
     finish({
@@ -539,6 +558,9 @@ export default function BoardHost({
                     {lastResult.winner === "none"
                       ? "محد جابها 😅"
                       : `${teamName(lastResult.winner)} +${ar(lastResult.points)} 🔥`}
+                    <button type="button" onClick={undo} className={UNDO_BTN}>
+                      ↩️ تراجع عن الحكم
+                    </button>
                     {currentQA && (
                       <ReportButton
                         questionId={currentQA.id}
@@ -589,6 +611,9 @@ export default function BoardHost({
     </HostShell>
   );
 }
+
+const UNDO_BTN =
+  "rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand";
 
 const judgeBtn =
   "flex h-[68px] items-center justify-center gap-2 rounded-[20px] px-5 font-display text-[26px] transition active:translate-y-1 active:shadow-none";

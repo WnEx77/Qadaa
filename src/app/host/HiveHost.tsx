@@ -124,6 +124,7 @@ export default function HiveHost({
     const q = questionFor(letters[i]);
     if (!q) return;
     setShowAnswer(false);
+    setUndoSnap(null);
     setCore((c) => ({
       ...c,
       phase: "question",
@@ -159,9 +160,17 @@ export default function HiveHost({
   useEffect(() => {
     coreRef.current = core;
   });
+  // نسخة قبل آخر حكم: «تراجع» يرجعها، وتنمسح لما ينفتح حرف جديد
+  const [undoSnap, setUndoSnap] = useState<Core | null>(null);
+  const undo = () => {
+    if (!undoSnap) return;
+    setCore(undoSnap);
+    setUndoSnap(null);
+  };
   const judge = useCallback((correct: boolean) => {
     // للوحة الإدارة: السؤال انجاب صح، أو الفريقين غلطوا فيه
     const now = coreRef.current;
+    if (now.phase === "buzzed") setUndoSnap(now);
     if (now.phase === "buzzed" && now.q) {
       if (correct) recordAnswers([{ id: now.q.id, answers: 1, correct: 1 }]);
       else if (now.tried.length + 1 >= 2)
@@ -361,13 +370,24 @@ export default function HiveHost({
       title="🐝 وصّلها"
       code={code}
       right={
-        <button
-          type="button"
-          onClick={finishGame}
-          className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
-        >
-          إنهاء
-        </button>
+        <span className="flex items-center gap-2">
+          {undoSnap && (
+            <button
+              type="button"
+              onClick={undo}
+              className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+            >
+              ↩️ تراجع عن آخر حكم
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={finishGame}
+            className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+          >
+            إنهاء
+          </button>
+        </span>
       }
     >
       {core.phase === "pick" && (

@@ -80,11 +80,21 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
     [list],
   );
 
+  // نسخة قبل آخر حكم: «تراجع» يرجعها، وتنمسح مع المثل الجاي
+  const [undoSnap, setUndoSnap] = useState<Core | null>(null);
+  const undo = () => {
+    if (!undoSnap) return;
+    endsAt.current = gameNow() + (answerSeconds || 0) * 1000;
+    setCore({ ...undoSnap, timeUp: false, secsLeft: answerSeconds });
+    setUndoSnap(null);
+  };
+
   /** الحكم: صح = نقاط وينكشف المثل، غلط = ينقص ويطلع من هالمثل والباقين يكملون */
   const verdict = useCallback(
     (ok: boolean, timeout = false) => {
       const c = coreRef.current;
       if (c.phase !== "buzzed" || !c.buzz) return;
+      setUndoSnap(c);
       const id = c.buzz.id;
       if (ok) {
         sfx.correct();
@@ -130,6 +140,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       return;
     }
     endsAt.current = gameNow() + COUNTDOWN * 1000;
+    setUndoSnap(null);
     setCore((x) => ({ ...x, phase: "countdown", index: x.index + 1, secsLeft: COUNTDOWN, showStart: false, buzz: null, locked: [], result: null }));
   }, [list]);
 
@@ -249,6 +260,11 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       code={code}
       right={
         <span className="flex items-center gap-2">
+          {undoSnap && (
+            <button type="button" onClick={undo} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
+              ↩️ تراجع عن آخر حكم
+            </button>
+          )}
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
             مثل {ar(core.index + 1)} من {ar(list.length)}
           </span>
