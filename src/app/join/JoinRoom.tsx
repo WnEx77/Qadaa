@@ -102,6 +102,77 @@ function testerSession(params: URLSearchParams): Session | null {
   };
 }
 
+/** شبكة الوجوه: نفسها في صفحة الدخول وتعديل الاسم */
+function AvatarGrid({ value, onPick }: { value: string; onPick: (a: string) => void }) {
+  return (
+    <div className="grid grid-cols-5 gap-2">
+      {AVATARS.map((a) => (
+        <button
+          key={a}
+          type="button"
+          aria-pressed={value === a}
+          onClick={() => onPick(a)}
+          className={`h-14 rounded-2xl text-3xl ${value === a ? "bg-saffron ring-[3px] ring-coffee" : "bg-white"}`}
+        >
+          {a}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** تعديل الاسم والوجه وهو بغرفة الانتظار */
+function EditProfile({
+  name,
+  emoji,
+  onSave,
+  onCancel,
+}: {
+  name: string;
+  emoji: string;
+  onSave: (name: string, emoji: string) => void;
+  onCancel: () => void;
+}) {
+  const [n, setN] = useState(name);
+  const [e, setE] = useState(emoji);
+  return (
+    <form
+      className="pop-in flex flex-col gap-4 rounded-[24px] bg-white/70 p-4"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        if (n.trim()) onSave(n, e);
+      }}
+    >
+      <label className="flex flex-col gap-2">
+        <span className="font-medium">اسمك</span>
+        <input
+          value={n}
+          maxLength={16}
+          autoFocus
+          onChange={(ev) => setN(ev.target.value)}
+          className="h-14 rounded-2xl bg-white px-4 text-xl outline-none focus:ring-[3px] focus:ring-coffee"
+        />
+      </label>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 font-medium">وجهك</legend>
+        <AvatarGrid value={e} onPick={setE} />
+      </fieldset>
+      <div className="flex gap-3">
+        <button
+          type="submit"
+          disabled={!n.trim()}
+          className="h-14 flex-1 rounded-[18px] bg-cardamom font-display text-2xl text-white disabled:opacity-50"
+        >
+          احفظ ✅
+        </button>
+        <button type="button" onClick={onCancel} className="h-14 rounded-[18px] bg-white px-5 text-lg">
+          إلغاء
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export default function JoinRoom() {
   use(browser("الاسم والصورة ينحفظون في المتصفح."));
   const params = useSearchParams();
@@ -123,6 +194,7 @@ export default function JoinRoom() {
   );
   const [isPresenter, setIsPresenter] = useState(false);
   const [pin, setPin] = useState("");
+  const [editing, setEditing] = useState(false);
   const [phase, setPhase] = useState<Phase>(resume ? "connecting" : "form");
   const [online, setOnline] = useState(true);
   const [room, setRoom] = useState<RoomState | null>(null);
@@ -288,6 +360,20 @@ export default function JoinRoom() {
     openChannel(me, cleanCode, false);
   };
 
+  /** يغيّر الاسم والوجه، والشاشة تشوف التغيير على طول (بس بغرفة الانتظار) */
+  const updateProfile = (newName: string, newEmoji: string) => {
+    const me = meRef.current;
+    if (!me) return;
+    const next: PlayerPresence = { ...me, name: newName.trim().slice(0, 16), emoji: newEmoji };
+    meRef.current = next;
+    setName(next.name);
+    setEmoji(newEmoji);
+    localStorage.setItem(testerKey(PROFILE_KEY), JSON.stringify({ name: next.name, emoji: newEmoji }));
+    const sess = savedSession(codeRef.current);
+    if (sess) saveSession({ ...sess, name: next.name, emoji: newEmoji });
+    void channelRef.current?.track(next);
+  };
+
   const leave = () => {
     clearSession();
     channelRef.current?.unsubscribe();
@@ -362,19 +448,7 @@ export default function JoinRoom() {
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 font-medium">اختر وجهك</legend>
-            <div className="grid grid-cols-5 gap-2">
-              {AVATARS.map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={emoji === a}
-                  onClick={() => setEmoji(a)}
-                  className={`h-14 rounded-2xl text-3xl ${emoji === a ? "bg-saffron ring-[3px] ring-coffee" : "bg-white"}`}
-                >
-                  {a}
-                </button>
-              ))}
-            </div>
+            <AvatarGrid value={emoji} onPick={setEmoji} />
           </fieldset>
 
           <label className="flex items-center gap-3">
@@ -476,6 +550,8 @@ export default function JoinRoom() {
 
   // داخل الغرفة
   const inLobby = !room || room.status === "lobby";
+  // أول ما يختارون اللعبة يقفل التعديل
+  if (!inLobby && editing) setEditing(false);
   const g = room?.game;
   return (
     <Shell>
@@ -546,11 +622,30 @@ export default function JoinRoom() {
               🎤 أنت المقدّم! بتشوف الأجوبة هنا لما تبدأ اللعبة.
             </div>
           )}
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-            <Dallool mood="happy" className="h-[230px] w-[195px]" />
-            <p className="font-display text-4xl">أنت داخل! ✅</p>
-            <p className="text-lg">عيونك على التلفزيون، وننتظر المضيف يبدأ.</p>
-          </div>
+          {editing ? (
+            <EditProfile
+              name={name}
+              emoji={emoji}
+              onSave={(n, e) => {
+                updateProfile(n, e);
+                setEditing(false);
+              }}
+              onCancel={() => setEditing(false)}
+            />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+              <Dallool mood="happy" className="h-[230px] w-[195px]" />
+              <p className="font-display text-4xl">أنت داخل! ✅</p>
+              <p className="text-lg">عيونك على التلفزيون، وننتظر المضيف يبدأ.</p>
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="mt-2 rounded-full bg-white px-5 py-2.5 font-medium"
+              >
+                ✏️ عدّل اسمك ووجهك
+              </button>
+            </div>
+          )}
         </>
       )}
 
