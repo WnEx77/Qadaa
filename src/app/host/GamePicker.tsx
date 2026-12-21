@@ -58,7 +58,7 @@ const GAMES: {
     kind: "board",
     scene: "board",
     title: "لوحة التحدي",
-    desc: "٦ فئات × ٦ أسئلة، وكل فريق يختار بدوره ومعه وسائل مساعدة.",
+    desc: "٤ أو ٦ فئات × ٦ أسئلة، وكل فريق يختار بدوره ومعه وسائل مساعدة.",
     who: "👥 فريقين",
     min: 2,
     bg: "bg-saffron",
@@ -167,6 +167,8 @@ export default function GamePicker({
   const [error, setError] = useState(false);
   const [mode, setMode] = useState<Mode | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  /** كم فئة في لوحة التحدي: ٦ (الأصل) أو ٤ (لعبة أقصر) */
+  const [catCount, setCatCount] = useState(6);
   const [played, setPlayed] = useState(() => seenCount());
   // اللعبة اللي انختارت وتنتظر إعداداتها
   const [setup, setSetup] = useState<GameChoice | null>(null);
@@ -187,7 +189,7 @@ export default function GamePicker({
     setPicked((p) =>
       p.includes(id)
         ? p.filter((x) => x !== id)
-        : p.length < 6
+        : p.length < catCount
           ? [...p, id]
           : p,
     );
@@ -316,9 +318,32 @@ export default function GamePicker({
 
       {!setup && mode === "board" && cats && (
         <section className="flex flex-col gap-5">
-          <h2 className="font-display text-4xl">
-            🎯 اختاروا ٦ فئات ({picked.length}/٦)
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-4xl">
+              🎯 اختاروا {ar(catCount)} فئات ({ar(picked.length)}/{ar(catCount)})
+            </h2>
+            <div
+              role="radiogroup"
+              aria-label="كم فئة"
+              className="flex gap-2 rounded-[18px] bg-white p-1.5"
+            >
+              {[4, 6].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={catCount === n}
+                  onClick={() => {
+                    setCatCount(n);
+                    setPicked((p) => p.slice(0, n));
+                  }}
+                  className={`rounded-[14px] px-4 py-2 font-display text-xl ${catCount === n ? "bg-saffron" : ""}`}
+                >
+                  {ar(n)} فئات {n === 4 ? "(أقصر)" : ""}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {cats.map((c) => {
               const on = picked.includes(c.id);
@@ -340,7 +365,7 @@ export default function GamePicker({
                 setPicked(
                   [...cats]
                     .sort(() => Math.random() - 0.5)
-                    .slice(0, 6)
+                    .slice(0, catCount)
                     .map((c) => c.id),
                 )
               }
@@ -350,7 +375,7 @@ export default function GamePicker({
             </button>
             <button
               type="button"
-              disabled={picked.length !== 6}
+              disabled={picked.length !== catCount}
               onClick={() =>
                 onChoose({
                   kind: "board",
