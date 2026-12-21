@@ -137,7 +137,7 @@ export const games: Game[] = [
 ];
 
 /** إيميل الدعم والتواصل */
-export const SUPPORT_EMAIL = "qaada.support@gmail.com";
+export const SUPPORT_EMAIL = "support@qaada.app";
 
 /** رابط صفحة الدعم: يتغير من متغير البيئة NEXT_PUBLIC_SUPPORT_URL */
 export const SUPPORT_URL =
