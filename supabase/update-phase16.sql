@@ -2,6 +2,7 @@
 
 -- ١. إحصائيات الأجوبة صارت تمر من /api/stats في السيرفر، فالدالة ما تنفتح للزوار مباشرة
 revoke execute on function public.record_answers(jsonb) from public, anon, authenticated;
+grant execute on function public.record_answers(jsonb) to service_role;
 
 -- ٢. مسار بحث ثابت للدوال (ثغرة معروفة لو تُرك مفتوح)
 alter function public.random_questions(text, smallint, int, uuid[]) set search_path = public;
