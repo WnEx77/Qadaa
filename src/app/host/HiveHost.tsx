@@ -196,6 +196,7 @@ export default function HiveHost({
         };
       }
       const tried = [...c.tried, team];
+      // الفريقين غلطوا: الخانة تبقى فاضية، والدور ينتقل للفريق الثاني
       if (tried.length >= 2)
         return {
           ...c,
@@ -203,6 +204,7 @@ export default function HiveHost({
           tried,
           answer: c.q?.answer ?? null,
           buzz: c.buzz,
+          turn: c.turn === "a" ? "b" : "a",
         };
       return { ...c, phase: "question", tried, buzz: null, seq: c.seq + 1 };
     });
