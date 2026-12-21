@@ -267,7 +267,7 @@ export default function WhoisHost({
             <button
               type="button"
               onClick={reveal}
-              className="rounded-full bg-white px-5 py-3 font-medium underline"
+              className="rounded-full bg-white px-5 py-3 font-medium"
             >
               اكشف الحين
             </button>

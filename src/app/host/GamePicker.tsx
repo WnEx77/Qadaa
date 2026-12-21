@@ -230,7 +230,7 @@ export default function GamePicker({
             {DEFAULT_TEAMS.map((t) => `${t.emoji} ${t.name}`).join(" و")}.
             ولتجربة أحسن يفضّل كل واحد يدخل بجواله ويلعب منه.
           </span>
-          <button type="button" onClick={onBack} className="underline">
+          <button type="button" onClick={onBack}>
             📱 أبي ندخل بالجوالات
           </button>
         </div>
@@ -398,7 +398,7 @@ export default function GamePicker({
           onClick={() =>
             setup ? setSetup(null) : mode ? setMode(null) : onBack()
           }
-          className="underline"
+         
         >
           {setup && mode
             ? "→ رجوع للفئات"
@@ -420,7 +420,7 @@ export default function GamePicker({
                 resetSeen();
                 setPlayed(0);
               }}
-              className="underline opacity-70 hover:opacity-100"
+              className="opacity-70 hover:opacity-100"
               title="قعدة تتذكر وش انلعب على هذا الجهاز عشان ما يتكرر"
             >
               🔄 انلعب {ar(played)} سؤال وكلمة هنا، صفّرها
@@ -544,7 +544,7 @@ function SetupView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-4xl">⚙️ الإعدادات</h2>
           {!isDefault && (
-            <button type="button" onClick={onReset} className="underline">
+            <button type="button" onClick={onReset}>
               ↺ رجّع الافتراضي
             </button>
           )}

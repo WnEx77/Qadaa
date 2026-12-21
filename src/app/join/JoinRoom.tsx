@@ -418,7 +418,7 @@ export default function JoinRoom() {
           {resume ? `نرجّعك لغرفة ${code}…` : "ندوّر على الغرفة…"}
         </p>
         {resume && (
-          <button type="button" onClick={leave} className="text-sm underline">
+          <button type="button" onClick={leave} className="text-sm">
             أبي أدخل غرفة ثانية
           </button>
         )}

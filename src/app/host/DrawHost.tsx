@@ -490,7 +490,7 @@ export default function DrawHost({
                   <button
                     type="button"
                     onClick={nextTurn}
-                    className="text-[15px] underline opacity-70"
+                    className="text-[15px] opacity-70"
                   >
                     ⏭️ تخطّي الدور
                   </button>
@@ -550,7 +550,7 @@ export default function DrawHost({
             <button
               type="button"
               onClick={() => reveal(true)}
-              className="self-start text-[15px] underline opacity-70"
+              className="self-start text-[15px] opacity-70"
             >
               اكشف الكلمة الحين
             </button>

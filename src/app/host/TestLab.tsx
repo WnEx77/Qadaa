@@ -163,7 +163,7 @@ export default function TestLab({ code, pin }: { code: string; pin: string }) {
               setBots([]);
               setActive(null);
             }}
-            className="h-10 rounded-xl px-3 text-sm underline opacity-80"
+            className="h-10 rounded-xl px-3 text-sm opacity-80"
           >
             شيل الكل
           </button>

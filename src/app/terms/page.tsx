@@ -45,7 +45,7 @@ export default function Terms() {
           body: (
             <p>
               ممكن نحدّث هذي الشروط، والتاريخ فوق يوضح آخر تحديث. لأي سؤال:{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold underline" dir="ltr">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold" dir="ltr">
                 {SUPPORT_EMAIL}
               </a>
             </p>

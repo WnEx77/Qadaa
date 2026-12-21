@@ -125,7 +125,7 @@ export default function AdminApp() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="font-display text-4xl text-shemagh no-underline"
+              className="font-display text-4xl text-shemagh"
             >
               قعدة
             </Link>
@@ -138,7 +138,7 @@ export default function AdminApp() {
               href="/host?lab=1"
               target="_blank"
               rel="noopener"
-              className="rounded-[16px] bg-saffron px-5 py-2.5 font-bold text-coffee no-underline shadow-[0_4px_0_var(--color-saffron-dark)]"
+              className="rounded-[16px] bg-saffron px-5 py-2.5 font-bold text-coffee shadow-[0_4px_0_var(--color-saffron-dark)]"
             >
               🧪 جرّب الألعاب
             </a>
@@ -214,7 +214,7 @@ function Notice({
         <h1 className="font-display text-4xl">{title}</h1>
         {body && <p className="text-lg">{body}</p>}
         <div className="flex gap-4">
-          <Link href="/" className="underline">
+          <Link href="/">
             الرئيسية
           </Link>
           <AccountChip />
@@ -513,7 +513,7 @@ function FeedbackTab({ onChange }: { onChange: () => void }) {
                 <a
                   href={`mailto:${r.contact}`}
                   dir="ltr"
-                  className="font-bold underline"
+                  className="font-bold"
                 >
                   {r.contact}
                 </a>

@@ -77,12 +77,12 @@ export default function SignInGate({
           <p className="text-sm opacity-70">
             نحفظ اسمك وإيميلك (ورقم جوالك لو سوّيت حساب بالإيميل)، عشان نعرف كم
             شاشة تلعب. التفاصيل في{" "}
-            <Link href="/privacy" className="underline">
+            <Link href="/privacy">
               الخصوصية
             </Link>
             .
           </p>
-          <Link href="/" className="underline">
+          <Link href="/">
             → رجوع للرئيسية
           </Link>
         </div>
@@ -127,7 +127,7 @@ export function AccountChip() {
         {user.displayName ?? user.email}
       </span>
       {admin && (
-        <Link href="/admin" className="font-bold underline">
+        <Link href="/admin" className="font-bold">
           الإدارة
         </Link>
       )}
@@ -136,7 +136,7 @@ export function AccountChip() {
         onClick={() => {
           if (window.confirm("تبي تطلع من الحساب؟")) void signOut();
         }}
-        className="underline opacity-70 hover:opacity-100"
+        className="opacity-70 hover:opacity-100"
       >
         خروج
       </button>

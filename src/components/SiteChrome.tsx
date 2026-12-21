@@ -21,13 +21,13 @@ export function Header() {
     <>
       <div className="shemagh h-3.5" />
       <header className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 py-4 md:px-8 md:py-5">
-        <Link href="/" className="flex items-center gap-1.5 text-shemagh no-underline">
+        <Link href="/" className="flex items-center gap-1.5 text-shemagh">
           <Dallool className="h-[50px] w-[42px] md:h-[62px] md:w-[52px]" title="شعار قعدة" />
           <span className="font-display text-[36px] leading-none md:text-[44px]">قعدة</span>
         </Link>
         <Link
           href="/feedback"
-          className="-rotate-3 rounded-full bg-coffee px-3 py-1 text-[12px] md:text-[13px] font-bold text-paper no-underline hover:bg-shemagh"
+          className="-rotate-3 rounded-full bg-coffee px-3 py-1 text-[12px] md:text-[13px] font-bold text-paper hover:bg-shemagh"
           title="قعدة للحين تجريبية، وننتظر رأيكم"
         >
           🧪 <span className="hidden sm:inline">نسخة تجريبية – قول رأيك</span>
@@ -60,22 +60,22 @@ export function Footer() {
     <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-4 px-6 pb-10 pt-6 text-[15px] md:px-8">
       <span>صُنع بحب للجمعات ☕ – © ٢٠٢٦ قعدة</span>
       <span className="flex flex-wrap gap-5">
-        <Link href="/about" className="underline">
+        <Link href="/about">
           عن قعدة
         </Link>
-        <Link href="/suggest" className="underline">
+        <Link href="/suggest">
           💡 اقترح سؤال
         </Link>
-        <Link href="/privacy" className="underline">
+        <Link href="/privacy">
           الخصوصية
         </Link>
-        <Link href="/terms" className="underline">
+        <Link href="/terms">
           الشروط
         </Link>
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+        <a href={`mailto:${SUPPORT_EMAIL}`}>
           ✉️ تواصل معنا: {SUPPORT_EMAIL}
         </a>
-        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="underline">
+        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
           ادعمنا
         </a>
       </span>

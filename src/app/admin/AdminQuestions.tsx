@@ -131,7 +131,7 @@ function QuestionForm({
           {busy ? "لحظة…" : submitLabel}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="underline">
+          <button type="button" onClick={onCancel}>
             إلغاء
           </button>
         )}

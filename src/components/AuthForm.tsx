@@ -130,17 +130,17 @@ export default function AuthForm({ onDone }: { onDone?: () => void }) {
 
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[15px]">
         {mode !== "signin" && (
-          <button type="button" onClick={() => switchTo("signin")} className="underline">
+          <button type="button" onClick={() => switchTo("signin")}>
             عندي حساب، أبي أدخل
           </button>
         )}
         {mode !== "signup" && (
-          <button type="button" onClick={() => switchTo("signup")} className="underline">
+          <button type="button" onClick={() => switchTo("signup")}>
             ما عندي حساب
           </button>
         )}
         {mode === "signin" && (
-          <button type="button" onClick={() => switchTo("reset")} className="underline">
+          <button type="button" onClick={() => switchTo("reset")}>
             نسيت كلمة المرور
           </button>
         )}

@@ -269,7 +269,7 @@ export function BoardPlayer({
             <button
               type="button"
               onClick={() => send({ type: "reveal", from: myId })}
-              className="h-12 rounded-2xl underline"
+              className="h-12 rounded-2xl"
             >
               👀 اكشف الجواب على الشاشة
             </button>
@@ -701,7 +701,7 @@ export function TabooPlayer({
             {card.taboo.map((w) => (
               <span
                 key={w}
-                className="rounded-xl bg-coffee/10 px-4 py-1 text-xl line-through decoration-shemagh decoration-2"
+                className="rounded-xl bg-coffee/10 px-4 py-1 text-xl line-through"
               >
                 {w}
               </span>

@@ -75,7 +75,7 @@ export default function Privacy() {
           body: (
             <p>
               راسلونا على{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold underline" dir="ltr">
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold" dir="ltr">
                 {SUPPORT_EMAIL}
               </a>{" "}
               ونرد عليكم. لو تبون نمسح بلاغ أرسلتوه، اكتبوا لنا نصه.

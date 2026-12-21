@@ -61,11 +61,11 @@ export default function VerifyEmail({ compact = false }: { compact?: boolean }) 
               setMsg({ ok: true, text: "أرسلنا الرابط مرة ثانية" });
             })
           }
-          className="underline"
+         
         >
           ما وصلني، أرسله مرة ثانية
         </button>
-        <button type="button" onClick={() => void signOut()} className="underline">
+        <button type="button" onClick={() => void signOut()}>
           خروج
         </button>
       </div>

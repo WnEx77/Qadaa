@@ -70,7 +70,7 @@ export default function Home() {
               <Link
                 key={g.slug}
                 href={g.slug === "daily" ? "/daily" : "/host"}
-                className={`flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 no-underline transition hover:-translate-y-1 hover:ring-4 hover:ring-coffee ${g.bg} ${g.text ?? ""} ${g.tilt}`}
+                className={`flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 transition hover:-translate-y-1 hover:ring-4 hover:ring-coffee ${g.bg} ${g.text ?? ""} ${g.tilt}`}
               >
                 <Scene id={g.scene} label={g.name} className="mb-1 aspect-[16/10] w-full rounded-[24px]" />
                 <h3 className={`px-2 font-display text-4xl ${g.slug === "daily" ? "text-saffron" : ""}`}>{g.name}</h3>

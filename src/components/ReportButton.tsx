@@ -80,7 +80,7 @@ function ReportForm({ target }: { target: Target }) {
             <a href={mailto} className="grid h-12 place-items-center rounded-2xl bg-shemagh font-bold text-white">
               ✉️ افتح الإيميل
             </a>
-            <button type="button" onClick={close} className="underline">
+            <button type="button" onClick={close}>
               إغلاق
             </button>
           </>

@@ -126,7 +126,7 @@ export default function AuthButton() {
           </span>
           <Link
             href="/host"
-            className="rounded-[14px] px-3 py-2 no-underline hover:bg-sand"
+            className="rounded-[14px] px-3 py-2 hover:bg-sand"
             onClick={() => setOpen(false)}
           >
             🎮 افتح الشاشة
@@ -134,7 +134,7 @@ export default function AuthButton() {
           {admin && (
             <Link
               href="/admin"
-              className="rounded-[14px] px-3 py-2 no-underline hover:bg-sand"
+              className="rounded-[14px] px-3 py-2 hover:bg-sand"
               onClick={() => setOpen(false)}
             >
               🛠️ لوحة الإدارة

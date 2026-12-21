@@ -26,7 +26,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
       </div>
       <p className="text-sm opacity-70">
         لو تكرر، قولوا لنا:{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline" dir="ltr">
+        <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">
           {SUPPORT_EMAIL}
         </a>
       </p>

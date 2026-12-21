@@ -293,7 +293,7 @@ function DoneView({ dateKey, result, items }: { dateKey: string; result: DailyRe
 
       {items && (
         <div className="w-full">
-          <button type="button" onClick={() => setShowReview((v) => !v)} className="underline">
+          <button type="button" onClick={() => setShowReview((v) => !v)}>
             {showReview ? "خبّ الأجوبة" : "👀 شوف الأجوبة الصحيحة"}
           </button>
           {showReview && (

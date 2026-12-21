@@ -188,7 +188,7 @@ export default function TeamSetup({
 
       <footer className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={onBack} className="underline">
+          <button type="button" onClick={onBack}>
             → رجوع للألعاب
           </button>
           <button
