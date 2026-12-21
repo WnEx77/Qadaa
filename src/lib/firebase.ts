@@ -127,7 +127,12 @@ export async function signUpWithEmail(name: string, email: string, phoneRaw: str
   }
   current = getAuthOnce().currentUser;
   listeners.forEach((l) => l());
-  await sendEmailVerification(user).catch(() => {});
+  await sendEmailVerification(user, backToSite()).catch(() => {});
+}
+
+/** بعد ما يضغط رابط الإيميل، زر «كمّل» يرجّعه لقعدة */
+function backToSite() {
+  return { url: `${window.location.origin}/` };
 }
 
 /** هل الإيميل متأكد؟ (حسابات قوقل متأكدة دايم) */
@@ -141,7 +146,7 @@ export function useEmailVerified(): boolean {
 
 export async function resendVerification() {
   const u = getAuthOnce().currentUser;
-  if (u) await sendEmailVerification(u);
+  if (u) await sendEmailVerification(u, backToSite());
 }
 
 /** يشيك من جديد إذا الإيميل تأكد (بعد ما يضغط الرابط في جهاز ثاني مثلاً) */
@@ -158,7 +163,7 @@ export async function refreshVerified(): Promise<boolean> {
 }
 
 export async function resetPassword(email: string) {
-  await sendPasswordResetEmail(getAuthOnce(), email.trim());
+  await sendPasswordResetEmail(getAuthOnce(), email.trim(), backToSite());
 }
 
 /** رسائل أخطاء Firebase بالعربي */
