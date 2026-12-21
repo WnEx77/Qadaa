@@ -285,6 +285,26 @@ export type ColorState = {
   scores: Record<string, number>;
 };
 
+/** وين الصورة؟ */
+export type GeoState = {
+  kind: "geo";
+  phase: "ready" | "pick" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string }[];
+  submittedIds: string[];
+  /** الصورة تطلع على التلفزيون بس، والجوال يعرض الخريطة */
+  credit: string | null;
+  /** بعد الكشف: المكان الصح وتخمينات الكل */
+  answer: { lat: number; lng: number; place: string } | null;
+  guesses: Record<string, { lat: number; lng: number }> | null;
+  km: Record<string, number> | null;
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+};
+
 /** كمّل المثل */
 export type ProverbState = {
   kind: "proverb";
@@ -355,6 +375,7 @@ export type GameState =
   | DrawState
   | WhoisState
   | ColorState
+  | GeoState
   | ProverbState;
 
 export type Results = {
@@ -414,6 +435,7 @@ export type PlayerAction =
   | { type: "draw-guess"; from: string; round: string; text: string }
   | { type: "whois-vote"; from: string; qid: string; target: string }
   | { type: "color-pick"; from: string; rid: string; h: number; s: number; b: number }
+  | { type: "geo-pick"; from: string; rid: string; lat: number; lng: number }
   | { type: "verdict"; from: string; seq: number; ok: boolean };
 
 /** أسماء الألعاب للعرض والمشاركة */
@@ -429,6 +451,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   draw: "🎨 ارسمها",
   whois: "👀 مين فينا؟",
   color: "🌈 تذكّر اللون",
+  geo: "📍 وين الصورة؟",
   proverb: "📜 كمّل المثل",
 };
 

@@ -114,6 +114,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "geo",
+    scene: "geo",
+    name: "وين الصورة؟",
+    emoji: "📍",
+    description: "صورة من مكان في السعودية على التلفزيون، وكل واحد يحط دبوس على الخريطة بجواله. الأقرب ياخذ أكثر.",
+    players: "🧍 ٢ أو أكثر",
+    bg: "bg-sand",
+    tilt: "rotate-1",
+  },
+  {
     slug: "color",
     scene: "color",
     name: "تذكّر اللون",

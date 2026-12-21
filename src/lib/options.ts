@@ -317,6 +317,22 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       ],
     },
   ],
+  geo: [
+    {
+      group: "length",
+      key: "count",
+      label: "كم صورة؟",
+      def: 5,
+      choices: nums("صورة", "صورتين", "صور", 3, 5, 8),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل صورة",
+      def: 45,
+      choices: secs(30, 45, 60),
+    },
+  ],
   color: [
     {
       group: "length",

@@ -530,6 +530,36 @@ const scenes: Record<string, React.ReactNode> = {
       </text>
     </>
   ),
+  geo: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      <Sparkles pts={[[26, 22, 4], [300, 28, 5], [160, 12, 3]]} color={C.saffron} />
+      {/* صورة معلّقة: برج وشمس */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="176" y="20" width="118" height="86" rx="8" fill="#8fd0ea" transform="rotate(4 235 63)" />
+      </g>
+      <g transform="rotate(4 235 63)">
+        <circle cx="270" cy="40" r="9" fill={C.saffron} />
+        <path d="M184 98 L292 98 L292 104 L184 104 Z" fill="#e7c98f" />
+        <path d="M226 98 Q232 52 240 46 Q248 52 254 98 Z" fill="#9fb5c9" stroke={INK} strokeWidth="2.5" />
+        <path d="M234 64 Q240 56 246 64" fill="none" stroke={INK} strokeWidth="2.5" />
+      </g>
+      {/* خريطة مطوية ودبوس */}
+      <g {...line} strokeWidth={3.5}>
+        <path d="M150 122 L200 110 L250 124 L300 112 L300 186 L250 196 L200 184 L150 196 Z" fill={C.paper} />
+        <path d="M200 110 L200 184 M250 124 L250 196" fill="none" />
+      </g>
+      <path d="M168 170 Q190 140 214 160 T262 150" fill="none" stroke={C.saffron} strokeWidth="5" strokeDasharray="2 9" strokeLinecap="round" />
+      <g {...line} strokeWidth={3}>
+        <path d="M262 168 C258 158 248 152 248 142 A14 14 0 1 1 276 142 C276 152 266 158 262 168 Z" fill={C.shemagh} />
+        <circle cx="262" cy="141" r="5" fill={C.paper} />
+      </g>
+      <D x={18} y={30} w={124} mood="wow" />
+      <text x="80" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.shemagh}>
+        وين الصورة؟
+      </text>
+    </>
+  ),
   color: (
     <>
       <rect width="320" height="200" fill={C.paper} />

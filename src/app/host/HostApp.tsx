@@ -38,6 +38,7 @@ import MafiaHost from "./MafiaHost";
 import DrawHost from "./DrawHost";
 import WhoisHost from "./WhoisHost";
 import ColorHost from "./ColorHost";
+import GeoHost from "./GeoHost";
 import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
 import { LeaveGuard, PauseCtl } from "./HostShell";
@@ -533,6 +534,9 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "color") {
     return wrap(<ColorHost ctx={ctx} code={code} options={choice.options} />);
+  }
+  if (status === "playing" && choice?.kind === "geo") {
+    return wrap(<GeoHost ctx={ctx} code={code} options={choice.options} />);
   }
 
   if (status === "playing" && choice?.kind === "proverb") {

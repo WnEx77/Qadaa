@@ -30,6 +30,7 @@ export type GameChoice = (
   | { kind: "whois" }
   | { kind: "proverb" }
   | { kind: "color" }
+  | { kind: "geo" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -139,6 +140,15 @@ const GAMES: {
     desc: "سؤال عن الجمعة، والكل يصوّت بجواله. اللي ياخذ أكثر أصوات ياخذ اللقب.",
     who: "🧍 الكل يصوّت – ٣ أو أكثر",
     min: 3,
+    bg: "bg-sand",
+  },
+  {
+    kind: "geo",
+    scene: "geo",
+    title: "وين الصورة؟",
+    desc: "صورة من السعودية على التلفزيون، وكل واحد يحط دبوس على الخريطة بجواله.",
+    who: "🧍 كل واحد لحاله – ٢ أو أكثر",
+    min: 2,
     bg: "bg-sand",
   },
   {
