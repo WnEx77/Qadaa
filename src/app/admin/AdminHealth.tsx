@@ -1,5 +1,6 @@
 "use client";
 
+import { notifyError } from "@/components/Dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { ar } from "@/lib/room";
 import { type Category, admin, dateAr } from "./AdminApp";
@@ -65,7 +66,7 @@ export function ReportsTab({ categories, onChange }: { categories: Category[]; o
                     load();
                     onChange();
                   } catch (e) {
-                    window.alert((e as Error).message);
+                    void notifyError(e);
                   }
                 }}
                 className="self-start rounded-full bg-mint px-4 py-1.5 font-medium"

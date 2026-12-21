@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/Dialogs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { INK_COLORS, INK_H, INK_SIZES, INK_W, type InkOp, type Stroke, applyOps, fullOps, paint } from "@/lib/ink";
@@ -271,8 +272,15 @@ function DrawPad({ game, word, code }: { game: DrawState; word: string | null; c
         </button>
         <button
           type="button"
-          onClick={() => {
-            if (strokes.current.length && window.confirm("تمسح الرسمة كلها؟")) push(["c"]);
+          onClick={async () => {
+            if (!strokes.current.length) return;
+            const ok = await ask({
+              title: "تمسح الرسمة؟",
+              body: "كل اللي رسمته بيروح، وتبدأ من جديد.",
+              yes: "امسحها",
+              danger: true,
+            });
+            if (ok) push(["c"]);
           }}
           className="h-11 rounded-full bg-rose px-4 font-medium"
         >

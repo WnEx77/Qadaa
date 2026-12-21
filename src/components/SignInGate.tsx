@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/Dialogs";
 import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
 import type { User } from "firebase/auth";
@@ -133,8 +134,16 @@ export function AccountChip() {
       )}
       <button
         type="button"
-        onClick={() => {
-          if (window.confirm("تبي تطلع من الحساب؟")) void signOut();
+        onClick={async () => {
+          const ok = await ask({
+            title: "تطلع من حسابك؟",
+            body: "تقدر ترجع تسجّل دخول متى ما بغيت.",
+            yes: "إيه، اطلع",
+            no: "لا، خلّني",
+            mood: "sad",
+            danger: true,
+          });
+          if (ok) void signOut();
         }}
         className="opacity-70 hover:opacity-100"
       >

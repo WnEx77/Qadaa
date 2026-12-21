@@ -1,5 +1,6 @@
 "use client";
 
+import { ask, notifyError } from "@/components/Dialogs";
 import { useCallback, useEffect, useState } from "react";
 import { ar } from "@/lib/room";
 import { QUESTION_COLUMNS, validateQuestion } from "@/lib/qvalidate";
@@ -166,7 +167,7 @@ export function QuestionItem({
       await admin(action, body);
       onChanged();
     } catch (e) {
-      window.alert((e as Error).message);
+      void notifyError(e);
     }
   };
 
@@ -220,7 +221,10 @@ export function QuestionItem({
         </button>
         <button
           type="button"
-          onClick={() => window.confirm(`تحذف السؤال نهائياً؟\n\n${q.question}`) && act("q-delete", { id: q.id })}
+          onClick={async () => {
+            const ok = await ask({ title: "تحذف السؤال؟", body: `«${q.question}»\n\nالحذف نهائي وما يرجع.`, yes: "احذفه", danger: true });
+            if (ok) void act("q-delete", { id: q.id });
+          }}
           className="rounded-full bg-rose px-3 py-1.5"
           aria-label="حذف السؤال"
         >
@@ -262,7 +266,7 @@ export function ExportButton({ category = "" }: { category?: string }) {
             columns: [{ width: 38 }, { width: 14 }, { width: 9 }, { width: 60 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 22 }, { width: 14 }, { width: 14 }, { width: 8 }, { width: 9 }, { width: 9 }],
           }).toFile(`qadaa-questions-${category || "all"}-${date}.xlsx`);
         } catch (e) {
-          window.alert((e as Error).message || "ما زبط التصدير");
+          void notifyError(e, "ما زبط التصدير 😕");
         } finally {
           setBusy(false);
         }
@@ -570,12 +574,17 @@ function CategoryForm({ categories, onChange }: { categories: Category[]; onChan
             type="button"
             title={c.active ? "اضغط عشان توقفها" : "اضغط عشان تفعّلها"}
             onClick={async () => {
-              if (!window.confirm(c.active ? `توقف فئة «${c.name}»؟ ما بتطلع في الألعاب.` : `تفعّل فئة «${c.name}»؟`)) return;
+              const ok = await ask(
+                c.active
+                  ? { title: `توقف «${c.name}»؟`, body: "ما بتطلع أسئلتها في الألعاب لين ترجع تفعّلها.", yes: "أوقفها", danger: true }
+                  : { title: `تفعّل «${c.name}»؟`, body: "بترجع أسئلتها تطلع في الألعاب.", yes: "فعّلها" },
+              );
+              if (!ok) return;
               try {
                 await admin("cat-active", { id: c.id, active: !c.active });
                 onChange();
               } catch (e) {
-                window.alert((e as Error).message);
+                void notifyError(e);
               }
             }}
             className={`rounded-full px-3 py-1 text-[15px] ${c.active ? "bg-sand" : "bg-rose line-through opacity-70"}`}

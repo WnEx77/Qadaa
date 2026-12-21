@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { DialogHost } from "@/components/Dialogs";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
 import { ReportModal } from "@/components/ReportButton";
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen antialiased">
         {children}
         <ReportModal />
+        <DialogHost />
         <Analytics />
       </body>
     </html>

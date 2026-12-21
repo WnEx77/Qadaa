@@ -1,5 +1,6 @@
 "use client";
 
+import { ask, notifyError } from "@/components/Dialogs";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Dallool from "@/components/Dallool";
@@ -447,7 +448,7 @@ function FeedbackTab({ onChange }: { onChange: () => void }) {
       load();
       onChange();
     } catch (e) {
-      window.alert((e as Error).message);
+      void notifyError(e);
     }
   };
 
@@ -542,10 +543,10 @@ function FeedbackTab({ onChange }: { onChange: () => void }) {
             )}
             <button
               type="button"
-              onClick={() =>
-                window.confirm("تحذف الملاحظة نهائياً؟") &&
-                act("fb-delete", { id: r.id })
-              }
+              onClick={async () => {
+                const ok = await ask({ title: "تحذف الملاحظة؟", body: "الحذف نهائي وما يرجع.", yes: "احذفها", danger: true });
+                if (ok) void act("fb-delete", { id: r.id });
+              }}
               className="rounded-full bg-rose px-4 py-1.5"
             >
               🗑️ حذف

@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/Dialogs";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { useSearchParams } from "next/navigation";
@@ -504,8 +505,16 @@ export default function JoinRoom() {
           </span>
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm("تطلع من الغرفة؟")) leave();
+            onClick={async () => {
+              const ok = await ask({
+                title: "تطلع من الغرفة؟",
+                body: "بتطلع من اللعبة، وتقدر ترجع بكود الغرفة لو بغيت.",
+                yes: "أطلع",
+                no: "أكمّل اللعب 🎲",
+                mood: "sad",
+                danger: true,
+              });
+              if (ok) leave();
             }}
             className="rounded-full bg-white/60 px-2.5 py-1.5 text-sm"
             aria-label="اطلع من الغرفة"

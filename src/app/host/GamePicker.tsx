@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/Dialogs";
 import { useEffect, useState } from "react";
 import { type Category, fetchCategories } from "@/lib/questions";
 import { DEFAULT_TEAMS, type PlayerMeta, ar } from "@/lib/room";
@@ -410,13 +411,13 @@ export default function GamePicker({
           {played > 0 && (
             <button
               type="button"
-              onClick={() => {
-                if (
-                  !window.confirm(
-                    "نرجّع كل الأسئلة والكلمات اللي انلعبت على هذا الجهاز كأنها جديدة؟",
-                  )
-                )
-                  return;
+              onClick={async () => {
+                const ok = await ask({
+                  title: "نصفّر اللي انلعب؟",
+                  body: "قعدة تتذكر الأسئلة والكلمات اللي انلعبت على هذا الجهاز عشان ما تتكرر. لو صفّرتها ممكن تطلع لكم مرة ثانية.",
+                  yes: "صفّرها",
+                });
+                if (!ok) return;
                 resetSeen();
                 setPlayed(0);
               }}
