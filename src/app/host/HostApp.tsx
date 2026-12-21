@@ -545,6 +545,20 @@ export default function HostApp() {
           setChoice(null);
           setStatus("picking");
         }}
+        onReplay={() => {
+          // نفس اللعبة والإعدادات والفرق. لو فيه أحد جديد ما له فريق نروح للتوزيع
+          setResults(null);
+          const newcomer =
+            !screenOnly &&
+            choice &&
+            TEAM_GAMES[choice.kind] !== undefined &&
+            gamers.some((p) => !assign[p.id]);
+          if (newcomer) setStatus("teams");
+          else {
+            setRoster(screenOnly ? [] : players);
+            setStatus("playing");
+          }
+        }}
       />,
     );
   }

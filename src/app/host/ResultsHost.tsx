@@ -25,10 +25,13 @@ export default function ResultsHost({
   results,
   teams,
   onAgain,
+  onReplay,
 }: {
   results: Results;
   teams: Team[];
   onAgain: () => void;
+  /** نفس اللعبة مرة ثانية بنفس الإعدادات والفرق */
+  onReplay: () => void;
 }) {
   useEffect(() => sfx.win(), []);
   const w = winnerOf(results);
@@ -142,9 +145,16 @@ export default function ResultsHost({
         <button
           type="button"
           onClick={onAgain}
-          className="rounded-[18px] bg-shemagh px-10 py-3.5 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
+          className="rounded-[18px] bg-white px-8 py-3.5 font-display text-3xl"
         >
           لعبة ثانية 🎲
+        </button>
+        <button
+          type="button"
+          onClick={onReplay}
+          className="rounded-[18px] bg-shemagh px-10 py-3.5 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
+        >
+          🔁 نلعبها مرة ثانية
         </button>
       </footer>
     </HostShell>
