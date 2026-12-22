@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ask, notifyError, toast } from "@/components/Dialogs";
-import SaudiMap, { Star, useMapGestures } from "@/components/SaudiMap";
-import { toLatLng, toXY } from "@/lib/geo";
+import SaudiMap, { Star, fullView, useMapGestures } from "@/components/SaudiMap";
+import { MAPS, type MapId, mapOf, toLatLng, toXY } from "@/lib/geo";
 import { ar } from "@/lib/room";
 import { admin } from "./AdminApp";
 import { shrink } from "./AdminQuestions";
 
 type Place = {
   id?: string;
+  mode: MapId;
   difficulty: number;
   image_url: string;
   lat: number | null;
@@ -19,7 +20,7 @@ type Place = {
   source_url: string;
   active: boolean;
 };
-const EMPTY: Place = { difficulty: 2, image_url: "", lat: null, lng: null, place: "", credit: "", source_url: "", active: true };
+const EMPTY: Place = { mode: "saudi", difficulty: 2, image_url: "", lat: null, lng: null, place: "", credit: "", source_url: "", active: true };
 const DIFF = ["", "سهلة", "متوسطة", "صعبة"];
 const input = "w-full rounded-[14px] bg-white px-4 py-2.5 ring-2 ring-coffee/10 focus:ring-coffee/40 focus:outline-none";
 
@@ -29,6 +30,7 @@ export default function GeoTab() {
   const [editing, setEditing] = useState<Place | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [diff, setDiff] = useState(0);
+  const [mode, setMode] = useState<MapId>("saudi");
 
   const load = useCallback(() => {
     admin<{ rows: (Omit<Place, "credit" | "source_url"> & { credit: string | null; source_url: string | null })[] }>("geo-list")
@@ -51,15 +53,16 @@ export default function GeoTab() {
       />
     );
 
-  const count = (d: number) => rows.filter((r) => r.active && r.difficulty === d).length;
-  const shown = rows.filter((r) => !diff || r.difficulty === diff);
+  const inMode = rows.filter((r) => (r.mode ?? "saudi") === mode);
+  const count = (d: number) => inMode.filter((r) => r.active && r.difficulty === d).length;
+  const shown = inMode.filter((r) => !diff || r.difficulty === diff);
 
   return (
     <div className="anim-in flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => setEditing(EMPTY)}
+          onClick={() => setEditing({ ...EMPTY, mode })}
           className="rounded-[16px] bg-shemagh px-6 py-2.5 font-display text-2xl text-white shadow-[0_4px_0_var(--color-shemagh-dark)]"
         >
           ➕ صورة جديدة
@@ -72,7 +75,21 @@ export default function GeoTab() {
             onClick={() => setDiff(d)}
             className={`rounded-full px-4 py-2 ${diff === d ? "bg-coffee text-paper" : "bg-white"}`}
           >
-            {d ? `${DIFF[d]} (${ar(count(d))})` : `الكل (${ar(rows.filter((r) => r.active).length)})`}
+            {d ? `${DIFF[d]} (${ar(count(d))})` : `الكل (${ar(inMode.filter((r) => r.active).length)})`}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="المنطقة">
+        {(Object.keys(MAPS) as MapId[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={mode === m}
+            onClick={() => setMode(m)}
+            className={`rounded-full px-5 py-2 text-lg ${mode === m ? "bg-saffron ring-2 ring-coffee" : "bg-white"}`}
+          >
+            {MAPS[m].label} ({ar(rows.filter((r) => (r.mode ?? "saudi") === m && r.active).length)})
           </button>
         ))}
       </div>
@@ -139,11 +156,12 @@ function PlaceForm({ initial, onClose, onSaved }: { initial: Place; onClose: () 
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [px, setPx] = useState(600);
-  const { view, svg, handlers, zoomButton } = useMapGestures((x, y) => {
-    const ll = toLatLng(x, y);
+  const M = mapOf(p.mode);
+  const { view, setView, svg, handlers, zoomButton } = useMapGestures((x, y) => {
+    const ll = toLatLng(x, y, M);
     setP((v) => ({ ...v, lat: Math.round(ll.lat * 10000) / 10000, lng: Math.round(ll.lng * 10000) / 10000 }));
-  });
-  const pin = p.lat !== null && p.lng !== null ? toXY({ lat: p.lat, lng: p.lng }) : null;
+  }, M);
+  const pin = p.lat !== null && p.lng !== null ? toXY({ lat: p.lat, lng: p.lng }, M) : null;
   const set = (k: keyof Place) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setP((v) => ({ ...v, [k]: e.target.value }));
 
   const submit = async () => {
@@ -168,6 +186,25 @@ function PlaceForm({ initial, onClose, onSaved }: { initial: Place; onClose: () 
     >
       <div className="flex items-center gap-3">
         <h2 className="flex-1 font-display text-3xl">{initial.id ? "✏️ تعديل صورة" : "➕ صورة جديدة"}</h2>
+        <label className="flex items-center gap-2">
+          <span className="font-medium">المنطقة</span>
+          <select
+            value={p.mode}
+            onChange={(e) => {
+              const m = e.target.value as MapId;
+              // خريطة ثانية: نشيل الدبوس ونرجع للخريطة كاملة
+              setP((v) => ({ ...v, mode: m, lat: null, lng: null }));
+              setView(fullView(MAPS[m]));
+            }}
+            className="rounded-full bg-white px-4 py-2"
+          >
+            {(Object.keys(MAPS) as MapId[]).map((m) => (
+              <option key={m} value={m}>
+                {MAPS[m].label}
+              </option>
+            ))}
+          </select>
+        </label>
         <button type="button" onClick={onClose} className="rounded-full bg-white px-4 py-2">
           ← رجوع
         </button>
@@ -218,12 +255,13 @@ function PlaceForm({ initial, onClose, onSaved }: { initial: Place; onClose: () 
             )}
           </span>
           <div
-            className="relative aspect-[859/720] w-full overflow-hidden rounded-[14px] bg-[#bfe3f2]"
+            className="relative w-full overflow-hidden rounded-[14px] bg-[#bfe3f2]"
+            style={{ aspectRatio: `${M.W} / ${M.H}`, maxHeight: 520 }}
             ref={(el) => {
               if (el && Math.abs(el.clientWidth - px) > 4) setPx(el.clientWidth);
             }}
           >
-            <SaudiMap view={view} pxWidth={px} svgRef={svg} className="absolute inset-0 h-full w-full touch-none select-none" {...handlers}>
+            <SaudiMap map={M} view={view} pxWidth={px} svgRef={svg} className="absolute inset-0 h-full w-full touch-none select-none" {...handlers}>
               {(k) => pin && <Star x={pin.x} y={pin.y} k={k * 1.2} />}
             </SaudiMap>
             <div className="absolute bottom-2 left-2 flex flex-col gap-2">

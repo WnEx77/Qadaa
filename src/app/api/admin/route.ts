@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidateTag } from "next/cache";
 import { BANNER_TAG, GAMES_TAG } from "@/lib/hidden-games";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
+import { inBounds, mapOf } from "@/lib/geo";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
 import { type NewQuestion, validateQuestion } from "@/lib/qvalidate";
 
@@ -454,8 +455,9 @@ export const POST = handler(async (req) => {
     case "geo-save": {
       const r = (body.row ?? {}) as Record<string, unknown>;
       const str = (k: string, max: number) => String(r[k] ?? "").trim().slice(0, max);
+      const mode = ["saudi", "gulf", "world"].includes(String(r.mode)) ? String(r.mode) : "saudi";
       const row = {
-        mode: "saudi",
+        mode,
         difficulty: Math.min(3, Math.max(1, Math.round(Number(r.difficulty) || 2))),
         image_url: str("image_url", 600),
         lat: Number(r.lat),
@@ -467,7 +469,8 @@ export const POST = handler(async (req) => {
       };
       if (!/^https:\/\//.test(row.image_url)) throw new HttpError(400, "ارفع الصورة أول");
       if (!row.place) throw new HttpError(400, "اكتب اسم المكان");
-      if (!(row.lat >= 15 && row.lat <= 33 && row.lng >= 33 && row.lng <= 57)) throw new HttpError(400, "حدد المكان على الخريطة");
+      if (!Number.isFinite(row.lat) || !Number.isFinite(row.lng)) throw new HttpError(400, "حدد المكان على الخريطة");
+      if (!inBounds({ lat: row.lat, lng: row.lng }, mapOf(mode))) throw new HttpError(400, "المكان برا خريطة هالمنطقة");
       if (row.source_url && !/^https?:\/\//.test(row.source_url)) throw new HttpError(400, "المصدر لازم رابط");
       const id = typeof r.id === "string" && r.id ? uuid(r.id) : null;
       const { error } = id ? await db.from("geo_places").update(row).eq("id", id) : await db.from("geo_places").insert(row);

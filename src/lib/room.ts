@@ -311,6 +311,8 @@ export type GeoState = {
   submittedIds: string[];
   /** الصورة تطلع على التلفزيون بس، والجوال يعرض الخريطة */
   credit: string | null;
+  /** أي خريطة: السعودية أو الخليج أو العالم */
+  map: "saudi" | "gulf" | "world";
   /** بعد الكشف: المكان الصح وتخمينات الكل */
   answer: { lat: number; lng: number; place: string } | null;
   guesses: Record<string, { lat: number; lng: number }> | null;

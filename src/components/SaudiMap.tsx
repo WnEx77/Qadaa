@@ -1,13 +1,15 @@
 "use client";
 
 import { type ReactNode, useRef, useState } from "react";
-import { SAUDI_MAP as M } from "@/lib/geo-saudi";
+import { type GeoMap, MAPS } from "@/lib/geo-maps";
 
 export type View = { x: number; y: number; w: number; h: number };
-export const FULL_VIEW: View = { x: 0, y: 0, w: M.W, h: M.H };
+export const fullView = (M: GeoMap): View => ({ x: 0, y: 0, w: M.W, h: M.H });
+/** خريطة السعودية كاملة (للاستخدام القديم) */
+export const FULL_VIEW: View = fullView(MAPS.saudi);
 
 /**
- * خريطة السعودية: المناطق والمدن. view يحدد وين ننظر (تكبير وتحريك).
+ * خريطة «وين الصورة؟» (السعودية أو الخليج أو العالم): الحدود والمدن. view يحدد وين ننظر (تكبير وتحريك).
  * الأسماء والنقاط تبقى بنفس الحجم على الشاشة مهما كبّرت.
  * children ياخذ k (كم وحدة خريطة = بكسل واحد تقريباً) عشان يرسم العلامات بحجم ثابت.
  */
@@ -17,8 +19,10 @@ export default function SaudiMap({
   children,
   className = "",
   svgRef,
+  map: M = MAPS.saudi,
   ...handlers
 }: {
+  map?: GeoMap;
   view: View;
   /** عرض الخريطة على الشاشة بالبكسل (تقريباً) لحساب حجم الأسماء */
   pxWidth: number;
@@ -28,14 +32,14 @@ export default function SaudiMap({
 } & Omit<React.SVGProps<SVGSVGElement>, "children">) {
   const k = view.w / Math.max(200, pxWidth);
   const zoom = M.W / view.w;
-  const show = (tier: number) => tier === 1 || (tier === 2 && zoom >= 1.8) || (tier === 3 && zoom >= 3.2);
+  const show = (tier: number) => tier === 1 || (tier === 2 && zoom >= M.tierZoom[0]) || (tier === 3 && zoom >= M.tierZoom[1]);
   return (
     <svg
       ref={svgRef}
       viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
       className={className}
       role="img"
-      aria-label="خريطة السعودية"
+      aria-label={M.id === "saudi" ? "خريطة السعودية" : M.id === "gulf" ? "خريطة الخليج" : "خريطة العالم"}
       {...handlers}
     >
       <rect x={-2000} y={-2000} width={M.W + 4000} height={M.H + 4000} fill="#bfe3f2" />
@@ -43,7 +47,7 @@ export default function SaudiMap({
         <path key={`n${i}`} d={d} fill="#ece3d4" stroke="#cdbda6" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ))}
       {M.regions.map((d, i) => (
-        <path key={`r${i}`} d={d} fill="#fff6e9" stroke="#c9951a" strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
+        <path key={`r${i}`} d={d} fill="#fff6e9" stroke="#c9951a" strokeWidth={M.id === "world" ? 0.8 : 1.4} vectorEffect="non-scaling-stroke" />
       ))}
       {M.cities.filter((c) => show(c.tier)).map((c) => (
         <g key={c.name}>
@@ -109,15 +113,15 @@ export function screenToMap(svg: SVGSVGElement, view: View, clientX: number, cli
 }
 
 /** خريطة تتحرك وتكبر باللمس (إصبع يحرك، إصبعين يكبرون، لمسة تحط الدبوس) */
-export function useMapGestures(onTap: (x: number, y: number) => void) {
-  const [view, setView] = useState<View>(FULL_VIEW);
+export function useMapGestures(onTap: (x: number, y: number) => void, M: GeoMap = MAPS.saudi) {
+  const [view, setView] = useState<View>(() => fullView(M));
   const svg = useRef<SVGSVGElement>(null);
   const pts = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
   const last = useRef<{ cx: number; cy: number; d: number } | null>(null);
 
   const clamp = (v: View): View => {
-    const w = Math.min(M.W, Math.max(M.W / 10, v.w));
+    const w = Math.min(M.W, Math.max(M.W / M.maxZoom, v.w));
     const h = (v.h / v.w) * w;
     return {
       w,

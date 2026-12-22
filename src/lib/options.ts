@@ -368,6 +368,18 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   geo: [
     {
+      group: "rules",
+      key: "region",
+      label: "صور من وين؟",
+      def: 1,
+      choices: [
+        { value: 1, label: "🇸🇦 السعودية" },
+        { value: 2, label: "🌴 الخليج" },
+        { value: 3, label: "🌍 العالم" },
+        { value: 0, label: "🎲 منوّع" },
+      ],
+    },
+    {
       group: "length",
       key: "count",
       label: "كم صورة؟",

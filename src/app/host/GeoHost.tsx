@@ -4,8 +4,8 @@ import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
-import SaudiMap, { FULL_VIEW, Pin, Star, type View } from "@/components/SaudiMap";
-import { type GeoPlace, type LatLng, distanceKm, geoScore, kmText, loadGeoPlaces, toXY } from "@/lib/geo";
+import SaudiMap, { Pin, Star, type View, fullView } from "@/components/SaudiMap";
+import { type GeoMap, type GeoPlace, type LatLng, type MapId, distanceKm, geoScore, kmText, loadGeoPlaces, mapOf, toXY } from "@/lib/geo";
 import { type GameOptions, opt } from "@/lib/options";
 import { type GeoState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
@@ -16,8 +16,12 @@ const READY = 3;
 const AUTO_NEXT = 15;
 const COLORS = ["#d62839", "#3fa34d", "#2f6fd6", "#8e44ad", "#e67e22", "#16a085", "#c0398b", "#795548", "#34495e", "#b8860b"];
 
+/** «صور من وين؟» → الخرائط */
+const REGIONS: Record<number, MapId[]> = { 1: ["saudi"], 2: ["gulf"], 3: ["world"], 0: ["saudi", "gulf", "world"] };
+
 /** نكبّر الخريطة على المكان الصح وتخمينات الكل */
-function fitView(points: { x: number; y: number }[]): View {
+function fitView(points: { x: number; y: number }[], M: GeoMap): View {
+  const FULL_VIEW = fullView(M);
   if (!points.length) return FULL_VIEW;
   const xs = points.map((p) => p.x);
   const ys = points.map((p) => p.y);
@@ -25,7 +29,7 @@ function fitView(points: { x: number; y: number }[]): View {
   let x1 = Math.max(...xs);
   let y0 = Math.min(...ys);
   let y1 = Math.max(...ys);
-  const pad = Math.max(60, (x1 - x0) * 0.25, (y1 - y0) * 0.25);
+  const pad = Math.max(M.W / 14, (x1 - x0) * 0.25, (y1 - y0) * 0.25);
   x0 -= pad;
   x1 += pad;
   y0 -= pad * 1.4;
@@ -35,7 +39,7 @@ function fitView(points: { x: number; y: number }[]): View {
   let h = y1 - y0;
   if (w / h > aspect) h = w / aspect;
   else w = h * aspect;
-  w = Math.min(FULL_VIEW.w, Math.max(160, w));
+  w = Math.min(FULL_VIEW.w, Math.max(M.W / 5.4, w));
   h = w / aspect;
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
@@ -59,9 +63,10 @@ export default function GeoHost({
   const [setup] = useState(() => ({
     count: opt("geo", options, "count"),
     pickSecs: opt("geo", options, "seconds"),
+    modes: REGIONS[opt("geo", options, "region")] ?? REGIONS[1],
     players: ctx.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
   }));
-  const { count, pickSecs, players } = setup;
+  const { count, pickSecs, modes, players } = setup;
   const [places, setPlaces] = useState<GeoPlace[] | null>(preload ?? null);
   const [loadError, setLoadError] = useState("");
   const [index, setIndex] = useState(0);
@@ -72,6 +77,7 @@ export default function GeoHost({
   const [nextIn, setNextIn] = useState(AUTO_NEXT);
   const guessesRef = useRef<Record<string, LatLng>>({});
   const place = places?.[index] ?? null;
+  const M = mapOf(place?.mode);
   const total = places?.length ?? count;
   const rid = `${code}-g${index}`;
   const colorOf = (id: string) => COLORS[Math.max(0, players.findIndex((p) => p.id === id)) % COLORS.length];
@@ -79,17 +85,17 @@ export default function GeoHost({
   useEffect(() => {
     if (preload) return;
     let alive = true;
-    loadGeoPlaces(count)
+    loadGeoPlaces(count, modes)
       .then((p) => {
         if (!alive) return;
-        if (!p.length) setLoadError("ما فيه صور للحين 😅");
+        if (!p.length) setLoadError("ما فيه صور لهالمنطقة للحين 😅");
         else setPlaces(p);
       })
       .catch(() => alive && setLoadError("ما قدرنا نجيب الصور. تأكد من النت وجرّب ثاني."));
     return () => {
       alive = false;
     };
-  }, [count, preload]);
+  }, [count, modes, preload]);
 
   // نحمّل الصورة الجاية بدري عشان تطلع على طول
   useEffect(() => {
@@ -110,7 +116,7 @@ export default function GeoHost({
       const g = guesses[p.id];
       if (!g) continue;
       km[p.id] = Math.round(distanceKm(place, g) * 10) / 10;
-      points[p.id] = geoScore(km[p.id]);
+      points[p.id] = geoScore(km[p.id], M);
     }
   }
 
@@ -129,7 +135,7 @@ export default function GeoHost({
       const nxt = { ...old };
       for (const p of players) {
         if (!g[p.id]) continue;
-        nxt[p.id] = Math.round(((nxt[p.id] ?? 0) + geoScore(distanceKm(pl, g[p.id]))) * 10) / 10;
+        nxt[p.id] = Math.round(((nxt[p.id] ?? 0) + geoScore(distanceKm(pl, g[p.id]), mapOf(pl.mode))) * 10) / 10;
       }
       return nxt;
     });
@@ -210,6 +216,7 @@ export default function GeoHost({
       players,
       submittedIds: Object.keys(guesses),
       credit: place?.credit ?? null,
+      map: M.id,
       answer: shown && place ? { lat: place.lat, lng: place.lng, place: place.place } : null,
       guesses: shown ? guesses : null,
       km: shown ? km : null,
@@ -269,8 +276,8 @@ export default function GeoHost({
     );
   }
 
-  const target = toXY(place);
-  const guessXY = players.filter((p) => guesses[p.id]).map((p) => ({ ...p, ...toXY(guesses[p.id]) }));
+  const target = toXY(place, M);
+  const guessXY = players.filter((p) => guesses[p.id]).map((p) => ({ ...p, ...toXY(guesses[p.id], M) }));
   const ranked = [...players].sort((a, b) => (points[b.id] ?? -1) - (points[a.id] ?? -1));
   const bestPts = Math.max(0, ...Object.values(points));
   const totals = [...players].sort((a, b) => (scores[b.id] ?? 0) - (scores[a.id] ?? 0));
@@ -321,7 +328,7 @@ export default function GeoHost({
       {phase === "reveal" && (
         <div className="anim-in grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
           <div className="relative min-h-[50vh] overflow-hidden rounded-[28px] border-[6px] border-white bg-[#bfe3f2]">
-            <SaudiMap view={fitView([target, ...guessXY])} pxWidth={900} className="absolute inset-0 h-full w-full">
+            <SaudiMap map={M} view={fitView([target, ...guessXY], M)} pxWidth={900} className="absolute inset-0 h-full w-full">
               {(k) => (
                 <>
                   {guessXY.map((g) => (

@@ -1,5 +1,8 @@
-import { SAUDI_MAP } from "./geo-saudi";
+import { type GeoMap, type MapId, MAPS, mapOf } from "./geo-maps";
 import { supabase } from "./room";
+
+export { MAPS, mapOf };
+export type { GeoMap, MapId };
 
 /** وين الصورة؟ */
 export type GeoPlace = {
@@ -10,12 +13,18 @@ export type GeoPlace = {
   lng: number;
   place: string;
   credit: string | null;
+  mode: MapId;
 };
 export type LatLng = { lat: number; lng: number };
 
-const M = SAUDI_MAP;
-export const toXY = ({ lat, lng }: LatLng) => ({ x: (lng - M.LON0) * M.K * M.S, y: (M.LAT1 - lat) * M.S });
-export const toLatLng = (x: number, y: number): LatLng => ({ lat: M.LAT1 - y / M.S, lng: x / (M.K * M.S) + M.LON0 });
+export const toXY = ({ lat, lng }: LatLng, M: GeoMap = MAPS.saudi) => ({ x: (lng - M.LON0) * M.K * M.S, y: (M.LAT1 - lat) * M.S });
+export const toLatLng = (x: number, y: number, M: GeoMap = MAPS.saudi): LatLng => ({
+  lat: M.LAT1 - y / M.S,
+  lng: x / (M.K * M.S) + M.LON0,
+});
+/** النقطة داخل حدود الخريطة؟ */
+export const inBounds = ({ lat, lng }: LatLng, M: GeoMap) =>
+  lat >= M.bounds.lat[0] && lat <= M.bounds.lat[1] && lng >= M.bounds.lng[0] && lng <= M.bounds.lng[1];
 
 /** المسافة بالكيلو (هافرساين) */
 export function distanceKm(a: LatLng, b: LatLng) {
@@ -25,9 +34,9 @@ export function distanceKm(a: LatLng, b: LatLng) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** النقاط من ١٠: داخل ١٠ كيلو تقريباً كاملة، وتنزل كل ما بعدت */
-export function geoScore(km: number) {
-  return Math.round(10 * Math.exp(-Math.max(0, km - 5) / 250) * 10) / 10;
+/** النقاط من ١٠: قريب جداً = كاملة، وتنزل كل ما بعدت (على قد حجم الخريطة) */
+export function geoScore(km: number, M: GeoMap = MAPS.saudi) {
+  return Math.round(10 * Math.exp(-Math.max(0, km - M.near) / M.decay) * 10) / 10;
 }
 
 export const kmText = (km: number) =>
@@ -36,11 +45,11 @@ export const kmText = (km: number) =>
 const SEEN = "qaada-geo-seen";
 
 /** صور الجولة: من السهل للصعب، والصور اللي ما شافها الجهاز أول */
-export async function loadGeoPlaces(count: number, mode = "saudi"): Promise<GeoPlace[]> {
+export async function loadGeoPlaces(count: number, modes: MapId[] = ["saudi"]): Promise<GeoPlace[]> {
   const { data, error } = await supabase()
     .from("geo_places")
-    .select("id, difficulty, image_url, lat, lng, place, credit")
-    .eq("mode", mode);
+    .select("id, difficulty, image_url, lat, lng, place, credit, mode")
+    .in("mode", modes);
   if (error) throw new Error(error.message);
   let seen: string[] = [];
   try {
@@ -52,7 +61,12 @@ export async function loadGeoPlaces(count: number, mode = "saudi"): Promise<GeoP
   const want = Array.from({ length: count }, (_, i) => 1 + Math.min(2, Math.floor((i * 3) / count)));
   const picked: GeoPlace[] = [];
   for (const d of want) {
-    const p = pool.find((x) => x.difficulty === d && !picked.includes(x)) ?? pool.find((x) => !picked.includes(x));
+    // منوّع: نحاول ما تجي صورتين ورا بعض من نفس المنطقة
+    const prev = picked[picked.length - 1]?.mode;
+    const p =
+      pool.find((x) => x.difficulty === d && !picked.includes(x) && (modes.length < 2 || x.mode !== prev)) ??
+      pool.find((x) => x.difficulty === d && !picked.includes(x)) ??
+      pool.find((x) => !picked.includes(x));
     if (p) picked.push(p);
   }
   try {
