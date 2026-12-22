@@ -23,6 +23,9 @@ export function turnKey(game: GameState | null | undefined, myId: string | null)
       return game.phase === "ask" && game.ask?.from === myId
         ? `out-${game.round}-${game.ask.to}`
         : null;
+    case "top10":
+      // لحاله: يهتز لما يجي دوره (في الفرق كل الفريق يجاوب، فما نهز)
+      return game.phase === "guess" && !game.teams && game.turn === myId ? `top10-${game.listId}-${game.turnNo}` : null;
     default:
       return null;
   }

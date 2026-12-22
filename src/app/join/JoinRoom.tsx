@@ -408,7 +408,9 @@ export default function JoinRoom() {
   const teamGame =
     !!room?.gameKind &&
     TEAM_GAMES[room.gameKind] !== undefined &&
-    room.status !== "picking";
+    room.status !== "picking" &&
+    // توب ١٠ «كل واحد لحاله» ما فيها فرق
+    !(room.game?.kind === "top10" && !room.game.teams);
 
   if (phase === "form") {
     const ready = normalizeDigits(code).length === 4 && name.trim().length > 0;
@@ -745,7 +747,6 @@ export default function JoinRoom() {
             <Top10Player
               key={`${g.listId}-${g.seq}`}
               game={g}
-              room={room}
               myId={myId}
               myTeam={team ?? "a"}
               send={send}

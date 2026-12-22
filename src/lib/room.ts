@@ -133,6 +133,8 @@ export type TabooState = {
 };
 
 /** توب ١٠ */
+/** طرف في «توب ١٠»: فريق (a/b) أو لاعب لحاله (معرّفه) */
+export type Top10Side = { id: string; name: string; emoji: string };
 export type Top10State = {
   kind: "top10";
   phase: "guess" | "roundEnd";
@@ -140,15 +142,25 @@ export type Top10State = {
   totalRounds: number;
   listId: string;
   title: string;
-  /** الخانات: null = مخفية. team "none" = انكشفت بآخر الجولة بدون ما أحد يجيبها */
-  slots: ({ text: string; team: TeamId | "none" } | null)[];
+  /** true = فريقين، false = كل واحد لحاله */
+  teams: boolean;
+  /** الفريقين أو اللاعبين بترتيب الدور */
+  sides: Top10Side[];
+  /** الخانات: null = مخفية. side "none" = انكشفت بآخر الجولة بدون ما أحد يجيبها */
+  slots: ({ text: string; side: string } | null)[];
   points: number[];
-  turn: TeamId;
+  /** معرّف الطرف اللي عليه الدور */
+  turn: string;
+  /** يزيد كل ما الدور ينتقل لطرف ثاني */
+  turnNo: number;
+  /** أخطاء الطرف في دوره (٣ ويروح الدور) */
+  strikes: number;
+  maxStrikes: number;
   secsLeft: number;
-  scores: Record<TeamId, number>;
+  scores: Record<string, number>;
   last: {
     text: string;
-    team: TeamId;
+    side: string;
     name: string;
     slot: number;
     dup?: boolean;

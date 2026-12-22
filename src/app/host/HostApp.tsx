@@ -1,6 +1,7 @@
 "use client";
 
 import { loadWordBank } from "@/lib/wordbank";
+import { opt } from "@/lib/options";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { track } from "@vercel/analytics";
@@ -56,6 +57,7 @@ export type Conn = "connecting" | "live" | "error";
 /** يحتاج توزيع فرق قبل ما يبدأ؟ (خمّنها: حسب اختيار المضيف) */
 function needsTeams(c: GameChoice) {
   if (c.kind === "guess") return c.options?.teams === 1;
+  if (c.kind === "top10") return opt("top10", c.options, "teams") === 1;
   return TEAM_GAMES[c.kind] !== undefined;
 }
 

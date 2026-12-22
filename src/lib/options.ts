@@ -157,6 +157,16 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   top10: [
     {
+      group: "rules",
+      key: "teams",
+      label: "كيف تلعبون؟",
+      def: 1,
+      choices: [
+        { value: 1, label: "👥 فريقين" },
+        { value: 0, label: "🧍 كل واحد لحاله" },
+      ],
+    },
+    {
       group: "length",
       key: "rounds",
       label: "كم جولة؟",
@@ -166,7 +176,8 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     {
       group: "time",
       key: "seconds",
-      label: "وقت كل دور",
+      label: "وقت كل محاولة",
+      hint: "لو خلص الوقت تنحسب غلطة",
       def: 30,
       choices: secs(20, 30, 45, 60),
     },

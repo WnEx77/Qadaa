@@ -774,22 +774,25 @@ export function TabooPlayer({
 
 export function Top10Player({
   game,
-  room,
   myId,
   myTeam,
   send,
 }: {
   game: Top10State;
-  room: RoomState;
   myId: string;
   myTeam: TeamId;
   send: Send;
 }) {
-  const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
+  const side = (id: string) => game.sides.find((x) => x.id === id);
+  const sideLabel = (id: string) => {
+    const x = side(id);
+    return x ? `${x.emoji} ${x.name}` : "";
+  };
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
-  const myTurn = game.phase === "guess" && game.turn === myTeam;
-  const found = game.slots.filter((s) => s && s.team !== "none").length;
+  const mine = game.teams ? myTeam : myId;
+  const myTurn = game.phase === "guess" && game.turn === mine;
+  const found = game.slots.filter((s) => s && s.side !== "none").length;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -803,31 +806,42 @@ export function Top10Player({
   const lastLine = !last
     ? null
     : last.timeout
-      ? `⏰ خلص وقت ${t(last.team).name}`
+      ? `⏰ خلص وقت ${sideLabel(last.side)}`
       : last.slot >= 0
         ? `✅ «${last.text}» صح!`
         : last.dup
-          ? `🔁 «${last.text}» انقالت قبل`
+          ? `🔁 «${last.text}» انقالت قبل، جرّب غيرها`
           : `❌ «${last.text}» مو بالقائمة`;
+  const strikes = (
+    <span className="text-2xl" aria-label={`الأخطاء ${ar(game.strikes)} من ${ar(game.maxStrikes)}`}>
+      {Array.from({ length: game.maxStrikes }, (_, i) => (
+        <span key={i} className={i < game.strikes ? "" : "opacity-20 grayscale"}>
+          ❌
+        </span>
+      ))}
+    </span>
+  );
+  const board = game.teams
+    ? game.sides
+    : [...game.sides].sort((a, b) => (game.scores[b.id] ?? 0) - (game.scores[a.id] ?? 0));
+  const shownBoard = game.teams ? board : board.slice(0, 4);
+  const meRank = board.findIndex((x) => x.id === myId);
 
   return (
     <>
       <div className="flex flex-col gap-1 rounded-[22px] bg-white px-4 py-3 text-center">
         <span className="text-sm">
-          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} – لقيتوا{" "}
-          {ar(found)} من {ar(game.slots.length)}
+          جولة {ar(game.round + 1)} من {ar(game.totalRounds)} – انكشف {ar(found)} من {ar(game.slots.length)}
         </span>
         <span className="font-display text-2xl leading-snug">{game.title}</span>
       </div>
 
       {game.phase === "guess" && myTurn ? (
-        <form
-          onSubmit={submit}
-          className="flex flex-1 flex-col justify-center gap-3"
-        >
+        <form onSubmit={submit} className="flex flex-1 flex-col justify-center gap-3">
           <p className="text-center font-display text-3xl">
-            دوركم! ⏱️ {ar(game.secsLeft)}
+            {game.teams ? "دوركم!" : "دورك!"} ⏱️ {ar(game.secsLeft)}
           </p>
+          <p className="text-center">{strikes}</p>
           {lastLine && <p className="text-center text-lg">{lastLine}</p>}
           <input
             value={text}
@@ -846,34 +860,36 @@ export function Top10Player({
             {sent ? "انرسل… عيونك على الشاشة" : "أرسل ✍️"}
           </button>
           <span className="text-center text-sm">
-            أول جواب يوصل من فريقك هو اللي ينحسب
+            {game.teams ? "أول جواب يوصل من فريقك هو اللي ينحسب. " : ""}كمّل لين تغلط {ar(game.maxStrikes)} مرات
           </span>
         </form>
       ) : (
         <Center
           mood={game.phase === "roundEnd" ? "wow" : "think"}
-          title={
-            game.phase === "roundEnd"
-              ? "خلصت الجولة 👀"
-              : `الدور على ${t(game.turn).emoji} ${t(game.turn).name}`
-          }
-          body={lastLine ?? "فكّروا بجوابكم للدور الجاي 🧠"}
+          title={game.phase === "roundEnd" ? "خلصت الجولة 👀" : `الدور على ${sideLabel(game.turn)}`}
+          body={lastLine ?? "فكّر بجوابك للدور الجاي 🧠"}
         />
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        {(["a", "b"] as TeamId[]).map((id) => (
+      <div className={`grid gap-2 ${game.teams ? "grid-cols-2" : "grid-cols-2"}`}>
+        {shownBoard.map((x, i) => (
           <div
-            key={id}
-            className={`flex flex-col items-center rounded-[18px] p-2.5 ${id === "a" ? "bg-saffron" : "bg-mint"} ${game.turn === id && game.phase === "guess" ? "ring-[3px] ring-coffee" : ""}`}
+            key={x.id}
+            className={`flex flex-col items-center rounded-[18px] p-2.5 ${game.teams ? (x.id === "a" ? "bg-saffron" : "bg-mint") : x.id === myId ? "bg-saffron" : "bg-white"} ${game.turn === x.id && game.phase === "guess" ? "ring-[3px] ring-coffee" : ""}`}
           >
-            <span className="text-sm">
-              {t(id).emoji} {t(id).name}
+            <span className="max-w-full truncate text-sm">
+              {game.teams ? "" : `${ar(i + 1)}. `}
+              {x.emoji} {x.name}
             </span>
-            <span className="font-display text-3xl">{ar(game.scores[id])}</span>
+            <span className="font-display text-3xl">{ar(game.scores[x.id] ?? 0)}</span>
           </div>
         ))}
       </div>
+      {!game.teams && meRank >= 4 && (
+        <p className="text-center text-sm">
+          ترتيبك {ar(meRank + 1)} من {ar(board.length)} · {ar(game.scores[myId] ?? 0)} نقطة
+        </p>
+      )}
     </>
   );
 }
