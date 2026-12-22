@@ -317,6 +317,44 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       ],
     },
   ],
+  guess: [
+    {
+      group: "rules",
+      key: "region",
+      label: "أسئلة عن وين؟",
+      def: 1,
+      choices: [
+        { value: 1, label: "🇸🇦 السعودية" },
+        { value: 2, label: "🌴 الخليج" },
+        { value: 3, label: "🌍 العالم" },
+        { value: 0, label: "🎲 منوّع" },
+      ],
+    },
+    {
+      group: "rules",
+      key: "teams",
+      label: "كيف تلعبون؟",
+      def: 0,
+      choices: [
+        { value: 0, label: "🧍 كل واحد لحاله" },
+        { value: 1, label: "👥 فريقين" },
+      ],
+    },
+    {
+      group: "length",
+      key: "count",
+      label: "كم سؤال؟",
+      def: 8,
+      choices: nums("سؤال", "سؤالين", "أسئلة", 5, 8, 10, 15),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت التخمين",
+      def: 45,
+      choices: secs(30, 45, 60),
+    },
+  ],
   geo: [
     {
       group: "length",

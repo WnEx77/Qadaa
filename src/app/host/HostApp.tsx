@@ -39,6 +39,7 @@ import DrawHost from "./DrawHost";
 import WhoisHost from "./WhoisHost";
 import ColorHost from "./ColorHost";
 import GeoHost from "./GeoHost";
+import GuessHost from "./GuessHost";
 import ProverbHost from "./ProverbHost";
 import TeamSetup from "./TeamSetup";
 import { LeaveGuard, PauseCtl } from "./HostShell";
@@ -51,6 +52,12 @@ import { authedPost, firebaseReady } from "@/lib/firebase";
 export type Conn = "connecting" | "live" | "error";
 
 /** رمز الغرفة ورمز المقدّم: ينحفظون للتبويب عشان التحديث ما يغيّرهم */
+/** يحتاج توزيع فرق قبل ما يبدأ؟ (خمّنها: حسب اختيار المضيف) */
+function needsTeams(c: GameChoice) {
+  if (c.kind === "guess") return c.options?.teams === 1;
+  return TEAM_GAMES[c.kind] !== undefined;
+}
+
 function loadOrCreateRoom() {
   const saved = sessionStorage.getItem("qadaa-host");
   if (saved) return JSON.parse(saved) as { code: string; pin: string };
@@ -449,7 +456,7 @@ export default function HostApp() {
           if (screenOnly) {
             setRoster([]);
             setStatus("playing");
-          } else if (TEAM_GAMES[c.kind] !== undefined) setStatus("teams");
+          } else if (needsTeams(c)) setStatus("teams");
           else {
             setRoster(players);
             setStatus("playing");
@@ -551,6 +558,9 @@ export default function HostApp() {
   if (status === "playing" && choice?.kind === "color") {
     return wrap(<ColorHost ctx={ctx} code={code} options={choice.options} />);
   }
+  if (status === "playing" && choice?.kind === "guess") {
+    return wrap(<GuessHost ctx={ctx} code={code} options={choice.options} />);
+  }
   if (status === "playing" && choice?.kind === "geo") {
     return wrap(<GeoHost ctx={ctx} code={code} options={choice.options} />);
   }
@@ -576,7 +586,7 @@ export default function HostApp() {
           const newcomer =
             !screenOnly &&
             choice &&
-            TEAM_GAMES[choice.kind] !== undefined &&
+            needsTeams(choice) &&
             gamers.some((p) => !assign[p.id]);
           if (newcomer) setStatus("teams");
           else {

@@ -114,6 +114,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "guess",
+    scene: "guess",
+    name: "خمّنها",
+    emoji: "🔢",
+    description: "أسئلة جوابها رقم: كم برقر انباع؟ كم طول البرج؟ كل واحد يخمّن بجواله، والأقرب للرقم ياخذ أكثر. عن السعودية والخليج والعالم.",
+    players: "🧍 لحاله أو 👥 فريقين",
+    bg: "bg-saffron",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "geo",
     scene: "geo",
     name: "وين الصورة؟",

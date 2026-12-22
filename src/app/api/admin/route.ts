@@ -337,6 +337,51 @@ export const POST = handler(async (req) => {
     }
 
     /* ——— الملاحظات ——— */
+    // خمّنها: أسئلة جوابها رقم
+    case "guess-list": {
+      const { data, error } = await db
+        .from("guess_questions")
+        .select("id, mode, category, question, note, unit, answer, explanation, source_url, as_of, difficulty, active, updated_at")
+        .order("mode")
+        .order("created_at", { ascending: false });
+      if (error) throw new HttpError(500, error.message);
+      return { rows: data ?? [] };
+    }
+    case "guess-save": {
+      const r = (body.row ?? {}) as Record<string, unknown>;
+      const str = (k: string, max: number) => String(r[k] ?? "").trim().slice(0, max);
+      const row = {
+        mode: str("mode", 10),
+        category: str("category", 40),
+        question: str("question", 300),
+        note: str("note", 200) || null,
+        unit: str("unit", 30),
+        answer: Number(r.answer),
+        explanation: str("explanation", 400) || null,
+        source_url: str("source_url", 500),
+        as_of: r.as_of ? Math.round(Number(r.as_of)) : null,
+        difficulty: Math.min(3, Math.max(1, Math.round(Number(r.difficulty) || 2))),
+        active: r.active !== false,
+        updated_at: new Date().toISOString(),
+      };
+      if (!["saudi", "gulf", "world"].includes(row.mode)) throw new HttpError(400, "الوضع غلط");
+      if (!row.question || !row.unit || !row.category) throw new HttpError(400, "السؤال والوحدة والفئة لازم");
+      if (!(row.answer > 0)) throw new HttpError(400, "الجواب لازم رقم أكبر من صفر");
+      if (!/^https?:\/\//.test(row.source_url)) throw new HttpError(400, "المصدر لازم رابط");
+      const id = typeof r.id === "string" && r.id ? r.id : null;
+      const { error } = id
+        ? await db.from("guess_questions").update(row).eq("id", id)
+        : await db.from("guess_questions").insert(row);
+      if (error) throw new HttpError(500, error.message.includes("duplicate") ? "السؤال موجود من قبل" : error.message);
+      return { ok: true };
+    }
+    case "guess-delete": {
+      const id = String(body.id ?? "");
+      if (!id) throw new HttpError(400, "ناقص");
+      const { error } = await db.from("guess_questions").delete().eq("id", id);
+      if (error) throw new HttpError(500, error.message);
+      return { ok: true };
+    }
     // إخفاء وإظهار الألعاب للناس
     case "games-list": {
       const { data, error } = await db.from("game_settings").select("kind, hidden");

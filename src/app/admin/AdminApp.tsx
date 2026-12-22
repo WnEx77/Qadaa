@@ -11,6 +11,7 @@ import { QuestionsTab, UploadTab } from "./AdminQuestions";
 import { HardTab, ReportsTab } from "./AdminHealth";
 import PayTab from "./AdminPay";
 import GamesTab from "./AdminGames";
+import GuessTab from "./AdminGuess";
 import { prettyPhone } from "@/lib/phone";
 
 export type Category = {
@@ -82,7 +83,8 @@ type Tab =
   | "feedback"
   | "users"
   | "pay"
-  | "games";
+  | "games"
+  | "guess";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
   { id: "questions", label: "❓ الأسئلة" },
@@ -92,6 +94,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "feedback", label: "💬 الملاحظات" },
   { id: "users", label: "👤 المستخدمين" },
   { id: "games", label: "🎮 الألعاب" },
+  { id: "guess", label: "🔢 خمّنها" },
   { id: "pay", label: "💳 الدفع" },
 ];
 
@@ -202,6 +205,7 @@ export default function AdminApp() {
         {tab === "users" && <UsersTab stats={stats} />}
         {tab === "pay" && <PayTab />}
         {tab === "games" && <GamesTab />}
+        {tab === "guess" && <GuessTab />}
       </div>
     </main>
   );

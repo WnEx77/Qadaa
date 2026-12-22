@@ -305,6 +305,28 @@ export type GeoState = {
   scores: Record<string, number>;
 };
 
+/** خمّنها: سؤال جوابه رقم، وكل واحد يكتب تخمينه */
+export type GuessState = {
+  kind: "guess";
+  phase: "ready" | "pick" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string; team?: TeamId }[];
+  /** فرق ولا كل واحد لحاله */
+  teams: boolean;
+  submittedIds: string[];
+  question: { text: string; note: string | null; unit: string; category: string } | null;
+  /** بعد الكشف */
+  answer: number | null;
+  explanation: string | null;
+  guesses: Record<string, number> | null;
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+  teamScores: Record<TeamId, number>;
+};
+
 /** كمّل المثل */
 export type ProverbState = {
   kind: "proverb";
@@ -376,6 +398,7 @@ export type GameState =
   | WhoisState
   | ColorState
   | GeoState
+  | GuessState
   | ProverbState;
 
 export type Results = {
@@ -436,6 +459,7 @@ export type PlayerAction =
   | { type: "whois-vote"; from: string; qid: string; target: string }
   | { type: "color-pick"; from: string; rid: string; h: number; s: number; b: number }
   | { type: "geo-pick"; from: string; rid: string; lat: number; lng: number }
+  | { type: "guess-pick"; from: string; rid: string; value: number }
   | { type: "verdict"; from: string; seq: number; ok: boolean };
 
 /** أسماء الألعاب للعرض والمشاركة */
@@ -452,6 +476,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   whois: "👀 مين فينا؟",
   color: "🌈 تذكّر اللون",
   geo: "📍 وين الصورة؟",
+  guess: "🔢 خمّنها",
   proverb: "📜 كمّل المثل",
 };
 

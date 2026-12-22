@@ -32,6 +32,7 @@ export type GameChoice = (
   | { kind: "proverb" }
   | { kind: "color" }
   | { kind: "geo" }
+  | { kind: "guess" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -142,6 +143,15 @@ const GAMES: {
     who: "🧍 الكل يصوّت – ٣ أو أكثر",
     min: 3,
     bg: "bg-sand",
+  },
+  {
+    kind: "guess",
+    scene: "guess",
+    title: "خمّنها",
+    desc: "سؤال جوابه رقم، مثل كم برقر انباع أو كم طول برج. الأقرب للرقم ياخذ أكثر.",
+    who: "🧍 لحاله أو 👥 فريقين – ٢ أو أكثر",
+    min: 2,
+    bg: "bg-saffron",
   },
   {
     kind: "geo",

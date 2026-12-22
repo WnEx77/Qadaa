@@ -22,6 +22,7 @@ import {
 } from "./PlayerViews";
 import { ColorPlayer, DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
 import { GeoPlayer } from "./GeoViews";
+import { GuessPlayer } from "./GuessViews";
 import { useTurnBuzz } from "@/lib/buzz";
 import {
   AVATARS,
@@ -822,6 +823,10 @@ export default function JoinRoom() {
           room?.status === "playing" &&
           g?.kind === "geo" &&
           myId && <GeoPlayer game={g} myId={myId} send={send} />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "guess" &&
+          myId && <GuessPlayer game={g} myId={myId} send={send} />}
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "proverb" &&

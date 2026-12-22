@@ -530,6 +530,34 @@ const scenes: Record<string, React.ReactNode> = {
       </text>
     </>
   ),
+  guess: (
+    <>
+      <rect width="320" height="200" fill={C.saffron} />
+      <Sparkles pts={[[22, 24, 4], [298, 22, 5], [170, 14, 3]]} color={C.paper} />
+      {/* لوحة فيها سؤال برقم */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="160" y="22" width="140" height="78" rx="14" fill={C.paper} transform="rotate(-3 230 61)" />
+      </g>
+      <g transform="rotate(-3 230 61)" fontFamily="Lalezar" textAnchor="middle" fill={INK}>
+        <text x="230" y="58" fontSize="34">؟ ١٢٣</text>
+        <text x="230" y="86" fontSize="15" fill={C.shemagh}>كم تتوقع؟</text>
+      </g>
+      {/* خط أرقام وتخمينات */}
+      <g {...line} strokeWidth={3}>
+        <path d="M150 150 L306 150" fill="none" />
+        <path d="M170 142 L170 158 M210 142 L210 158 M250 142 L250 158 M290 142 L290 158" fill="none" />
+      </g>
+      <g {...line} strokeWidth={2.5}>
+        <circle cx="186" cy="128" r="10" fill={C.mint} />
+        <circle cx="264" cy="124" r="10" fill={C.rose} />
+      </g>
+      <text x="236" y="144" textAnchor="middle" fontSize="26">⭐</text>
+      <D x={16} y={34} w={124} mood="think" />
+      <text x="80" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="24" fill={C.shemagh}>
+        خمّنها
+      </text>
+    </>
+  ),
   geo: (
     <>
       <rect width="320" height="200" fill={C.sand} />
