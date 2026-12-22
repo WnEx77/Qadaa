@@ -283,8 +283,11 @@ export type WhoisState = {
 /** تذكّر اللون */
 export type ColorState = {
   kind: "color";
-  /** ready: استعدوا، show: اللون على التلفزيون، pick: الجوالات تختار، reveal: الكشف */
-  phase: "ready" | "show" | "pick" | "reveal" | "over";
+  /** ready: استعدوا، show: اللون على التلفزيون، clue: الواصف يكتب وصفه، pick: الجوالات تختار، reveal: الكشف */
+  phase: "ready" | "show" | "clue" | "pick" | "reveal" | "over";
+  /** وضع «واحد يوصف»: مين يوصف هاللون، ووش كتب */
+  describerId?: string | null;
+  clue?: string | null;
   /** رقم فريد للجولة عشان اختيار قديم ما ينحسب */
   rid: string;
   index: number;
@@ -496,6 +499,7 @@ export type PrivateData =
       checks: { round: number; name: string; isMafia: boolean }[];
     }
   | { kind: "wave-target"; round: string; target: number }
+  | { kind: "color-target"; round: string; target: { h: number; s: number; b: number } }
   | {
       kind: "draw-word";
       round: string;
@@ -582,6 +586,7 @@ export type PlayerAction =
   | { type: "draw-guess"; from: string; round: string; text: string }
   | { type: "whois-vote"; from: string; qid: string; target: string }
   | { type: "color-pick"; from: string; rid: string; h: number; s: number; b: number }
+  | { type: "color-clue"; from: string; rid: string; text: string }
   | { type: "geo-pick"; from: string; rid: string; lat: number; lng: number }
   | { type: "guess-pick"; from: string; rid: string; value: number }
   | { type: "verdict"; from: string; seq: number; ok: boolean }

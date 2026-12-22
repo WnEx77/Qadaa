@@ -506,6 +506,17 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   color: [
     {
+      group: "rules",
+      key: "mode",
+      label: "طريقة اللعب",
+      hint: "واحد يوصف: واحد بس يشوف اللون بجواله ويوصفه بكلمتين («لون الكمون»)، والباقين يطلّعونه",
+      def: 0,
+      choices: [
+        { value: 0, label: "👀 الكل يشوف ويتذكّر" },
+        { value: 1, label: "🗣️ واحد يوصف" },
+      ],
+    },
+    {
       group: "length",
       key: "count",
       label: "كم لون؟",

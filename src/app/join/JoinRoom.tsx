@@ -820,7 +820,7 @@ export default function JoinRoom() {
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "color" &&
-          myId && <ColorPlayer game={g} myId={myId} send={send} />}
+          myId && <ColorPlayer game={g} myId={myId} send={send} secret={secret} />}
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "geo" &&

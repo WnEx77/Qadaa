@@ -8,6 +8,7 @@ import { type ColorState, type DrawState, type PlayerAction, type PrivateData, t
 import { type Hsb, css, round1, verdict } from "@/lib/colors";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
+import { SendBox } from "./NewViews";
 
 type Send = (a: PlayerAction) => void;
 const LEVEL = ["", "سهلة", "متوسطة", "صعبة"];
@@ -592,8 +593,9 @@ function ColorPicker({ onPick }: { onPick: (c: Hsb) => void }) {
   );
 }
 
-export function ColorPlayer({ game, myId, send }: { game: ColorState; myId: string; send: Send }) {
+export function ColorPlayer({ game, myId, send, secret = null }: { game: ColorState; myId: string; send: Send; secret?: PrivateData }) {
   const [picked, setPicked] = useState<{ rid: string; c: Hsb } | null>(null);
+  const [clueSent, setClueSent] = useState<string | null>(null);
   const mine = picked?.rid === game.rid ? picked.c : null;
   const myScore = game.scores[myId] ?? 0;
 
@@ -605,8 +607,44 @@ export function ColorPlayer({ game, myId, send }: { game: ColorState; myId: stri
     return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body={`من ${ar(game.total * 10)} – الترتيب على التلفزيون 📺`} />;
   }
 
+  const amDescriber = !!game.describerId && game.describerId === myId;
+  const describer = game.players.find((p) => p.id === game.describerId);
+  if (game.phase === "ready" && game.describerId) {
+    return <Center mood="think" title={amDescriber ? "دورك توصف! 🗣️" : `${describer?.name ?? ""} بيوصف اللون 🗣️`} body="اللون يطلع بجوال الواصف بس" />;
+  }
   if (game.phase === "ready" || game.phase === "show") {
     return <Center mood="wow" title="عيونك على التلفزيون 👀" body="احفظ اللون، يختفي بعد ثواني!" />;
+  }
+  const myTarget = secret?.kind === "color-target" && secret.round === game.rid ? secret.target : null;
+  if (amDescriber && (game.phase === "clue" || game.phase === "pick")) {
+    return (
+      <div className="anim-in flex flex-1 flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold">أنت الواصف 🗣️</span>
+          <span className="rounded-full bg-white px-3 py-1 font-display text-xl">⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <div className="h-44 rounded-[24px] border-4 border-white" style={{ background: myTarget ? css(myTarget) : "#f3e6d1" }} />
+        {game.phase === "clue" && clueSent !== game.rid ? (
+          <>
+            <p className="text-center">وصّف اللون بكلمة أو كلمتين بدون أسماء ألوان («حليب بالزعفران»، «لون الكمون»)</p>
+            <SendBox
+              placeholder="وصفك"
+              button="أرسل"
+              max={40}
+              onSend={(text) => {
+                setClueSent(game.rid);
+                send({ type: "color-clue", from: myId, rid: game.rid, text });
+              }}
+            />
+          </>
+        ) : (
+          <p className="text-center text-xl">وصفك: «{game.clue ?? "…"}» – ننتظرهم يطلّعونه 👀</p>
+        )}
+      </div>
+    );
+  }
+  if (game.phase === "clue") {
+    return <Center mood="think" title={`${describer?.name ?? ""} يوصف… 🤔`} body="جهّز نفسك تطلّع اللون من وصفه" />;
   }
 
   if (game.phase === "reveal") {
@@ -630,7 +668,7 @@ export function ColorPlayer({ game, myId, send }: { game: ColorState; myId: stri
           </div>
         </div>
         <p className="font-display text-5xl">{ar(round1(pts))} من ١٠</p>
-        <p className="text-xl">{g ? verdict(pts) : "ما لحقت تختار 😅"}</p>
+        <p className="text-xl">{amDescriber ? "نقاطك من قرب تخميناتهم 🗣️" : g ? verdict(pts) : "ما لحقت تختار 😅"}</p>
         <p className="opacity-70">مجموعك: {ar(myScore)}</p>
       </div>
     );
@@ -657,7 +695,7 @@ export function ColorPlayer({ game, myId, send }: { game: ColorState; myId: stri
         </div>
       ) : (
         <>
-          <p className="text-center font-display text-2xl">طلّع نفس اللون 🎯</p>
+          <p className="text-center font-display text-2xl">{game.clue ? `«${game.clue}»` : "طلّع نفس اللون 🎯"}</p>
           <ColorPicker
             key={game.rid}
             onPick={(c) => {
