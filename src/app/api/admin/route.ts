@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { revalidateTag } from "next/cache";
+import { GAMES_TAG } from "@/lib/hidden-games";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
 import { type NewQuestion, validateQuestion } from "@/lib/qvalidate";
 
@@ -335,6 +337,22 @@ export const POST = handler(async (req) => {
     }
 
     /* ——— الملاحظات ——— */
+    // إخفاء وإظهار الألعاب للناس
+    case "games-list": {
+      const { data, error } = await db.from("game_settings").select("kind, hidden");
+      if (error) throw new HttpError(500, error.message);
+      return { hidden: (data ?? []).filter((r) => r.hidden).map((r) => r.kind) };
+    }
+    case "game-toggle": {
+      const kind = String(body.kind ?? "");
+      if (!/^[a-z0-9-]{2,30}$/.test(kind)) throw new HttpError(400, "اللعبة غلط");
+      const { error } = await db
+        .from("game_settings")
+        .upsert({ kind, hidden: body.hidden === true, updated_at: new Date().toISOString() });
+      if (error) throw new HttpError(500, error.message);
+      revalidateTag(GAMES_TAG, { expire: 0 });
+      return { ok: true };
+    }
     // الدفع: الباقات وأسعارها وآخر العمليات
     case "pay-list": {
       const [plans, pays] = await Promise.all([

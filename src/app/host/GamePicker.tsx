@@ -15,6 +15,7 @@ import {
   saveOptions,
 } from "@/lib/options";
 import Scene from "@/components/Scenes";
+import { useAccount } from "@/components/SignInGate";
 import HostShell from "./HostShell";
 
 export type GameChoice = (
@@ -184,6 +185,19 @@ export default function GamePicker({
   onBack: () => void;
   onChoose: (c: GameChoice) => void;
 }) {
+  const { admin } = useAccount();
+  // الألعاب اللي أخفتها الإدارة: ما تطلع للناس، والإدارة تشوفها بعلامة
+  const [hidden, setHidden] = useState<string[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/games")
+      .then((r) => r.json())
+      .then((d) => alive && setHidden(Array.isArray(d.hidden) ? d.hidden : []))
+      .catch(() => alive && setHidden([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [cats, setCats] = useState<Category[] | null>(null);
   const [error, setError] = useState(false);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -257,9 +271,10 @@ export default function GamePicker({
         </div>
       )}
 
-      {!setup && !mode && (
+      {!setup && !mode && hidden && (
         <div className="anim-in grid flex-1 grid-cols-1 content-start gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {GAMES.filter((g) => !screenOnly || g.screen).map((g, i) => {
+          {GAMES.filter((g) => (!screenOnly || g.screen) && (admin || !hidden.includes(g.kind))).map((g, i) => {
+            const off = hidden.includes(g.kind);
             const short = !screenOnly && players.length < g.min;
             return (
               <button
@@ -279,6 +294,11 @@ export default function GamePicker({
                   className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10"
                 />
                 <span className="px-1 font-display text-4xl">{g.title}</span>
+                {off && (
+                  <span className="rounded-full bg-coffee px-3 py-1 text-sm font-bold text-paper">
+                    🙈 مخفية عن الناس، تشوفها لأنك أدمن
+                  </span>
+                )}
                 <span className="px-1 text-lg leading-relaxed">{g.desc}</span>
                 <span className="mt-auto px-1 font-medium">
                   {short

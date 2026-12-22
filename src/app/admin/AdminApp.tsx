@@ -10,6 +10,7 @@ import { GAME_TITLES, ar } from "@/lib/room";
 import { QuestionsTab, UploadTab } from "./AdminQuestions";
 import { HardTab, ReportsTab } from "./AdminHealth";
 import PayTab from "./AdminPay";
+import GamesTab from "./AdminGames";
 import { prettyPhone } from "@/lib/phone";
 
 export type Category = {
@@ -80,7 +81,8 @@ type Tab =
   | "upload"
   | "feedback"
   | "users"
-  | "pay";
+  | "pay"
+  | "games";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
   { id: "questions", label: "❓ الأسئلة" },
@@ -89,6 +91,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "upload", label: "➕ إضافة ورفع" },
   { id: "feedback", label: "💬 الملاحظات" },
   { id: "users", label: "👤 المستخدمين" },
+  { id: "games", label: "🎮 الألعاب" },
   { id: "pay", label: "💳 الدفع" },
 ];
 
@@ -198,6 +201,7 @@ export default function AdminApp() {
         {tab === "feedback" && <FeedbackTab onChange={reload} />}
         {tab === "users" && <UsersTab stats={stats} />}
         {tab === "pay" && <PayTab />}
+        {tab === "games" && <GamesTab />}
       </div>
     </main>
   );

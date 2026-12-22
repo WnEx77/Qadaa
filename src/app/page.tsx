@@ -3,6 +3,7 @@ import Dallool from "@/components/Dallool";
 import Scene from "@/components/Scenes";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
 import { games } from "@/lib/games";
+import { hiddenGames, kindOfSlug } from "@/lib/hidden-games";
 
 const steps = [
   { emoji: "📺", title: "١. افتحوه على التلفزيون", body: "من اللابتوب أو متصفح الشاشة، واختاروا لعبتكم." },
@@ -10,7 +11,9 @@ const steps = [
   { emoji: "🔔", title: "٣. الجوال صار جرس!", body: "أول واحد يضغط يجاوب، ودلّول يحسب النقاط." },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const hidden = await hiddenGames();
+  const shown = games.filter((g) => !hidden.includes(kindOfSlug(g.slug)));
   return (
     <>
       <Header />
@@ -66,7 +69,7 @@ export default function Home() {
             <h2 className="font-display text-4xl md:text-[54px]">وش نلعب الليلة؟ 🎯</h2>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-x-7 gap-y-8">
-            {games.map((g) => (
+            {shown.map((g) => (
               <Link
                 key={g.slug}
                 href={g.slug === "daily" ? "/daily" : "/host"}
