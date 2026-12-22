@@ -66,6 +66,9 @@ export function Footer() {
         <Link href="/suggest">
           💡 اقترح سؤال
         </Link>
+        <Link href="/pricing">
+          الأسعار
+        </Link>
         <Link href="/privacy">
           الخصوصية
         </Link>

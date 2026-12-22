@@ -45,6 +45,7 @@ import { LeaveGuard, PauseCtl } from "./HostShell";
 import { isPaused, setPaused, usePaused } from "@/lib/clock";
 import TestLab from "./TestLab";
 import { useAccount } from "@/components/SignInGate";
+import { Paywall } from "@/components/Plans";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 
 export type Conn = "connecting" | "live" | "error";
@@ -93,6 +94,19 @@ export default function HostApp() {
     () => new URLSearchParams(window.location.search).get("lab") === "1",
   );
   const lab = labAsked && admin;
+  // لعبة خلصت مرتها المجانية وما فيه تذكرة: نعرض الباقات بدل ما نبدأ
+  const [paywall, setPaywall] = useState<string | null>(null);
+  const mayPlay = async (kind: string) => {
+    if (lab || !firebaseReady) return true;
+    try {
+      const r = await authedPost<{ ok: boolean }>("/api/pay", { action: "can", kind });
+      if (r.ok) return true;
+      setPaywall(GAME_TITLES[kind as keyof typeof GAME_TITLES] ?? "اللعبة");
+      return false;
+    } catch {
+      return true; // لو السيرفر ما رد ما نوقف القعدة
+    }
+  };
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
   const [present, setPresent] = useState<PlayerPresence[]>([]);
@@ -382,6 +396,7 @@ export default function HostApp() {
           <div className="min-w-0 flex-1 overflow-x-clip">{el}</div>
           {lab && <TestLab code={code} pin={pin} />}
         </div>
+        {paywall && <Paywall game={paywall} onClose={() => setPaywall(null)} />}
         {missing.length > 0 && (
           <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
             <span className="font-bold">
@@ -427,7 +442,8 @@ export default function HostApp() {
           setScreenOnly(false);
           setStatus("lobby");
         }}
-        onChoose={(c) => {
+        onChoose={async (c) => {
+          if (!(await mayPlay(c.kind))) return;
           setChoice(c);
           setResults(null);
           if (screenOnly) {
@@ -553,7 +569,8 @@ export default function HostApp() {
           setChoice(null);
           setStatus("picking");
         }}
-        onReplay={() => {
+        onReplay={async () => {
+          if (choice && !(await mayPlay(choice.kind))) return;
           // نفس اللعبة والإعدادات والفرق. لو فيه أحد جديد ما له فريق نروح للتوزيع
           setResults(null);
           const newcomer =

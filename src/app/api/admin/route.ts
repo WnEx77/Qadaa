@@ -335,6 +335,37 @@ export const POST = handler(async (req) => {
     }
 
     /* ——— الملاحظات ——— */
+    // الدفع: الباقات وأسعارها وآخر العمليات
+    case "pay-list": {
+      const [plans, pays] = await Promise.all([
+        db.from("plans").select("id, name, hours, price, sort, active").order("sort"),
+        db.from("payments").select("id, email, plan, amount, status, created_at, paid_at").order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (plans.error) throw new HttpError(500, plans.error.message);
+      const paid = (pays.data ?? []).filter((p) => p.status === "paid");
+      return {
+        on: Boolean(process.env.MOYASAR_SECRET_KEY),
+        plans: plans.data,
+        payments: pays.data ?? [],
+        paidTotal: paid.reduce((n, p) => n + p.amount, 0),
+        paidCount: paid.length,
+      };
+    }
+    case "plan-update": {
+      const id = String(body.id ?? "");
+      const price = Math.round(Number(body.price));
+      const hours = Math.round(Number(body.hours));
+      const name = String(body.name ?? "").trim().slice(0, 40);
+      if (!id || !name) throw new HttpError(400, "الاسم ناقص");
+      if (!(price >= 100 && price <= 100000)) throw new HttpError(400, "السعر لازم بين ١ و ١٠٠٠ ريال");
+      if (!(hours >= 1 && hours <= 24 * 366)) throw new HttpError(400, "المدة غلط");
+      const { error } = await db
+        .from("plans")
+        .update({ name, price, hours, active: body.active !== false, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (error) throw new HttpError(500, error.message);
+      return { ok: true };
+    }
     case "fb-list": {
       let q = db.from("feedback").select("*").order("created_at", { ascending: false }).limit(200);
       if (body.status === "new" || body.status === "done") q = q.eq("status", body.status);

@@ -9,6 +9,7 @@ import { authedPost, firebaseReady } from "@/lib/firebase";
 import { GAME_TITLES, ar } from "@/lib/room";
 import { QuestionsTab, UploadTab } from "./AdminQuestions";
 import { HardTab, ReportsTab } from "./AdminHealth";
+import PayTab from "./AdminPay";
 import { prettyPhone } from "@/lib/phone";
 
 export type Category = {
@@ -78,7 +79,8 @@ type Tab =
   | "hard"
   | "upload"
   | "feedback"
-  | "users";
+  | "users"
+  | "pay";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
   { id: "questions", label: "❓ الأسئلة" },
@@ -87,6 +89,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "upload", label: "➕ إضافة ورفع" },
   { id: "feedback", label: "💬 الملاحظات" },
   { id: "users", label: "👤 المستخدمين" },
+  { id: "pay", label: "💳 الدفع" },
 ];
 
 export default function AdminApp() {
@@ -194,6 +197,7 @@ export default function AdminApp() {
         )}
         {tab === "feedback" && <FeedbackTab onChange={reload} />}
         {tab === "users" && <UsersTab stats={stats} />}
+        {tab === "pay" && <PayTab />}
       </div>
     </main>
   );
