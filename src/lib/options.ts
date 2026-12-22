@@ -176,8 +176,8 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     {
       group: "time",
       key: "seconds",
-      label: "وقت كل محاولة",
-      hint: "لو خلص الوقت تنحسب غلطة",
+      label: "وقت كل محاولة (للفرق)",
+      hint: "لو خلص الوقت تنحسب غلطة. «كل واحد لحاله» دايم ١٠ ثواني، ولو خلصت يروح الدور بدون غلطة",
       def: 30,
       choices: secs(20, 30, 45, 60),
     },

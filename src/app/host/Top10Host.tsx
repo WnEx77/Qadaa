@@ -11,8 +11,10 @@ import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
 
-/** كم غلطة قبل ما يروح الدور */
+/** كم غلطة: في الفرق قبل ما يروح الدور، وفي الفردي قبل ما يطلع اللاعب من الجولة */
 const MAX_STRIKES = 3;
+/** وقت المحاولة في «كل واحد لحاله» */
+const SOLO_MS = 10_000;
 /** ألوان اللاعبين في «كل واحد لحاله» */
 const SOLO_BG = ["bg-saffron", "bg-mint", "bg-rose", "bg-sand", "bg-[#cce3fd]", "bg-[#e4deff]", "bg-[#f7d9ca]", "bg-[#bfeee5]"];
 const TEAM_BG: Record<string, string> = { a: "bg-saffron", b: "bg-mint" };
@@ -25,8 +27,10 @@ type Core = {
   strikes: number;
   /** جاب الطرف الحالي شي في دوره؟ */
   hit: boolean;
-  /** كم طرف ورا بعض خلص دوره بدون ولا جواب صح */
+  /** كم طرف (أو دور في الفردي) ورا بعض بدون ولا جواب صح */
   dry: number;
+  /** الفردي: غلطات كل لاعب في الجولة (٣ ويطلع منها) */
+  strikesBy: Record<string, number>;
   scores: Record<string, number>;
   byPlayer: Record<string, number>;
   last: Top10State["last"];
@@ -42,6 +46,7 @@ const startCore = (round: number, size: number, turn: string, prev?: Core): Core
   strikes: 0,
   hit: false,
   dry: 0,
+  strikesBy: {},
   scores: prev?.scores ?? {},
   byPlayer: prev?.byPlayer ?? {},
   last: null,
@@ -57,7 +62,8 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
   const { players, teams, onAction, publish, finish, screenOnly } = ctx;
   const [{ ROUNDS, TURN_MS, TEAMS }] = useState(() => ({
     ROUNDS: opt("top10", options, "rounds"),
-    TURN_MS: opt("top10", options, "seconds") * 1000,
+    // الفردي: ١٠ ثواني لكل دور، والفرق حسب اختيار المضيف
+    TURN_MS: screenOnly || opt("top10", options, "teams") === 1 ? opt("top10", options, "seconds") * 1000 : SOLO_MS,
     // وضع الشاشة بس ما فيه جوالات، فدايم فريقين
     TEAMS: screenOnly || opt("top10", options, "teams") === 1,
   }));
@@ -120,6 +126,44 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
     [sides],
   );
 
+  /**
+   * الفردي: الدور يروح للي بعده بعد كل محاولة (صح أو غلط أو خلص الوقت).
+   * اللي غلط ٣ مرات يطلع من الجولة. الجولة تخلص لو طلع الكل، أو لفّ الدور مرتين والكل ساكت (خلص وقتهم)
+   */
+  const passSolo = useCallback(
+    (c: Core, extra: Partial<Core>, kind: "hit" | "miss" | "idle"): Core => {
+      const strikesBy = extra.strikesBy ?? c.strikesBy;
+      const live = liveSides().filter((x) => (strikesBy[x.id] ?? 0) < MAX_STRIKES);
+      const all = liveSides();
+      const i = all.findIndex((x) => x.id === c.turn);
+      let next: string | null = null;
+      for (let k = 1; k <= all.length; k++) {
+        const cand = all[(i + k) % all.length];
+        if (cand && (strikesBy[cand.id] ?? 0) < MAX_STRIKES) {
+          next = cand.id;
+          break;
+        }
+      }
+      // الغلط يطلّع اللاعب بالنهاية، فنعد بس الأدوار اللي راحت بدون جواب (خلص الوقت، تكرار، تخطي)
+      const dry = kind === "hit" ? 0 : kind === "idle" ? c.dry + 1 : c.dry;
+      const revealed = extra.revealed ?? c.revealed;
+      const over = !next || !live.length || revealed.every((r) => r !== null) || dry >= live.length * 2;
+      return {
+        ...c,
+        ...extra,
+        turn: next ?? c.turn,
+        turnNo: c.turnNo + 1,
+        strikes: next ? (strikesBy[next] ?? 0) : 0,
+        dry,
+        phase: over ? "roundEnd" : "guess",
+        seq: c.seq + 1,
+      };
+    },
+    // liveSides تقرا من ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sides],
+  );
+
   /** غلطة (أو خلص الوقت): ٣ غلطات والدور يروح */
   const strike = useCallback(
     (c: Core, last: Top10State["last"]): Core => {
@@ -144,14 +188,26 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       const slot = matchGuess(clean, list.answers);
       const base = { text: clean, side: c.turn, name: who };
       if (slot >= 0 && c.revealed[slot] !== null) {
-        // انقالت قبل: ما تنحسب غلطة، يحاول ثاني
-        return { ...c, last: { ...base, slot: -1, dup: true }, seq: c.seq + 1 };
+        // انقالت قبل: ما تنحسب غلطة. في الفرق يحاول ثاني، وفي الفردي الدور يروح
+        const last = { ...base, slot: -1, dup: true };
+        return TEAMS ? { ...c, last, seq: c.seq + 1 } : passSolo(c, { last }, "idle");
       }
       if (slot >= 0) {
         const revealed = [...c.revealed];
         revealed[slot] = c.turn;
         const p = slotPoints(slot, size);
         const done = revealed.every((r) => r !== null);
+        if (!TEAMS)
+          return passSolo(
+            c,
+            {
+              revealed,
+              scores: { ...c.scores, [c.turn]: (c.scores[c.turn] ?? 0) + p },
+              byPlayer: { ...c.byPlayer, [from]: (c.byPlayer[from] ?? 0) + p },
+              last: { ...base, slot },
+            },
+            "hit",
+          );
         return {
           ...c,
           revealed,
@@ -164,11 +220,13 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
           seq: c.seq + 1,
         };
       }
+      if (!TEAMS)
+        return passSolo(c, { last: { ...base, slot: -1 }, strikesBy: { ...c.strikesBy, [c.turn]: (c.strikesBy[c.turn] ?? 0) + 1 } }, "miss");
       return strike(c, { ...base, slot: -1 });
     },
     // sideName تعتمد على sides بس
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [list, size, TEAMS, strike],
+    [list, size, TEAMS, strike, passSolo],
   );
 
   // تخمينات الجوالات
@@ -200,17 +258,22 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       // في الفردي: لو اللي عليه الدور طلع من الغرفة، الدور يروح للي بعده
       if (!TEAMS)
         setCore((c) =>
-          c.phase === "guess" && !playersRef.current.some((p) => p.id === c.turn) ? endTurn(c, { last: null }) : c,
+          c.phase === "guess" && !playersRef.current.some((p) => p.id === c.turn) ? passSolo(c, { last: null }, "idle") : c,
         );
       const left = endsAt.current - gameNow();
       setSecsLeft(Math.max(0, Math.ceil(left / 1000)));
       if (left <= 0) {
         endsAt.current = gameNow() + TURN_MS;
-        setCore((c) => (c.phase !== "guess" ? c : strike(c, { text: "", side: c.turn, name: "", slot: -1, timeout: true })));
+        setCore((c) => {
+          if (c.phase !== "guess") return c;
+          const last = { text: "", side: c.turn, name: "", slot: -1, timeout: true };
+          // الفردي: خلص الوقت = الدور يروح بدون غلطة
+          return TEAMS ? strike(c, last) : passSolo(c, { last }, "idle");
+        });
       }
     }, 250);
     return () => clearInterval(t);
-  }, [core.phase, TURN_MS, TEAMS, strike, endTurn]);
+  }, [core.phase, TURN_MS, TEAMS, strike, passSolo]);
 
   // نرسل الحالة للجوالات
   useEffect(() => {
@@ -234,6 +297,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       turn: core.turn,
       turnNo: core.turnNo,
       strikes: core.strikes,
+      strikesBy: TEAMS ? {} : core.strikesBy,
       maxStrikes: MAX_STRIKES,
       // من المؤقت مباشرة، عشان أول رسالة بعد تغيّر الدور ما تطلع بالرقم القديم
       secsLeft: core.phase === "guess" ? Math.max(0, Math.ceil((endsAt.current - gameNow()) / 1000)) : 0,
@@ -300,7 +364,8 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
         scores: { ...c.scores, [l.side]: (c.scores[l.side] ?? 0) + p },
         byPlayer: from ? { ...c.byPlayer, [from]: (c.byPlayer[from] ?? 0) + p } : c.byPlayer,
         last: { ...l, slot: best },
-        strikes: same ? Math.max(0, c.strikes - 1) : c.strikes,
+        strikes: TEAMS && same ? Math.max(0, c.strikes - 1) : c.strikes,
+        strikesBy: TEAMS ? c.strikesBy : { ...c.strikesBy, [l.side]: Math.max(0, (c.strikesBy[l.side] ?? 0) - 1) },
         hit: same ? true : c.hit,
         dry: 0,
         phase: revealed.every((r) => r !== null) ? "roundEnd" : c.phase,
@@ -309,7 +374,8 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
     });
   };
 
-  const skipTurn = () => setCore((c) => (c.phase === "guess" ? endTurn(c, { last: null }) : c));
+  const skipTurn = () =>
+    setCore((c) => (c.phase !== "guess" ? c : TEAMS ? endTurn(c, { last: null }) : passSolo(c, { last: null }, "idle")));
   const revealRest = () => setCore((c) => ({ ...c, phase: "roundEnd", seq: c.seq + 1 }));
 
   const last = core.last;
@@ -342,9 +408,10 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
               key={s.id}
               className={`flex items-center gap-3 rounded-[22px] px-4 py-2 ${bgOf(s.id)} ${i % 2 ? "rotate-1" : "-rotate-1"} ${core.turn === s.id && core.phase === "guess" ? "ring-4 ring-coffee" : ""}`}
             >
-              <span className={`font-display ${TEAMS ? "text-3xl" : "text-2xl"}`}>
+              <span className={`font-display ${TEAMS ? "text-3xl" : "text-2xl"} ${!TEAMS && (core.strikesBy[s.id] ?? 0) >= MAX_STRIKES ? "line-through opacity-50" : ""}`}>
                 {s.emoji} {s.name}
               </span>
+              {!TEAMS && (core.strikesBy[s.id] ?? 0) > 0 && <span className="text-base">{"❌".repeat(core.strikesBy[s.id])}</span>}
               <span className={`font-display leading-none ${TEAMS ? "text-4xl" : "text-3xl"}`}>{ar(core.scores[s.id] ?? 0)}</span>
             </div>
           ))}
@@ -426,7 +493,9 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
               ) : (
                 <span className="flex flex-col text-lg">
                   <span>{TEAMS ? "اكتبوا جوابكم من الجوال 📱" : "اكتب جوابك من جوالك 📱"}</span>
-                  <span className="text-base opacity-75">ثلاث غلطات والدور يروح للي بعده</span>
+                  <span className="text-base opacity-75">
+                    {TEAMS ? "ثلاث غلطات والدور يروح للي بعده" : "جواب واحد وبعدها الدور للي بعدك. ثلاث غلطات وتطلع من الجولة"}
+                  </span>
                 </span>
               )}
             </>
@@ -443,7 +512,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
                     ? `✅ ${last.name}: «${last.text}» +${ar(points[last.slot])}`
                     : last.dup
                       ? `🔁 ${last.name}: «${last.text}» انقالت قبل`
-                      : `❌ ${last.name}: «${last.text}»`}
+                      : `❌ ${last.name}: «${last.text}»${!TEAMS && (core.strikesBy[last.side] ?? 0) >= MAX_STRIKES ? " · طلع من الجولة 👋" : ""}`}
               </span>
             )}
             <Dallool mood={mood} className="h-[180px] w-[152px]" />

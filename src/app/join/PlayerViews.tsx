@@ -792,6 +792,8 @@ export function Top10Player({
   const [sent, setSent] = useState(false);
   const mine = game.teams ? myTeam : myId;
   const myTurn = game.phase === "guess" && game.turn === mine;
+  const myStrikes = game.teams ? game.strikes : (game.strikesBy?.[myId] ?? 0);
+  const iAmOut = !game.teams && myStrikes >= game.maxStrikes;
   const found = game.slots.filter((s) => s && s.side !== "none").length;
 
   const submit = (e: React.FormEvent) => {
@@ -815,7 +817,7 @@ export function Top10Player({
   const strikes = (
     <span className="text-2xl" aria-label={`الأخطاء ${ar(game.strikes)} من ${ar(game.maxStrikes)}`}>
       {Array.from({ length: game.maxStrikes }, (_, i) => (
-        <span key={i} className={i < game.strikes ? "" : "opacity-20 grayscale"}>
+        <span key={i} className={i < myStrikes ? "" : "opacity-20 grayscale"}>
           ❌
         </span>
       ))}
@@ -860,14 +862,20 @@ export function Top10Player({
             {sent ? "انرسل… عيونك على الشاشة" : "أرسل ✍️"}
           </button>
           <span className="text-center text-sm">
-            {game.teams ? "أول جواب يوصل من فريقك هو اللي ينحسب. " : ""}كمّل لين تغلط {ar(game.maxStrikes)} مرات
+            {game.teams
+              ? `أول جواب يوصل من فريقك هو اللي ينحسب. كمّلوا لين تغلطون ${ar(game.maxStrikes)} مرات`
+              : `جواب واحد وبعدها الدور للي بعدك. ${ar(game.maxStrikes)} غلطات وتطلع من الجولة`}
           </span>
         </form>
       ) : (
         <Center
           mood={game.phase === "roundEnd" ? "wow" : "think"}
-          title={game.phase === "roundEnd" ? "خلصت الجولة 👀" : `الدور على ${sideLabel(game.turn)}`}
-          body={lastLine ?? "فكّر بجوابك للدور الجاي 🧠"}
+          title={game.phase === "roundEnd" ? "خلصت الجولة 👀" : iAmOut ? "طلعت من هالجولة 👋" : `الدور على ${sideLabel(game.turn)}`}
+          body={
+            iAmOut && game.phase === "guess"
+              ? `غلطت ${ar(game.maxStrikes)} مرات. ترجع تلعب الجولة الجاية`
+              : (lastLine ?? "فكّر بجوابك للدور الجاي 🧠")
+          }
         />
       )}
 

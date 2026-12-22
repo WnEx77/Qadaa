@@ -153,8 +153,10 @@ export type Top10State = {
   turn: string;
   /** يزيد كل ما الدور ينتقل لطرف ثاني */
   turnNo: number;
-  /** أخطاء الطرف في دوره (٣ ويروح الدور) */
+  /** أخطاء الطرف اللي عليه الدور (الفرق: في دوره، الفردي: في الجولة) */
   strikes: number;
+  /** الفردي: غلطات كل لاعب في الجولة (٣ ويطلع منها) */
+  strikesBy: Record<string, number>;
   maxStrikes: number;
   secsLeft: number;
   scores: Record<string, number>;
