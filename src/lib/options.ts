@@ -453,6 +453,22 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(60, 90, 120),
     },
   ],
+  lies: [
+    {
+      group: "length",
+      key: "count",
+      label: "كم سؤال؟",
+      def: 6,
+      choices: nums("سؤال", "سؤالين", "أسئلة", 4, 6, 8, 10),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كتابة الكذبة",
+      def: 60,
+      choices: secs(45, 60, 90),
+    },
+  ],
   color: [
     {
       group: "length",

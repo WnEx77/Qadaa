@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type EmojiState, type LettersState, type PlayerAction, ar } from "@/lib/room";
+import { type EmojiState, type LettersState, type LiesState, type PlayerAction, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -242,6 +242,110 @@ export function LettersPlayer({ game, myId, send }: { game: LettersState; myId: 
         </p>
       )}
       <p className="text-center opacity-70">مجموعك: {ar(myScore)}</p>
+    </div>
+  );
+}
+
+export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string; send: Send }) {
+  const [mine, setMine] = useState<{ rid: string; text: string } | null>(null);
+  const [picked, setPicked] = useState<{ rid: string; id: string } | null>(null);
+  const me = game.players.find((p) => p.id === myId);
+  if (!me) return <Center mood="think" title="اللعبة بدأت 🤥" body="تابع من التلفزيون، وتلعب الجاية." />;
+  const myScore = game.scores[myId] ?? 0;
+  if (game.phase === "over") return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
+  if (game.phase === "ready" || !game.question) return <Center mood="think" title="عيونك على التلفزيون 👀" body="معلومة غريبة جاية. اكتب كذبة تقنعهم فيها!" />;
+  const q = game.question.text.replace("____", "…؟…");
+  const hit = game.truthHits.includes(myId);
+  const myLie = mine?.rid === game.rid ? mine.text : null;
+
+  if (game.phase === "write") {
+    const done = game.submittedIds.includes(myId) && !hit;
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between text-[15px]">
+          <span>
+            سؤال {ar(game.index + 1)} من {ar(game.total)} · {game.question.category}
+          </span>
+          <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <p className="rounded-[20px] bg-white p-4 text-center text-xl font-medium leading-relaxed">{q}</p>
+        {done ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+            <p className="font-display text-4xl">كذبتك جاهزة 😏</p>
+            {myLie && <p className="text-2xl">«{myLie}»</p>}
+            <p>
+              كتبوا {ar(game.submittedIds.length)} من {ar(game.players.length)}…
+            </p>
+          </div>
+        ) : (
+          <>
+            {hit && <p className="pop-in rounded-[16px] bg-saffron p-3 text-center text-lg font-bold">كتبت الجواب الصح! 😅 اكتب كذبة ثانية عشان ما تكشفه</p>}
+            <SendBox
+              key={`${game.rid}-${hit}`}
+              placeholder="اكتب كذبة مقنعة"
+              button="ثبّت"
+              max={50}
+              onSend={(text) => {
+                setMine({ rid: game.rid, text });
+                send({ type: "lies-write", from: myId, rid: game.rid, text });
+              }}
+            />
+            <p className="text-center opacity-70">نقاطك تزيد مع كل واحد يصدّق كذبتك</p>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const choice = picked?.rid === game.rid ? picked.id : null;
+  if (game.phase === "vote") {
+    const voted = choice || game.votedIds.includes(myId);
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold">وش الصح؟ 🤔</span>
+          <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <p className="text-center text-lg">{q}</p>
+        <div className="flex flex-col gap-2 overflow-auto">
+          {(game.options ?? [])
+            .filter((o) => !o.authors.includes(myId))
+            .map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                disabled={!!voted}
+                onClick={() => {
+                  setPicked({ rid: game.rid, id: o.id });
+                  send({ type: "lies-vote", from: myId, rid: game.rid, option: o.id });
+                  sfx.pop();
+                }}
+                className={`rounded-[18px] px-4 py-3.5 text-start text-2xl font-medium transition ${choice === o.id ? "bg-cardamom text-white" : "bg-white disabled:opacity-50"}`}
+              >
+                {o.text}
+              </button>
+            ))}
+        </div>
+        {voted && <p className="text-center">صوّتت ✅ ننتظر الباقين…</p>}
+      </div>
+    );
+  }
+
+  const myVote = game.votes?.[myId];
+  const right = myVote === game.truthId;
+  const myOpt = game.options?.find((o) => o.authors.includes(myId));
+  const fooled = myOpt ? Object.entries(game.votes ?? {}).filter(([v, c]) => c === myOpt.id && v !== myId).length : 0;
+  const truth = game.options?.find((o) => o.id === game.truthId);
+  return (
+    <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <p className="text-lg opacity-70">الحقيقة</p>
+      <p className="font-display text-4xl">✅ {truth?.text}</p>
+      <p className="text-xl">{!myVote ? "ما صوّتت 😴" : right ? "لقطتها! 👏" : "انضحك عليك 😅"}</p>
+      {myOpt && <p className="text-xl">{fooled ? `صدّق كذبتك ${ar(fooled)} 😏` : "محد صدّق كذبتك"}</p>}
+      <p className="font-display text-6xl" dir="ltr">
+        +{ar(game.points?.[myId] ?? 0)}
+      </p>
+      <p className="opacity-70">مجموعك: {ar(myScore)}</p>
     </div>
   );
 }

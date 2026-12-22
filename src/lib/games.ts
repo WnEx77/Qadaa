@@ -174,6 +174,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "lies",
+    scene: "lies",
+    name: "كذبة ولا حقيقة",
+    emoji: "🤥",
+    description: "معلومة غريبة ناقصة: كل واحد يألّف جواب كذب يقنع فيه الباقين، وبعدين الكل يدوّر الحقيقة بين الكذبات.",
+    players: "🧍 ٣ أو أكثر",
+    bg: "bg-mint",
+    tilt: "rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",
