@@ -186,6 +186,15 @@ const GAMES: {
     bg: "bg-rose",
   },
   {
+    kind: "letters",
+    scene: "letters",
+    title: "اسم حيوان جماد",
+    desc: "حرف على التلفزيون، وكل واحد يعبّي الخانات بجواله. اللي يخلّص أول يوقّف الباقين، والجواب اللي ما كتبه غيرك ياخذ أكثر.",
+    who: "🧍 كل واحد لحاله – ٢ أو أكثر",
+    min: 2,
+    bg: "bg-saffron",
+  },
+  {
     kind: "proverb",
     scene: "proverb",
     title: "كمّل المثل",

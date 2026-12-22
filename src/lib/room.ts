@@ -566,7 +566,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   guess: "🔢 خمّنها",
   proverb: "📜 كمّل المثل",
   emoji: "😎 إيموجي",
-  letters: "🔤 اسم حيوان جماد",
+  letters: "✍️ اسم حيوان جماد",
   lies: "🤥 كذبة ولا حقيقة",
 };
 

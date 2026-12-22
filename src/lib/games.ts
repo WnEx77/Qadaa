@@ -164,6 +164,16 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
   {
+    slug: "letters",
+    scene: "letters",
+    name: "اسم حيوان جماد",
+    emoji: "✍️",
+    description: "اللعبة اللي لعبناها بالورقة والقلم، بس بالجوال: حرف، وخانات، واللي يخلّص أول يوقّف الكل.",
+    players: "🧍 ٢ أو أكثر",
+    bg: "bg-saffron",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",

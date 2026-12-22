@@ -23,7 +23,7 @@ import {
 import { ColorPlayer, DrawPlayer, ProverbPlayer, WhoisPlayer } from "./PartyViews";
 import { GeoPlayer } from "./GeoViews";
 import { GuessPlayer } from "./GuessViews";
-import { EmojiPlayer } from "./NewViews";
+import { EmojiPlayer, LettersPlayer } from "./NewViews";
 import { useTurnBuzz } from "@/lib/buzz";
 import {
   AVATARS,
@@ -833,6 +833,10 @@ export default function JoinRoom() {
           room?.status === "playing" &&
           g?.kind === "emoji" &&
           myId && <EmojiPlayer game={g} myId={myId} send={send} />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "letters" &&
+          myId && <LettersPlayer game={g} myId={myId} send={send} />}
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "proverb" &&

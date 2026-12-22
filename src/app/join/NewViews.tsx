@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type EmojiState, type PlayerAction, ar } from "@/lib/room";
+import { type EmojiState, type LettersState, type PlayerAction, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -133,6 +133,115 @@ export function EmojiPlayer({ game, myId, send }: { game: EmojiState; myId: stri
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+/** خانات «اسم حيوان جماد»: ترسل للشاشة أول بأول */
+function LettersForm({ game, myId, send }: { game: LettersState; myId: string; send: Send }) {
+  const [vals, setVals] = useState<string[]>(() => game.cats.map(() => ""));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef(vals);
+  const push = (v: string[]) => send({ type: "letters-fill", from: myId, rid: game.rid, answers: v });
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const change = (i: number, v: string) => {
+    const nv = vals.map((x, j) => (j === i ? v.slice(0, 30) : x));
+    setVals(nv);
+    latest.current = nv;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => push(latest.current), 350);
+  };
+  const full = vals.every((v) => v.trim());
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!full) return;
+        push(vals);
+        send({ type: "letters-stop", from: myId, rid: game.rid });
+        sfx.pop();
+      }}
+    >
+      {game.cats.map((c, i) => (
+        <label key={c} className="flex items-center gap-2 rounded-[16px] bg-white px-3 py-1.5 focus-within:ring-4 focus-within:ring-cardamom">
+          <span className="w-16 shrink-0 text-lg font-bold">{c}</span>
+          <input
+            value={vals[i]}
+            onChange={(e) => change(i, e.target.value)}
+            onBlur={() => push(latest.current)}
+            placeholder={`${c} بحرف ${game.letter}`}
+            aria-label={c}
+            enterKeyHint="next"
+            className="min-w-0 flex-1 bg-transparent py-1.5 text-2xl outline-none"
+          />
+        </label>
+      ))}
+      <button
+        type="submit"
+        disabled={!full || !!game.stopBy}
+        className="mt-1 h-14 rounded-[18px] bg-shemagh font-display text-2xl text-white shadow-[0_4px_0_var(--color-shemagh-dark)] disabled:opacity-40"
+      >
+        {game.stopBy ? "الوقت ينتهي ⏳" : full ? "خلصت! وقّف الباقين ✋" : "عبّ كل الخانات عشان توقّفهم"}
+      </button>
+    </form>
+  );
+}
+
+export function LettersPlayer({ game, myId, send }: { game: LettersState; myId: string; send: Send }) {
+  const me = game.players.find((p) => p.id === myId);
+  if (!me) return <Center mood="think" title="اللعبة بدأت ✍️" body="تابع من التلفزيون، وتلعب الجاية." />;
+  const myScore = game.scores[myId] ?? 0;
+  if (game.phase === "over") return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
+  if (game.phase === "ready" || !game.letter) return <Center mood="think" title="جهّز أصابعك ✍️" body={`الخانات: ${game.cats.join("، ")}`} />;
+
+  if (game.phase === "write") {
+    const stopper = game.stopBy && game.stopBy !== myId ? game.players.find((p) => p.id === game.stopBy) : null;
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-shemagh font-display text-5xl text-white">{game.letter}</span>
+          {stopper && <span className="rounded-full bg-saffron px-3 py-1 text-lg font-bold">✋ {stopper.name} خلّص!</span>}
+          <span className={`rounded-full px-3 py-1 font-display text-2xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <LettersForm key={game.rid} game={game} myId={myId} send={send} />
+      </div>
+    );
+  }
+
+  const mine = game.answers?.[myId] ?? [];
+  const roundTotal = game.points ? game.cats.reduce((n, _, ci) => n + (game.points?.[`${myId}:${ci}`] ?? 0), 0) : null;
+  return (
+    <div className="anim-in flex min-h-0 flex-1 flex-col gap-2">
+      <p className="text-center text-xl">{game.phase === "review" ? "الشاشة تراجع الأجوبة… 🧐" : "نقاط الجولة"}</p>
+      {game.cats.map((c, ci) => {
+        const text = (mine[ci] ?? "").trim();
+        const bad = game.rejected.includes(`${myId}:${ci}`);
+        const pts = game.points?.[`${myId}:${ci}`];
+        return (
+          <div key={c} className={`flex items-center justify-between rounded-[16px] px-4 py-2 text-xl ${!text ? "bg-white opacity-60" : bad ? "bg-rose" : "bg-mint"}`}>
+            <span>
+              <b>{c}:</b> <span className={bad ? "line-through" : ""}>{text || "—"}</span>
+            </span>
+            {pts !== undefined && (
+              <span className="font-display text-2xl" dir="ltr">
+                +{ar(pts)}
+              </span>
+            )}
+          </div>
+        );
+      })}
+      {roundTotal !== null && (
+        <p className="mt-2 text-center font-display text-5xl" dir="ltr">
+          +{ar(roundTotal)}
+        </p>
+      )}
+      <p className="text-center opacity-70">مجموعك: {ar(myScore)}</p>
     </div>
   );
 }

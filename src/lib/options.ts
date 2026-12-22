@@ -425,6 +425,34 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(30, 45, 60),
     },
   ],
+  letters: [
+    {
+      group: "rules",
+      key: "cats",
+      label: "الخانات",
+      def: 0,
+      choices: [
+        { value: 0, label: "اسم حيوان نبات جماد بلد" },
+        { value: 1, label: "+ أكلة" },
+        { value: 2, label: "اسم حيوان جماد بلد أكلة مهنة" },
+      ],
+    },
+    {
+      group: "length",
+      key: "count",
+      label: "كم جولة؟",
+      def: 5,
+      choices: nums("جولة", "جولتين", "جولات", 3, 5, 8),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل حرف",
+      hint: "واللي يخلّص أول يقدر يوقّف الباقين بعد ١٠ ثواني",
+      def: 90,
+      choices: secs(60, 90, 120),
+    },
+  ],
   color: [
     {
       group: "length",
