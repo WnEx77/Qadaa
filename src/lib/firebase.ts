@@ -5,14 +5,12 @@ import {
   type Auth,
   type User,
   GoogleAuthProvider,
-  browserLocalPersistence,
   createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
-  setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -41,7 +39,8 @@ function getAuthOnce(): Auth {
     app = getApps()[0] ?? initializeApp(config);
     auth = getAuth(app);
     auth.languageCode = "ar";
-    void setPersistence(auth, browserLocalPersistence);
+    // التخزين الافتراضي (IndexedDB) يحفظ الدخول. لا تغيّره بـ setPersistence:
+    // صفحة ثانية تفتح بنفس اللحظة (مثل لاعبي لوحة التجربة) تمسح الدخول المحفوظ
     void getRedirectResult(auth).catch(() => {});
   }
   return auth;

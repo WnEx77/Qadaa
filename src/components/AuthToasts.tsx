@@ -1,11 +1,19 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useUser } from "@/lib/firebase";
 import { toast } from "./Dialogs";
 
-/** إشعار دلّول لما يدخل الشخص حسابه أو يطلع منه (مو عند فتح الصفحة وهو داخل أصلاً) */
+const noop = () => () => {};
+
+/** داخل إطار (لاعبين لوحة التجربة): ما نشغّل الحساب أصلاً */
 export default function AuthToasts() {
+  const framed = useSyncExternalStore(noop, () => window.self !== window.top, () => true);
+  return framed ? null : <Watcher />;
+}
+
+/** إشعار دلّول لما يدخل الشخص حسابه أو يطلع منه (مو عند فتح الصفحة وهو داخل أصلاً) */
+function Watcher() {
   const user = useUser();
   const prev = useRef<string | null | undefined>(undefined);
 
