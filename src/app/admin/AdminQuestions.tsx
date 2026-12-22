@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ar } from "@/lib/room";
 import { QUESTION_COLUMNS, validateQuestion } from "@/lib/qvalidate";
 import { type Category, admin } from "./AdminApp";
+import QuestionPreview, { type PreviewQ } from "./QuestionPreview";
 
 type QRow = {
   id: string;
@@ -28,7 +29,7 @@ const input = "w-full rounded-[14px] bg-white px-4 py-2.5 ring-2 ring-coffee/10 
 /* ———————— صورة السؤال ———————— */
 
 /** يصغّر الصورة في المتصفح (أطول ضلع ١٦٠٠) ويحولها webp قبل الرفع */
-async function shrink(file: File): Promise<{ data: string; type: string }> {
+export async function shrink(file: File): Promise<{ data: string; type: string }> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement("canvas");
@@ -125,6 +126,7 @@ function QuestionForm({
   const [d, setD] = useState<Draft>(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [preview, setPreview] = useState(false);
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
 
   return (
@@ -202,6 +204,14 @@ function QuestionForm({
         >
           {busy ? "لحظة…" : submitLabel}
         </button>
+        <button
+          type="button"
+          disabled={!d.question.trim()}
+          onClick={() => setPreview(true)}
+          className="rounded-full bg-white px-4 py-2 disabled:opacity-40"
+        >
+          👀 معاينة
+        </button>
         {onCancel && (
           <button type="button" onClick={onCancel}>
             إلغاء
@@ -209,8 +219,26 @@ function QuestionForm({
         )}
         {msg && <span className={`rounded-full px-3 py-1 ${msg.ok ? "bg-mint" : "bg-rose"}`}>{msg.text}</span>}
       </div>
+      {preview && <QuestionPreview q={toPreview(d, categories)} onClose={() => setPreview(false)} />}
     </form>
   );
+}
+
+const catLabel = (id: string, categories: Category[]) => {
+  const c = categories.find((x) => x.id === id);
+  return c ? `${c.emoji} ${c.name}` : "";
+};
+function toPreview(
+  d: { question: string; answer: string; wrong1: string | null; wrong2: string | null; wrong3: string | null; image_url: string | null; category: string },
+  categories: Category[],
+): PreviewQ {
+  return {
+    question: d.question.trim(),
+    answer: d.answer.trim(),
+    wrongs: [d.wrong1, d.wrong2, d.wrong3].map((w) => (w ?? "").trim()).filter(Boolean),
+    image_url: d.image_url || null,
+    category: catLabel(d.category, categories),
+  };
 }
 
 /* ———————— سؤال واحد: عرض وتعديل وإيقاف وحذف ———————— */
@@ -229,6 +257,7 @@ export function QuestionItem({
   children?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
+  const [preview, setPreview] = useState(false);
   const catName = (id: string) => {
     const c = categories.find((x) => x.id === id);
     return c ? `${c.emoji} ${c.name}` : id;
@@ -289,6 +318,9 @@ export function QuestionItem({
         {children}
       </div>
       <div className="flex gap-1.5">
+        <button type="button" onClick={() => setPreview(true)} className="rounded-full bg-sand px-3 py-1.5" aria-label="معاينة السؤال" title="معاينة">
+          👀
+        </button>
         <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-sand px-3 py-1.5">
           ✏️ تعديل
         </button>
@@ -307,6 +339,7 @@ export function QuestionItem({
           🗑️
         </button>
       </div>
+      {preview && <QuestionPreview q={toPreview(q, categories)} onClose={() => setPreview(false)} />}
     </div>
   );
 }

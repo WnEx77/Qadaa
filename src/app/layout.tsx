@@ -4,6 +4,8 @@ import AuthToasts from "@/components/AuthToasts";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
 import { ReportModal } from "@/components/ReportButton";
+import SiteBanner from "@/components/SiteBanner";
+import { siteBanner } from "@/lib/hidden-games";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,7 +36,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
       <head>
@@ -47,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="min-h-screen antialiased">
+        <SiteBanner banner={await siteBanner()} />
         {children}
         <ReportModal />
         <DialogHost />

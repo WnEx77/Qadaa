@@ -3,7 +3,7 @@ import Dallool from "@/components/Dallool";
 import Scene from "@/components/Scenes";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
 import { games } from "@/lib/games";
-import { hiddenGames, kindOfSlug } from "@/lib/hidden-games";
+import { BADGES, gameSettings, kindOfSlug, sortGames } from "@/lib/hidden-games";
 
 const steps = [
   { emoji: "📺", title: "١. افتحوه على التلفزيون", body: "من اللابتوب أو متصفح الشاشة، واختاروا لعبتكم." },
@@ -12,8 +12,12 @@ const steps = [
 ];
 
 export default async function Home() {
-  const hidden = await hiddenGames();
-  const shown = games.filter((g) => !hidden.includes(kindOfSlug(g.slug)));
+  const { hidden, order, badges } = await gameSettings();
+  const shown = sortGames(
+    games.filter((g) => !hidden.includes(kindOfSlug(g.slug))),
+    (g) => kindOfSlug(g.slug),
+    order,
+  );
   return (
     <>
       <Header />
@@ -69,18 +73,39 @@ export default async function Home() {
             <h2 className="font-display text-4xl md:text-[54px]">وش نلعب الليلة؟ 🎯</h2>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-x-7 gap-y-8">
-            {shown.map((g) => (
-              <Link
-                key={g.slug}
-                href={g.slug === "daily" ? "/daily" : "/host"}
-                className={`flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 transition hover:-translate-y-1 hover:ring-4 hover:ring-coffee ${g.bg} ${g.text ?? ""} ${g.tilt}`}
-              >
-                <Scene id={g.scene} label={g.name} className="mb-1 aspect-[16/10] w-full rounded-[24px]" />
-                <h3 className={`px-2 font-display text-4xl ${g.slug === "daily" ? "text-saffron" : ""}`}>{g.name}</h3>
-                <p className="px-2 leading-relaxed">{g.description}</p>
-                <span className="px-2 text-[15px] font-medium">{g.players}</span>
-              </Link>
-            ))}
+            {shown.map((g) => {
+              const badge = badges[kindOfSlug(g.slug)];
+              const soon = badge === "soon";
+              const body = (
+                <>
+                  <Scene id={g.scene} label={g.name} className={`mb-1 aspect-[16/10] w-full rounded-[24px] ${soon ? "grayscale-[60%]" : ""}`} />
+                  <div className="flex flex-wrap items-center gap-2 px-2">
+                    <h3 className={`font-display text-4xl ${g.slug === "daily" ? "text-saffron" : ""}`}>{g.name}</h3>
+                    {badge && (
+                      <span className={`rounded-full px-3 py-1 text-sm font-bold ${soon ? "bg-coffee text-paper" : "bg-shemagh text-white"}`}>
+                        {BADGES[badge]}
+                      </span>
+                    )}
+                  </div>
+                  <p className="px-2 leading-relaxed">{g.description}</p>
+                  <span className="px-2 text-[15px] font-medium">{soon ? "⏳ نجهّزها لكم، قريب تنفتح" : g.players}</span>
+                </>
+              );
+              const cls = `flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 ${g.bg} ${g.text ?? ""} ${g.tilt}`;
+              return soon ? (
+                <div key={g.slug} className={`${cls} opacity-80`} aria-disabled="true">
+                  {body}
+                </div>
+              ) : (
+                <Link
+                  key={g.slug}
+                  href={g.slug === "daily" ? "/daily" : "/host"}
+                  className={`${cls} transition hover:-translate-y-1 hover:ring-4 hover:ring-coffee`}
+                >
+                  {body}
+                </Link>
+              );
+            })}
           </div>
         </section>
 

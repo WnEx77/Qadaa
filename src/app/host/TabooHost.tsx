@@ -13,6 +13,7 @@ import {
   otherTeam,
 } from "@/lib/room";
 import { TABOO_CARDS } from "@/lib/words";
+import { tabooCards } from "@/lib/wordbank";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
@@ -37,7 +38,7 @@ export default function TabooHost({
   const { players, teams, sendPrivate, onAction, publish, finish } = ctx;
   // البطاقات اللي ما انلعبت على هذا الجهاز أول
   const [deck] = useState<Card[]>(() =>
-    unseenFirst("taboo", TABOO_CARDS, (c) => c.word).map((c, i) => ({
+    unseenFirst("taboo", tabooCards(), (c) => c.word).map((c, i) => ({
       ...c,
       id: `c${i}`,
     })),

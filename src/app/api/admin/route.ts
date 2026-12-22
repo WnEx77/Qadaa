@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidateTag } from "next/cache";
-import { GAMES_TAG } from "@/lib/hidden-games";
+import { BANNER_TAG, GAMES_TAG } from "@/lib/hidden-games";
+import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
 import { type NewQuestion, validateQuestion } from "@/lib/qvalidate";
 
@@ -225,7 +226,7 @@ export const POST = handler(async (req) => {
       const bytes = Buffer.from(String(body.data ?? ""), "base64");
       if (!bytes.length) throw new HttpError(400, "الصورة فاضية");
       if (bytes.length > 3 * 1024 * 1024) throw new HttpError(400, "الصورة أكبر من ٣ ميقا");
-      const path = `q/${crypto.randomUUID()}.${ext}`;
+      const path = `${body.folder === "geo" ? "g" : "q"}/${crypto.randomUUID()}.${ext}`;
       const store = db.storage.from("question-images");
       const { error } = await store.upload(path, bytes, { contentType: type, cacheControl: "31536000", upsert: false });
       if (error) throw new HttpError(500, error.message);
@@ -384,9 +385,140 @@ export const POST = handler(async (req) => {
     }
     // إخفاء وإظهار الألعاب للناس
     case "games-list": {
-      const { data, error } = await db.from("game_settings").select("kind, hidden");
+      const { data, error } = await db.from("game_settings").select("kind, hidden, sort, badge");
       if (error) throw new HttpError(500, error.message);
-      return { hidden: (data ?? []).filter((r) => r.hidden).map((r) => r.kind) };
+      const rows = data ?? [];
+      return {
+        hidden: rows.filter((r) => r.hidden).map((r) => r.kind),
+        order: rows
+          .filter((r) => r.sort !== null)
+          .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+          .map((r) => r.kind),
+        badges: Object.fromEntries(rows.filter((r) => r.badge).map((r) => [r.kind, r.badge])),
+      };
+    }
+    case "game-order": {
+      const order = Array.isArray(body.order) ? body.order.map(String) : [];
+      if (!order.length || order.length > 60 || order.some((k) => !/^[a-z0-9-]{2,30}$/.test(k)))
+        throw new HttpError(400, "الترتيب غلط");
+      const now = new Date().toISOString();
+      const { error } = await db.from("game_settings").upsert(order.map((kind, i) => ({ kind, sort: i, updated_at: now })));
+      if (error) throw new HttpError(500, error.message);
+      revalidateTag(GAMES_TAG, { expire: 0 });
+      return { ok: true };
+    }
+    case "game-badge": {
+      const kind = String(body.kind ?? "");
+      if (!/^[a-z0-9-]{2,30}$/.test(kind)) throw new HttpError(400, "اللعبة غلط");
+      const badge = body.badge === "new" || body.badge === "soon" ? body.badge : null;
+      const { error } = await db.from("game_settings").upsert({ kind, badge, updated_at: new Date().toISOString() });
+      if (error) throw new HttpError(500, error.message);
+      revalidateTag(GAMES_TAG, { expire: 0 });
+      return { ok: true };
+    }
+    // الإعلان أعلى الموقع
+    case "banner-get": {
+      const { data, error } = await db.from("site_settings").select("value, updated_at").eq("key", "banner").maybeSingle();
+      if (error) throw new HttpError(500, error.message);
+      return { banner: data?.value ?? null, updated_at: data?.updated_at ?? null };
+    }
+    case "banner-save": {
+      const b = (body.banner ?? {}) as Record<string, unknown>;
+      const text = String(b.text ?? "").trim().slice(0, 200);
+      const tone = ["info", "party", "warn"].includes(String(b.tone)) ? String(b.tone) : "info";
+      const link = String(b.link ?? "").trim().slice(0, 300) || null;
+      if (link && !/^(https:\/\/|\/)/.test(link)) throw new HttpError(400, "الرابط لازم يبدأ بـ https:// أو /");
+      const on = b.on === true;
+      if (on && !text) throw new HttpError(400, "اكتب نص الإعلان");
+      const { data: prev } = await db.from("site_settings").select("value").eq("key", "banner").maybeSingle();
+      const old = (prev?.value ?? {}) as { id?: string; text?: string };
+      // معرّف جديد لو تغير النص، عشان يرجع يطلع للي سكّروا الإعلان القديم
+      const id = old.id && old.text === text ? old.id : crypto.randomUUID().slice(0, 8);
+      const { error } = await db
+        .from("site_settings")
+        .upsert({ key: "banner", value: { id, text, tone, link, on }, updated_at: new Date().toISOString() });
+      if (error) throw new HttpError(500, error.message);
+      revalidateTag(BANNER_TAG, { expire: 0 });
+      return { ok: true };
+    }
+    // صور «وين الصورة؟»
+    case "geo-list": {
+      const { data, error } = await db
+        .from("geo_places")
+        .select("id, mode, difficulty, image_url, lat, lng, place, credit, source_url, active, created_at")
+        .order("difficulty")
+        .order("created_at", { ascending: false });
+      if (error) throw new HttpError(500, error.message);
+      return { rows: data ?? [] };
+    }
+    case "geo-save": {
+      const r = (body.row ?? {}) as Record<string, unknown>;
+      const str = (k: string, max: number) => String(r[k] ?? "").trim().slice(0, max);
+      const row = {
+        mode: "saudi",
+        difficulty: Math.min(3, Math.max(1, Math.round(Number(r.difficulty) || 2))),
+        image_url: str("image_url", 600),
+        lat: Number(r.lat),
+        lng: Number(r.lng),
+        place: str("place", 120),
+        credit: str("credit", 200) || null,
+        source_url: str("source_url", 600) || null,
+        active: r.active !== false,
+      };
+      if (!/^https:\/\//.test(row.image_url)) throw new HttpError(400, "ارفع الصورة أول");
+      if (!row.place) throw new HttpError(400, "اكتب اسم المكان");
+      if (!(row.lat >= 15 && row.lat <= 33 && row.lng >= 33 && row.lng <= 57)) throw new HttpError(400, "حدد المكان على الخريطة");
+      if (row.source_url && !/^https?:\/\//.test(row.source_url)) throw new HttpError(400, "المصدر لازم رابط");
+      const id = typeof r.id === "string" && r.id ? uuid(r.id) : null;
+      const { error } = id ? await db.from("geo_places").update(row).eq("id", id) : await db.from("geo_places").insert(row);
+      if (error) throw new HttpError(500, error.code === "23505" ? "الصورة هذي موجودة من قبل" : error.message);
+      return { ok: true };
+    }
+    case "geo-delete": {
+      const { error } = await db.from("geo_places").delete().eq("id", uuid(body.id));
+      if (error) throw new HttpError(500, error.message);
+      return { ok: true };
+    }
+    // كلمات «برا السالفة» وبطاقات «ولا كلمة»
+    case "words-list": {
+      const [ow, tc] = await Promise.all([
+        db.from("outsider_words").select("id, category, word, active").order("category").order("sort").order("created_at"),
+        db.from("taboo_cards").select("id, word, taboo, active").order("sort").order("created_at"),
+      ]);
+      if (ow.error || tc.error) throw new HttpError(500, (ow.error ?? tc.error)!.message);
+      return { outsider: ow.data ?? [], taboo: tc.data ?? [] };
+    }
+    case "word-save": {
+      const r = (body.row ?? {}) as Record<string, unknown>;
+      const clean = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
+      const id = typeof r.id === "string" && r.id ? uuid(r.id) : null;
+      const active = r.active !== false;
+      let res;
+      if (body.game === "outsider") {
+        const category = String(r.category ?? "");
+        if (!OUTSIDER_CATEGORIES.some((c) => c.id === category)) throw new HttpError(400, "الفئة غلط");
+        const word = clean(r.word);
+        if (!word) throw new HttpError(400, "اكتب الكلمة");
+        const row = { category, word, active };
+        res = id ? await db.from("outsider_words").update(row).eq("id", id) : await db.from("outsider_words").insert(row);
+      } else if (body.game === "taboo") {
+        const word = clean(r.word);
+        const taboo = (Array.isArray(r.taboo) ? r.taboo : []).map(clean);
+        if (!word) throw new HttpError(400, "اكتب الكلمة");
+        if (taboo.length !== 4 || taboo.some((t) => !t)) throw new HttpError(400, "لازم ٤ كلمات ممنوعة");
+        if (new Set([word, ...taboo]).size !== 5) throw new HttpError(400, "فيه كلمة مكررة");
+        const row = { word, taboo, active };
+        res = id ? await db.from("taboo_cards").update(row).eq("id", id) : await db.from("taboo_cards").insert(row);
+      } else throw new HttpError(400, "اللعبة غلط");
+      if (res.error) throw new HttpError(500, res.error.code === "23505" ? "الكلمة موجودة من قبل" : res.error.message);
+      return { ok: true };
+    }
+    case "word-delete": {
+      const table = body.game === "outsider" ? "outsider_words" : body.game === "taboo" ? "taboo_cards" : null;
+      if (!table) throw new HttpError(400, "اللعبة غلط");
+      const { error } = await db.from(table).delete().eq("id", uuid(body.id));
+      if (error) throw new HttpError(500, error.message);
+      return { ok: true };
     }
     case "game-toggle": {
       const kind = String(body.kind ?? "");

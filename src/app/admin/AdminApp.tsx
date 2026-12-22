@@ -12,6 +12,9 @@ import { HardTab, ReportsTab } from "./AdminHealth";
 import PayTab from "./AdminPay";
 import GamesTab from "./AdminGames";
 import GuessTab from "./AdminGuess";
+import GeoTab from "./AdminGeo";
+import WordsTab from "./AdminWords";
+import { BannerEditor } from "./AdminGames";
 import { prettyPhone } from "@/lib/phone";
 
 export type Category = {
@@ -84,6 +87,9 @@ type Tab =
   | "users"
   | "pay"
   | "games"
+  | "banner"
+  | "geo"
+  | "words"
   | "guess";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
@@ -94,6 +100,9 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "feedback", label: "💬 الملاحظات" },
   { id: "users", label: "👤 المستخدمين" },
   { id: "games", label: "🎮 الألعاب" },
+  { id: "banner", label: "📣 الإعلان" },
+  { id: "words", label: "🔤 الكلمات" },
+  { id: "geo", label: "🗺️ وين الصورة؟" },
   { id: "guess", label: "🔢 خمّنها" },
   { id: "pay", label: "💳 الدفع" },
 ];
@@ -206,6 +215,9 @@ export default function AdminApp() {
         {tab === "pay" && <PayTab />}
         {tab === "games" && <GamesTab />}
         {tab === "guess" && <GuessTab />}
+        {tab === "banner" && <BannerEditor />}
+        {tab === "words" && <WordsTab />}
+        {tab === "geo" && <GeoTab />}
       </div>
     </main>
   );

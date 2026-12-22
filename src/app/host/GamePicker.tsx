@@ -16,6 +16,8 @@ import {
 } from "@/lib/options";
 import Scene from "@/components/Scenes";
 import { useAccount } from "@/components/SignInGate";
+import SiteBanner from "@/components/SiteBanner";
+import { BADGES, type Badge, type Banner, sortGames } from "@/lib/game-meta";
 import HostShell from "./HostShell";
 
 export type GameChoice = (
@@ -198,11 +200,20 @@ export default function GamePicker({
   const { admin } = useAccount();
   // الألعاب اللي أخفتها الإدارة: ما تطلع للناس، والإدارة تشوفها بعلامة
   const [hidden, setHidden] = useState<string[] | null>(null);
+  const [order, setOrder] = useState<string[]>([]);
+  const [badges, setBadges] = useState<Record<string, Badge>>({});
+  const [banner, setBanner] = useState<Banner | null>(null);
   useEffect(() => {
     let alive = true;
     fetch("/api/games")
       .then((r) => r.json())
-      .then((d) => alive && setHidden(Array.isArray(d.hidden) ? d.hidden : []))
+      .then((d) => {
+        if (!alive) return;
+        setHidden(Array.isArray(d.hidden) ? d.hidden : []);
+        if (Array.isArray(d.order)) setOrder(d.order);
+        if (d.badges && typeof d.badges === "object") setBadges(d.badges);
+        if (d.banner) setBanner(d.banner);
+      })
       .catch(() => alive && setHidden([]));
     return () => {
       alive = false;
@@ -281,16 +292,25 @@ export default function GamePicker({
         </div>
       )}
 
+      {!setup && !mode && <SiteBanner banner={banner} inGame />}
+
       {!setup && !mode && hidden && (
         <div className="anim-in grid flex-1 grid-cols-1 content-start gap-5 md:grid-cols-2 xl:grid-cols-4">
-          {GAMES.filter((g) => (!screenOnly || g.screen) && (admin || !hidden.includes(g.kind))).map((g, i) => {
+          {sortGames(
+            GAMES.filter((g) => (!screenOnly || g.screen) && (admin || !hidden.includes(g.kind))),
+            (g) => g.kind,
+            order,
+          ).map((g, i) => {
             const off = hidden.includes(g.kind);
+            const badge = badges[g.kind];
+            // «قريباً»: تطلع للناس بس ما تنلعب. الإدارة تقدر تجربها
+            const soon = badge === "soon" && !admin;
             const short = !screenOnly && players.length < g.min;
             return (
               <button
                 key={g.kind}
                 type="button"
-                disabled={short}
+                disabled={short || soon}
                 onClick={() =>
                   g.mode
                     ? setMode(g.mode)
@@ -303,7 +323,14 @@ export default function GamePicker({
                   id={g.scene}
                   className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10"
                 />
-                <span className="px-1 font-display text-4xl">{g.title}</span>
+                <span className="flex flex-wrap items-center gap-2 px-1">
+                  <span className="font-display text-4xl">{g.title}</span>
+                  {badge && (
+                    <span className={`rounded-full px-3 py-1 text-sm font-bold ${badge === "soon" ? "bg-coffee text-paper" : "bg-shemagh text-white"}`}>
+                      {BADGES[badge]}
+                    </span>
+                  )}
+                </span>
                 {off && (
                   <span className="rounded-full bg-coffee px-3 py-1 text-sm font-bold text-paper">
                     🙈 مخفية عن الناس، تشوفها لأنك أدمن
@@ -311,7 +338,9 @@ export default function GamePicker({
                 )}
                 <span className="px-1 text-lg leading-relaxed">{g.desc}</span>
                 <span className="mt-auto px-1 font-medium">
-                  {short
+                  {soon
+                    ? "⏳ نجهّزها لكم، قريب تنفتح"
+                    : short
                     ? `⏳ تحتاج ${ar(g.min)} لاعبين أو أكثر`
                     : screenOnly
                       ? "👥 فريقين من الشاشة"

@@ -1,5 +1,6 @@
 "use client";
 
+import { loadWordBank } from "@/lib/wordbank";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { track } from "@vercel/analytics";
@@ -104,6 +105,8 @@ export default function HostApp() {
   // لعبة خلصت مرتها المجانية وما فيه تذكرة: نعرض الباقات بدل ما نبدأ
   const [paywall, setPaywall] = useState<string | null>(null);
   const mayPlay = async (kind: string) => {
+    // كلمات «برا السالفة» و«ولا كلمة» من قاعدة البيانات (ما توقف اللعبة لو تأخرت)
+    if (kind === "outsider" || kind === "taboo") await loadWordBank();
     if (lab || !firebaseReady) return true;
     try {
       const r = await authedPost<{ ok: boolean }>("/api/pay", { action: "can", kind });

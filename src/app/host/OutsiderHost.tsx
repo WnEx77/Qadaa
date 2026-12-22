@@ -11,6 +11,7 @@ import {
   ar,
 } from "@/lib/room";
 import { OUTSIDER_CATEGORIES, shuffle } from "@/lib/words";
+import { outsiderCategories } from "@/lib/wordbank";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
@@ -30,11 +31,10 @@ function makeSetup(
   categoryId: string | null,
   wanted: number,
 ): Setup {
-  const category = categoryId
-    ? OUTSIDER_CATEGORIES.find((c) => c.id === categoryId)!
-    : OUTSIDER_CATEGORIES[
-        Math.floor(Math.random() * OUTSIDER_CATEGORIES.length)
-      ];
+  const cats = outsiderCategories();
+  const category =
+    (categoryId && cats.find((c) => c.id === categoryId)) ||
+    cats[Math.floor(Math.random() * cats.length)];
   // كلمة ما انلعبت على هذا الجهاز قبل (لو خلصت نرجع للأقدم)
   const word = unseenFirst(
     "words",
