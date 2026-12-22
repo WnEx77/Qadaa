@@ -184,6 +184,16 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
   {
+    slug: "wave",
+    scene: "wave",
+    name: "على نفس الموجة",
+    emoji: "📡",
+    description: "مقياس بين طرفين مثل «بارد ←→ حار». واحد يشوف الهدف ويلمّح بكلمة، والباقين يخمّنون وين بالضبط. تعرف مين يفكر مثلك!",
+    players: "🧍 ٣ أو أكثر",
+    bg: "bg-sand",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",

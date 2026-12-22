@@ -469,6 +469,25 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(45, 60, 90),
     },
   ],
+  wave: [
+    {
+      group: "length",
+      key: "cycles",
+      label: "كم مرة يلمّح كل واحد؟",
+      def: 1,
+      choices: [
+        { value: 1, label: "مرة" },
+        { value: 2, label: "مرتين" },
+      ],
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت التخمين",
+      def: 30,
+      choices: secs(20, 30, 45),
+    },
+  ],
   color: [
     {
       group: "length",

@@ -406,6 +406,26 @@ export type LiesState = {
   scores: Record<string, number>;
 };
 
+/** على نفس الموجة: ملمّح يشوف نقطة على مقياس بين طرفين، ويعطي تلميح، والباقين يخمّنون مكانها */
+export type WaveState = {
+  kind: "wave";
+  phase: "ready" | "clue" | "guess" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string }[];
+  giverId: string;
+  card: { left: string; right: string };
+  clue: string | null;
+  submittedIds: string[];
+  /** بعد الكشف */
+  target: number | null;
+  guesses: Record<string, number> | null;
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+};
+
 /** كمّل المثل */
 export type ProverbState = {
   kind: "proverb";
@@ -456,6 +476,7 @@ export type PrivateData =
       mates: string[];
       checks: { round: number; name: string; isMafia: boolean }[];
     }
+  | { kind: "wave-target"; round: string; target: number }
   | {
       kind: "draw-word";
       round: string;
@@ -481,7 +502,8 @@ export type GameState =
   | ProverbState
   | EmojiState
   | LettersState
-  | LiesState;
+  | LiesState
+  | WaveState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -547,7 +569,9 @@ export type PlayerAction =
   | { type: "letters-fill"; from: string; rid: string; answers: string[] }
   | { type: "letters-stop"; from: string; rid: string }
   | { type: "lies-write"; from: string; rid: string; text: string }
-  | { type: "lies-vote"; from: string; rid: string; option: string };
+  | { type: "lies-vote"; from: string; rid: string; option: string }
+  | { type: "wave-clue"; from: string; rid: string; text: string }
+  | { type: "wave-guess"; from: string; rid: string; value: number };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -568,6 +592,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   emoji: "😎 إيموجي",
   letters: "✍️ اسم حيوان جماد",
   lies: "🤥 كذبة ولا حقيقة",
+  wave: "📡 على نفس الموجة",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */

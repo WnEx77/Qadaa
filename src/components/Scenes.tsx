@@ -675,6 +675,25 @@ const scenes: Record<string, React.ReactNode> = {
       <D x={18} y={44} w={122} mood="happy" />
     </>
   ),
+  wave: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      <Sparkles pts={[[24, 22, 4], [300, 24, 5], [170, 12, 3]]} color={C.saffron} />
+      {/* نص دائرة المقياس */}
+      <g {...line} strokeWidth={3.5}>
+        <path d="M150 150 A85 85 0 0 1 320 150 Z" fill={C.paper} />
+      </g>
+      <path d="M235 150 L196 82 A85 85 0 0 1 222 66 Z" fill={C.saffron} />
+      <path d="M235 150 L209 72 A85 85 0 0 1 222 66 Z" fill={C.cardamom} />
+      <g {...line} strokeWidth={4}>
+        <path d="M235 150 L270 84" />
+        <circle cx="235" cy="150" r="9" fill={C.shemagh} />
+      </g>
+      <text x="166" y="176" fontSize="22">🥶</text>
+      <text x="282" y="176" fontSize="22">🥵</text>
+      <D x={18} y={44} w={122} mood="think" />
+    </>
+  ),
   lies: (
     <>
       <rect width="320" height="200" fill={C.mint} />

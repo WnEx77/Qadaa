@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type EmojiState, type LettersState, type LiesState, type PlayerAction, ar } from "@/lib/room";
+import { type EmojiState, type LettersState, type LiesState, type PlayerAction, type PrivateData, type WaveState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -346,6 +346,139 @@ export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string
         +{ar(game.points?.[myId] ?? 0)}
       </p>
       <p className="opacity-70">مجموعك: {ar(myScore)}</p>
+    </div>
+  );
+}
+
+/** المقياس بالجوال: مؤشر يتحرك بين الطرفين (من ٠ إلى ١٠٠) */
+function WaveBar({ card, value, target, onChange }: { card: { left: string; right: string }; value: number | null; target?: number | null; onChange?: (v: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const setFrom = (clientX: number) => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r || !onChange) return;
+    onChange(Math.round(Math.min(100, Math.max(0, ((clientX - r.left) / r.width) * 100))));
+  };
+  return (
+    <div className="flex flex-col gap-2" dir="ltr">
+      <div className="flex justify-between gap-2 text-lg font-bold">
+        <span>{card.left}</span>
+        <span>{card.right}</span>
+      </div>
+      <div
+        ref={ref}
+        role={onChange ? "slider" : undefined}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value ?? undefined}
+        tabIndex={onChange ? 0 : undefined}
+        onKeyDown={(e) => {
+          if (!onChange) return;
+          if (e.key === "ArrowLeft") onChange(Math.max(0, (value ?? 50) - 2));
+          if (e.key === "ArrowRight") onChange(Math.min(100, (value ?? 50) + 2));
+        }}
+        onPointerDown={(e) => {
+          if (!onChange) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setFrom(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          if (onChange && e.buttons) setFrom(e.clientX);
+        }}
+        className="relative h-20 touch-none rounded-full border-4 border-coffee bg-gradient-to-r from-sky-200 via-paper to-rose"
+      >
+        {target != null && (
+          <>
+            <div className="absolute inset-y-0 bg-saffron/70" style={{ left: `${Math.max(0, target - 10)}%`, width: `${Math.min(100, target + 10) - Math.max(0, target - 10)}%` }} />
+            <div className="absolute inset-y-0 bg-cardamom" style={{ left: `${Math.max(0, target - 5)}%`, width: `${Math.min(100, target + 5) - Math.max(0, target - 5)}%` }} />
+          </>
+        )}
+        {value != null && <div className="absolute inset-y-[-10px] w-3 -translate-x-1/2 rounded-full bg-shemagh shadow" style={{ left: `${value}%` }} />}
+      </div>
+    </div>
+  );
+}
+
+export function WavePlayer({ game, secret, myId, send }: { game: WaveState; secret: PrivateData; myId: string; send: Send }) {
+  const [val, setVal] = useState<{ rid: string; v: number } | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
+  const me = game.players.find((p) => p.id === myId);
+  if (!me) return <Center mood="think" title="اللعبة بدأت 📡" body="تابع من التلفزيون، وتلعب الجاية." />;
+  const myScore = game.scores[myId] ?? 0;
+  if (game.phase === "over") return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
+  const giver = game.players.find((p) => p.id === game.giverId);
+  const amGiver = game.giverId === myId;
+  if (game.phase === "ready") return <Center mood="think" title={amGiver ? "دورك تلمّح! 📡" : `${giver?.name ?? ""} يلمّح 📡`} body="عيونك على التلفزيون" />;
+  const target = secret?.kind === "wave-target" && secret.round === game.rid ? secret.target : null;
+
+  if (game.phase === "reveal") {
+    return (
+      <div className="anim-in flex flex-1 flex-col justify-center gap-4 text-center">
+        <WaveBar card={game.card} value={game.guesses?.[myId] ?? null} target={game.target} />
+        <p className="text-xl">{amGiver ? "نقاطك من تخمينات الباقين" : game.guesses?.[myId] === undefined ? "ما لحقت تخمّن 😅" : "تخمينك"}</p>
+        <p className="font-display text-6xl" dir="ltr">
+          +{ar(game.points?.[myId] ?? 0)}
+        </p>
+        <p className="opacity-70">مجموعك: {ar(myScore)}</p>
+      </div>
+    );
+  }
+
+  if (amGiver) {
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold">أنت الملمّح 📡</span>
+          <span className="rounded-full bg-white px-3 py-1 font-display text-xl">⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <p className="text-center text-lg">الهدف بالأخضر 👇 اكتب كلمة أو شي يوصّلهم له، بدون أرقام</p>
+        <WaveBar card={game.card} value={null} target={target} />
+        {game.phase === "clue" && sent !== game.rid ? (
+          <SendBox
+            placeholder="تلميحك (مثال: شاي الصبح)"
+            button="أرسل"
+            max={40}
+            onSend={(text) => {
+              setSent(game.rid);
+              send({ type: "wave-clue", from: myId, rid: game.rid, text });
+            }}
+          />
+        ) : (
+          <p className="text-center text-xl">تلميحك: «{game.clue ?? "…"}» – ننتظر تخميناتهم 👀</p>
+        )}
+      </div>
+    );
+  }
+
+  if (game.phase === "clue") return <Center mood="think" title={`${giver?.name ?? ""} يفكّر بتلميح… 🤔`} body={`${game.card.left} ←→ ${game.card.right}`} />;
+
+  const done = sent === game.rid || game.submittedIds.includes(myId);
+  const v = val?.rid === game.rid ? val.v : 50;
+  return (
+    <div className="anim-in flex min-h-0 flex-1 flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <span className="text-lg">تلميح {giver?.name}:</span>
+        <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+      </div>
+      <p className="text-center font-display text-4xl">«{game.clue}»</p>
+      <WaveBar card={game.card} value={v} onChange={done ? undefined : (n) => setVal({ rid: game.rid, v: n })} />
+      {done ? (
+        <p className="text-center text-xl">ثبّتت 🎯 ننتظر الباقين…</p>
+      ) : (
+        <>
+          <p className="text-center opacity-70">حرّك المؤشر لين تحس إنه بمكانه</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSent(game.rid);
+              send({ type: "wave-guess", from: myId, rid: game.rid, value: v });
+              sfx.pop();
+            }}
+            className="h-16 rounded-[20px] bg-cardamom font-display text-3xl text-white shadow-[0_5px_0_#2c7a37] active:translate-y-1 active:shadow-none"
+          >
+            ثبّت هنا 🎯
+          </button>
+        </>
+      )}
     </div>
   );
 }

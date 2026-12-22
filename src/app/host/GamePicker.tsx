@@ -38,6 +38,7 @@ export type GameChoice = (
   | { kind: "emoji" }
   | { kind: "letters" }
   | { kind: "lies" }
+  | { kind: "wave" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -202,6 +203,15 @@ const GAMES: {
     who: "🧍 كل واحد لحاله – ٣ أو أكثر",
     min: 3,
     bg: "bg-mint",
+  },
+  {
+    kind: "wave",
+    scene: "wave",
+    title: "على نفس الموجة",
+    desc: "مقياس بين طرفين (بارد ←→ حار). واحد يشوف الهدف بجواله ويعطي تلميح، والباقين يحطون المؤشر وين يتوقعون.",
+    who: "🧍 كل واحد لحاله – ٣ أو أكثر",
+    min: 3,
+    bg: "bg-sand",
   },
   {
     kind: "proverb",
