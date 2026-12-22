@@ -43,6 +43,7 @@ import ColorHost from "./ColorHost";
 import GeoHost from "./GeoHost";
 import GuessHost from "./GuessHost";
 import ProverbHost from "./ProverbHost";
+import EmojiHost from "./EmojiHost";
 import TeamSetup from "./TeamSetup";
 import { LeaveGuard, PauseCtl } from "./HostShell";
 import { isPaused, setPaused, usePaused } from "@/lib/clock";
@@ -568,6 +569,10 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "geo") {
     return wrap(<GeoHost ctx={ctx} code={code} options={choice.options} />);
+  }
+
+  if (status === "playing" && choice?.kind === "emoji") {
+    return wrap(<EmojiHost ctx={ctx} code={code} options={choice.options} />);
   }
 
   if (status === "playing" && choice?.kind === "proverb") {

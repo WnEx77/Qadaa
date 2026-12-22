@@ -154,6 +154,16 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
   {
+    slug: "emoji",
+    scene: "emoji",
+    name: "إيموجي",
+    emoji: "😎",
+    description: "فيلم أو مثل أو مدينة مكتوبة بالإيموجي. اكتب الجواب بجوالك، وأسرع واحد يحلها ياخذ أكثر.",
+    players: "🧍 ٢ أو أكثر",
+    bg: "bg-rose",
+    tilt: "rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",

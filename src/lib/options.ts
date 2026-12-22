@@ -394,6 +394,37 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(30, 45, 60),
     },
   ],
+  emoji: [
+    {
+      group: "rules",
+      key: "cat",
+      label: "وش نوع الألغاز؟",
+      def: 0,
+      choices: [
+        { value: 0, label: "🎲 منوّع" },
+        { value: 1, label: "🎬 أفلام وكرتون" },
+        { value: 2, label: "📜 أمثال" },
+        { value: 3, label: "🌍 دول ومدن" },
+        { value: 4, label: "🍽️ أكلات" },
+        { value: 5, label: "🎈 أشياء ومناسبات" },
+      ],
+    },
+    {
+      group: "length",
+      key: "count",
+      label: "كم لغز؟",
+      def: 10,
+      choices: nums("لغز", "لغزين", "ألغاز", 6, 10, 15),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل لغز",
+      hint: "بنص الوقت يطلع أول حرف",
+      def: 45,
+      choices: secs(30, 45, 60),
+    },
+  ],
   color: [
     {
       group: "length",

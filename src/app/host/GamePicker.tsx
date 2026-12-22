@@ -35,6 +35,9 @@ export type GameChoice = (
   | { kind: "color" }
   | { kind: "geo" }
   | { kind: "guess" }
+  | { kind: "emoji" }
+  | { kind: "letters" }
+  | { kind: "lies" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -172,6 +175,15 @@ const GAMES: {
     who: "🧍 كل واحد لحاله – ٢ أو أكثر",
     min: 2,
     bg: "bg-mint",
+  },
+  {
+    kind: "emoji",
+    scene: "emoji",
+    title: "إيموجي",
+    desc: "لغز بالإيموجي على التلفزيون: فيلم أو مثل أو مدينة. اكتب الجواب بجوالك، والأسرع ياخذ أكثر.",
+    who: "🧍 كل واحد لحاله – ٢ أو أكثر",
+    min: 2,
+    bg: "bg-rose",
   },
   {
     kind: "proverb",

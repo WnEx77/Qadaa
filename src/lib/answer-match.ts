@@ -1,0 +1,57 @@
+/** مطابقة الأجوبة المكتوبة: يوحّد الكتابة العربية ويتسامح مع غلطة إملائية بسيطة */
+
+export function normalizeAnswer(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "") // تشكيل وتطويل
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .split(/[\s\-_.,،؛!?؟"'«»()]+/)
+    .filter(Boolean)
+    .map((w) => (w.length > 3 && w.startsWith("ال") ? w.slice(2) : w))
+    .join("")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+export function editDistance(a: string, b: string): number {
+  const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
+/** كم غلطة نسامح فيها حسب طول الجواب */
+const tolerance = (len: number) => (len <= 3 ? 0 : len <= 6 ? 1 : len <= 12 ? 2 : Math.floor(len * 0.17));
+
+/** هل الجواب المكتوب يطابق أي صيغة مقبولة؟ */
+export function matches(guess: string, forms: string[]): boolean {
+  const g = normalizeAnswer(guess);
+  if (!g) return false;
+  return forms.some((f) => {
+    const n = normalizeAnswer(f);
+    if (!n) return false;
+    if (n === g) return true;
+    if (Math.abs(n.length - g.length) > tolerance(n.length)) return false;
+    return editDistance(g, n) <= tolerance(n.length);
+  });
+}
+
+/** خلط مصفوفة (نسخة جديدة) */
+export function shuffled<T>(list: T[]): T[] {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

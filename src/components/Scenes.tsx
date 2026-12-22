@@ -623,6 +623,77 @@ const scenes: Record<string, React.ReactNode> = {
       </text>
     </>
   ),
+  emoji: (
+    <>
+      <rect width="320" height="200" fill={C.rose} />
+      <Sparkles pts={[[24, 24, 4], [300, 26, 5], [168, 14, 3]]} color={C.paper} />
+      {/* فقاعة كلام فيها إيموجي */}
+      <g {...line} strokeWidth={3.5}>
+        <path d="M150 30 H300 Q310 30 310 40 V108 Q310 118 300 118 H196 L176 138 L180 118 H150 Q140 118 140 108 V40 Q140 30 150 30 Z" fill={C.paper} />
+      </g>
+      <text x="225" y="88" textAnchor="middle" fontSize="38">
+        🦁👑
+      </text>
+      {/* جوال يكتب */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="228" y="128" width="62" height="66" rx="10" fill={C.paper} />
+        <rect x="236" y="140" width="46" height="14" rx="5" fill="#fff" />
+      </g>
+      <text x="278" y="151" textAnchor="end" fontFamily="Lalezar" fontSize="11" fill={C.coffee}>
+        الأسد الملك
+      </text>
+      <path d="M242 172 L276 172" stroke={C.cardamom} strokeWidth="8" strokeLinecap="round" />
+      <D x={20} y={44} w={122} mood="wow" />
+      <text x="82" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="24" fill={C.shemagh}>
+        إيموجي
+      </text>
+    </>
+  ),
+  letters: (
+    <>
+      <rect width="320" height="200" fill={C.saffron} />
+      <Sparkles pts={[[24, 22, 4], [300, 24, 5], [170, 12, 3]]} color={C.paper} />
+      {/* ورقة فيها خانات */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="156" y="24" width="146" height="164" rx="10" fill={C.paper} />
+        <circle cx="229" cy="54" r="22" fill={C.shemagh} />
+      </g>
+      <text x="229" y="66" textAnchor="middle" fontFamily="Lalezar" fontSize="32" fill={C.paper}>
+        م
+      </text>
+      {["محمد", "ماعز", "مفتاح"].map((w, i) => (
+        <g key={w}>
+          <text x="290" y={104 + i * 28} textAnchor="end" fontFamily="Lalezar" fontSize="18" fill={C.coffee}>
+            {w}
+          </text>
+          <path d={`M170 ${110 + i * 28} H292`} stroke={INK} strokeWidth="2" opacity="0.25" />
+          <text x="176" y={104 + i * 28} fontSize="14">
+            ✅
+          </text>
+        </g>
+      ))}
+      <D x={18} y={44} w={122} mood="happy" />
+    </>
+  ),
+  lies: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <Sparkles pts={[[24, 22, 4], [300, 24, 5], [170, 12, 3]]} color={C.paper} />
+      {/* ثلاث بطاقات: وحدة صح */}
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`rotate(${(i - 1) * 6} ${200 + i * 36} 100)`}>
+          <rect x={160 + i * 36} y={40 + i * 8} width="80" height="104" rx="10" fill={i === 1 ? C.saffron : C.paper} stroke={INK} strokeWidth="3.5" />
+          <text x={200 + i * 36} y={104 + i * 8} textAnchor="middle" fontFamily="Lalezar" fontSize="34" fill={i === 1 ? C.cardamom : C.shemagh}>
+            {i === 1 ? "✓" : "؟"}
+          </text>
+        </g>
+      ))}
+      <text x="250" y="186" textAnchor="middle" fontSize="30">
+        🤥
+      </text>
+      <D x={18} y={44} w={122} mood="think" />
+    </>
+  ),
   proverb: (
     <>
       <rect width="320" height="200" fill={C.sand} />

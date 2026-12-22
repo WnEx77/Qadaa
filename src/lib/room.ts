@@ -343,6 +343,69 @@ export type GuessState = {
   teamScores: Record<TeamId, number>;
 };
 
+/** إيموجي: لغز بالإيموجي على التلفزيون، والكل يكتب الجواب بجواله */
+export type EmojiState = {
+  kind: "emoji";
+  phase: "ready" | "open" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string }[];
+  puzzle: { emoji: string; category: string; shape: string | null; first: string | null } | null;
+  /** اللي حلّوا بالترتيب، ونقاط كل واحد بهاللغز */
+  solved: { id: string; pts: number }[];
+  /** كم محاولة غلط لكل لاعب بهاللغز (عشان الجوال يقول «مو هذا») */
+  misses: Record<string, number>;
+  answer: string | null;
+  scores: Record<string, number>;
+};
+
+/** اسم حيوان جماد: حرف على التلفزيون، وكل واحد يعبّي الخانات بجواله */
+export type LettersState = {
+  kind: "letters";
+  /** write: يكتبون، review: الشاشة تراجع الأجوبة، reveal: النقاط */
+  phase: "ready" | "write" | "review" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  letter: string;
+  cats: string[];
+  secsLeft: number;
+  /** أحد ضغط «خلصت»: الباقين عندهم ثواني */
+  stopBy: string | null;
+  players: { id: string; name: string; emoji: string }[];
+  filledIds: string[];
+  /** بعد الكتابة: أجوبة الكل، والمرفوضة (مفتاحها لاعب:خانة) ونقاط الجولة */
+  answers: Record<string, string[]> | null;
+  rejected: string[];
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+};
+
+/** كذبة ولا حقيقة: معلومة غريبة ناقصة، كل واحد يكتب كذبة، وبعدين الكل يدوّر الصح */
+export type LiesState = {
+  kind: "lies";
+  phase: "ready" | "write" | "vote" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string }[];
+  question: { text: string; category: string } | null;
+  submittedIds: string[];
+  /** اللي كتبوا الجواب الصح بالغلط: يكتبون كذبة ثانية */
+  truthHits: string[];
+  /** وقت التصويت: الخيارات بدون أصحابها، ومعها مين كتبها عشان الجوال يخفي كذبته */
+  options: { id: string; text: string; authors: string[] }[] | null;
+  votedIds: string[];
+  /** الكشف */
+  truthId: string | null;
+  votes: Record<string, string> | null;
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+};
+
 /** كمّل المثل */
 export type ProverbState = {
   kind: "proverb";
@@ -415,7 +478,10 @@ export type GameState =
   | ColorState
   | GeoState
   | GuessState
-  | ProverbState;
+  | ProverbState
+  | EmojiState
+  | LettersState
+  | LiesState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -476,7 +542,12 @@ export type PlayerAction =
   | { type: "color-pick"; from: string; rid: string; h: number; s: number; b: number }
   | { type: "geo-pick"; from: string; rid: string; lat: number; lng: number }
   | { type: "guess-pick"; from: string; rid: string; value: number }
-  | { type: "verdict"; from: string; seq: number; ok: boolean };
+  | { type: "verdict"; from: string; seq: number; ok: boolean }
+  | { type: "emoji-try"; from: string; rid: string; text: string }
+  | { type: "letters-fill"; from: string; rid: string; answers: string[] }
+  | { type: "letters-stop"; from: string; rid: string }
+  | { type: "lies-write"; from: string; rid: string; text: string }
+  | { type: "lies-vote"; from: string; rid: string; option: string };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -494,6 +565,9 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   geo: "📍 وين الصورة؟",
   guess: "🔢 خمّنها",
   proverb: "📜 كمّل المثل",
+  emoji: "😎 إيموجي",
+  letters: "🔤 اسم حيوان جماد",
+  lies: "🤥 كذبة ولا حقيقة",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */
