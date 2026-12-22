@@ -194,6 +194,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "funny",
+    scene: "funny",
+    name: "ضحّكنا",
+    emoji: "😂",
+    description: "«أسوأ هدية ممكن تجيبها لعرس؟» كل واحد يكتب أطرف جواب بجواله، والكل يصوّت. أخف دم ياخذ اللقب.",
+    players: "🧍 ٣ أو أكثر",
+    bg: "bg-rose",
+    tilt: "rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",

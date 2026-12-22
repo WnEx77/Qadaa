@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type EmojiState, type LettersState, type LiesState, type PlayerAction, type PrivateData, type WaveState, ar } from "@/lib/room";
+import { type EmojiState, type FunnyState, type LettersState, type LiesState, type PlayerAction, type PrivateData, type WaveState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -479,6 +479,93 @@ export function WavePlayer({ game, secret, myId, send }: { game: WaveState; secr
           </button>
         </>
       )}
+    </div>
+  );
+}
+
+export function FunnyPlayer({ game, myId, send }: { game: FunnyState; myId: string; send: Send }) {
+  const [mine, setMine] = useState<{ rid: string; text: string } | null>(null);
+  const [picked, setPicked] = useState<{ rid: string; id: string } | null>(null);
+  const me = game.players.find((p) => p.id === myId);
+  if (!me) return <Center mood="think" title="اللعبة بدأت 😂" body="تابع من التلفزيون، وتلعب الجاية." />;
+  const myScore = game.scores[myId] ?? 0;
+  if (game.phase === "over") return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
+  if (game.phase === "ready" || !game.prompt) return <Center mood="happy" title="عيونك على التلفزيون 👀" body="سؤال جاي، وأطرف جواب ياخذ الأصوات." />;
+  const q = game.prompt.replace("____", "…");
+  const myText = mine?.rid === game.rid ? mine.text : null;
+
+  if (game.phase === "write") {
+    const done = myText !== null || game.submittedIds.includes(myId);
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between text-[15px]">
+          <span>
+            سؤال {ar(game.index + 1)} من {ar(game.total)}
+          </span>
+          <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <p className="rounded-[20px] bg-white p-4 text-center text-xl font-medium leading-relaxed">{q}</p>
+        {done ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+            <p className="font-display text-4xl">جوابك جاهز 😎</p>
+            {myText && <p className="text-2xl">«{myText}»</p>}
+          </div>
+        ) : (
+          <SendBox
+            key={game.rid}
+            placeholder="أطرف جواب عندك"
+            button="ثبّت"
+            max={70}
+            onSend={(text) => {
+              setMine({ rid: game.rid, text });
+              send({ type: "funny-write", from: myId, rid: game.rid, text });
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  const choice = picked?.rid === game.rid ? picked.id : null;
+  if (game.phase === "vote") {
+    const voted = choice || game.votedIds.includes(myId);
+    const others = (game.options ?? []).filter((o) => o.author !== myId);
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold">أي جواب ضحّكك؟ 😂</span>
+          <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <div className="flex flex-col gap-2 overflow-auto">
+          {others.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              disabled={!!voted}
+              onClick={() => {
+                setPicked({ rid: game.rid, id: o.id });
+                send({ type: "funny-vote", from: myId, rid: game.rid, option: o.id });
+                sfx.pop();
+              }}
+              className={`rounded-[18px] px-4 py-3.5 text-start text-xl font-medium transition ${choice === o.id ? "bg-cardamom text-white" : "bg-white disabled:opacity-50"}`}
+            >
+              {o.text}
+            </button>
+          ))}
+        </div>
+        {voted && <p className="text-center">صوّتت ✅ ننتظر الباقين…</p>}
+      </div>
+    );
+  }
+
+  const myVotes = Object.values(game.votes ?? {}).filter((c) => game.options?.find((o) => o.id === c)?.author === myId).length;
+  return (
+    <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <p className="text-xl">{game.options?.some((o) => o.author === myId) ? (myVotes ? `جوابك ضحّك ${ar(myVotes)} 😂` : "جوابك ما جاب أصوات هالمرة 😅") : "ما كتبت جواب 😴"}</p>
+      <p className="font-display text-6xl" dir="ltr">
+        +{ar(game.points?.[myId] ?? 0)}
+      </p>
+      <p className="opacity-70">مجموعك: {ar(myScore)}</p>
     </div>
   );
 }

@@ -694,6 +694,24 @@ const scenes: Record<string, React.ReactNode> = {
       <D x={18} y={44} w={122} mood="think" />
     </>
   ),
+  funny: (
+    <>
+      <rect width="320" height="200" fill={C.rose} />
+      <Sparkles pts={[[24, 22, 4], [300, 24, 5], [170, 12, 3]]} color={C.paper} />
+      {/* فقاعتين كلام وضحك */}
+      <g {...line} strokeWidth={3.5}>
+        <path d="M160 24 H296 Q306 24 306 34 V78 Q306 88 296 88 H200 L184 102 L186 88 H160 Q150 88 150 78 V34 Q150 24 160 24 Z" fill={C.paper} />
+        <path d="M176 112 H300 Q310 112 310 122 V160 Q310 170 300 170 H286 L290 186 L270 170 H176 Q166 170 166 160 V122 Q166 112 176 112 Z" fill={C.saffron} />
+      </g>
+      <text x="228" y="66" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.coffee}>
+        هههههه
+      </text>
+      <text x="238" y="152" textAnchor="middle" fontSize="30">
+        😂👍
+      </text>
+      <D x={18} y={44} w={122} mood="happy" />
+    </>
+  ),
   lies: (
     <>
       <rect width="320" height="200" fill={C.mint} />

@@ -1,7 +1,7 @@
 import { accountFrom, adminDb, handler } from "@/lib/server";
 import { canPlay } from "@/lib/pay";
 
-const KINDS = ["fastest", "board", "outsider", "taboo", "top10", "codenames", "hive", "mafia", "draw", "whois", "proverb", "color", "geo", "guess", "emoji", "letters", "lies", "wave"];
+const KINDS = ["fastest", "board", "outsider", "taboo", "top10", "codenames", "hive", "mafia", "draw", "whois", "proverb", "color", "geo", "guess", "emoji", "letters", "lies", "wave", "funny"];
 
 /** يسجّل إن لعبة بدأت: للإحصائيات في لوحة الإدارة */
 export const POST = handler(async (req) => {

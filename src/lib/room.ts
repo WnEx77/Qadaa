@@ -426,6 +426,25 @@ export type WaveState = {
   scores: Record<string, number>;
 };
 
+/** ضحّكنا: سؤال مفتوح، كل واحد يكتب أطرف جواب، والكل يصوّت */
+export type FunnyState = {
+  kind: "funny";
+  phase: "ready" | "write" | "vote" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  players: { id: string; name: string; emoji: string }[];
+  prompt: string | null;
+  submittedIds: string[];
+  /** وقت التصويت: الأجوبة بدون أسماء (author عشان الجوال يخفي جوابه) */
+  options: { id: string; text: string; author: string }[] | null;
+  votedIds: string[];
+  votes: Record<string, string> | null;
+  points: Record<string, number> | null;
+  scores: Record<string, number>;
+};
+
 /** كمّل المثل */
 export type ProverbState = {
   kind: "proverb";
@@ -503,7 +522,8 @@ export type GameState =
   | EmojiState
   | LettersState
   | LiesState
-  | WaveState;
+  | WaveState
+  | FunnyState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -571,7 +591,9 @@ export type PlayerAction =
   | { type: "lies-write"; from: string; rid: string; text: string }
   | { type: "lies-vote"; from: string; rid: string; option: string }
   | { type: "wave-clue"; from: string; rid: string; text: string }
-  | { type: "wave-guess"; from: string; rid: string; value: number };
+  | { type: "wave-guess"; from: string; rid: string; value: number }
+  | { type: "funny-write"; from: string; rid: string; text: string }
+  | { type: "funny-vote"; from: string; rid: string; option: string };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -593,6 +615,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   letters: "✍️ اسم حيوان جماد",
   lies: "🤥 كذبة ولا حقيقة",
   wave: "📡 على نفس الموجة",
+  funny: "😂 ضحّكنا",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */

@@ -39,6 +39,7 @@ export type GameChoice = (
   | { kind: "letters" }
   | { kind: "lies" }
   | { kind: "wave" }
+  | { kind: "funny" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -212,6 +213,15 @@ const GAMES: {
     who: "🧍 كل واحد لحاله – ٣ أو أكثر",
     min: 3,
     bg: "bg-sand",
+  },
+  {
+    kind: "funny",
+    scene: "funny",
+    title: "ضحّكنا",
+    desc: "سؤال مفتوح على الشاشة، كل واحد يكتب أطرف جواب بجواله، والكل يصوّت للي ضحّكه. كل صوت بنقاط.",
+    who: "🧍 كل واحد لحاله – ٣ أو أكثر",
+    min: 3,
+    bg: "bg-rose",
   },
   {
     kind: "proverb",
