@@ -126,7 +126,7 @@ function Home({ me, onSearch, onBot }: { me: Me; onSearch: () => void; onBot: (l
       <Dallool mood="happy" className="h-[200px] w-[170px]" />
       <h1 className="font-display text-5xl">⚔️ ١ ضد ١</h1>
       <p className="text-lg leading-relaxed">
-        تلعب ضد شخص عشوائي من جوالك. تصوّتون على اللعبة، و{DUEL_GAMES.length} ألعاب تختارون منها.
+        تلعب ضد شخص عشوائي من جوالك. تصوّتون على اللعبة، و{DUEL_GAMES.length.toLocaleString("ar-SA")} ألعاب تختارون منها.
       </p>
       <p className="rounded-full bg-white px-4 py-2 text-lg">
         تلعب باسم: {me.emoji} <b>{me.name}</b>
@@ -161,7 +161,8 @@ function BotButtons({ onBot }: { onBot: (l: BotLevel) => void }) {
   );
 }
 
-type LobbyEntry = { v: 1; id: string; name: string; emoji: string; at: number };
+/** with/mid: لقى خصم، ويبقى معلن شوي عشان الثاني يشوفه لو فاته */
+type LobbyEntry = { v: 1; id: string; name: string; emoji: string; at: number; with?: string; mid?: string; lead?: string };
 
 /** البحث: كل اللي ينتظرون بنفس القناة، والأقدم يتقابل مع اللي بعده */
 function Search({ me, onFound, onBot, onCancel }: { me: Me; onFound: (f: Found) => void; onBot: (l: BotLevel) => void; onCancel: () => void }) {
@@ -184,10 +185,18 @@ function Search({ me, onFound, onBot, onCancel }: { me: Me; onFound: (f: Found) 
     const at = Date.now();
     ch.on("presence", { event: "sync" }, () => {
       if (done.current) return;
-      const all = Object.values(ch.presenceState<LobbyEntry>())
+      const every = Object.values(ch.presenceState<LobbyEntry>())
         .map((a) => a[0])
-        .filter((e): e is LobbyEntry & { presence_ref: string } => e?.v === 1)
-        .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+        .filter((e): e is LobbyEntry & { presence_ref: string } => e?.v === 1);
+      // أحد لقاني قبل ما أشوفه
+      const claim = every.find((e) => e.with === me.id && e.mid);
+      if (claim) {
+        done.current = true;
+        sfx.buzz();
+        foundRef.current({ matchId: claim.mid!, leader: claim.lead === me.id, opp: { id: claim.id, name: claim.name, emoji: claim.emoji } });
+        return;
+      }
+      const all = every.filter((e) => !e.with).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
       setCount(Math.max(0, all.length - 1));
       const i = all.findIndex((e) => e.id === me.id);
       if (i < 0) return;
@@ -195,19 +204,24 @@ function Search({ me, onFound, onBot, onCancel }: { me: Me; onFound: (f: Found) 
       const o = all[j];
       if (!o) return;
       const [first, second] = i < j ? [all[i], o] : [o, all[i]];
+      const mid = `${first.id}_${second.id}_${first.at}`.replace(/[^a-zA-Z0-9_-]/g, "");
       done.current = true;
       sfx.buzz();
-      foundRef.current({
-        matchId: `${first.id}_${second.id}_${first.at}`.replace(/[^a-zA-Z0-9_-]/g, ""),
-        leader: first.id === me.id,
-        opp: { id: o.id, name: o.name, emoji: o.emoji },
-      });
+      // نعلن إننا تقابلنا، عشان لو الثاني فاته التحديث
+      void ch.track({ v: 1, id: me.id, name: me.name, emoji: me.emoji, at, with: o.id, mid, lead: first.id } satisfies LobbyEntry);
+      foundRef.current({ matchId: mid, leader: first.id === me.id, opp: { id: o.id, name: o.name, emoji: o.emoji } });
     }).subscribe(async (s) => {
       if (s === "SUBSCRIBED") await ch.track({ v: 1, id: me.id, name: me.name, emoji: me.emoji, at } satisfies LobbyEntry);
     });
     return () => {
-      void ch.untrack();
-      void supabase().removeChannel(ch);
+      // نطلع من الانتظار بعد شوي، عشان خصمنا يلحق يشوف إننا تقابلنا
+      setTimeout(
+        () => {
+          void ch.untrack();
+          void supabase().removeChannel(ch);
+        },
+        done.current ? 8000 : 0,
+      );
     };
   }, [me.id, me.name, me.emoji]);
 
