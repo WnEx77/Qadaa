@@ -111,10 +111,10 @@ function Scoreboard({ api, secs }: { api: MatchApi; secs: number | null }) {
   return (
     <div className="flex items-center gap-2 pt-6">
       <Chip p={me} score={s.scores[me.id] ?? 0} side="me" bubble={last(me.id)} color={ME_COLOR} />
-      <span className="flex w-14 shrink-0 flex-col items-center">
+      <span className="flex w-16 shrink-0 flex-col items-center">
         <span className="font-display text-xl">ضد</span>
         {secs !== null && s.phase !== "over" && (
-          <span className={`font-display text-2xl ${secs <= 5 ? "text-shemagh" : ""}`}>⏱️{ar(secs)}</span>
+          <span className={`whitespace-nowrap font-display text-2xl ${secs <= 5 ? "text-shemagh" : ""}`}>⏱️{ar(secs)}</span>
         )}
       </span>
       <Chip p={opp} score={s.scores[opp.id] ?? 0} side="opp" bubble={last(opp.id)} color={OPP_COLOR} />
