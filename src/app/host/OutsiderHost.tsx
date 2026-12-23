@@ -383,14 +383,18 @@ export default function OutsiderHost({
                 ? "يا برا السالفة، خمّنوا الكلمة من جوالاتكم!"
                 : "يا برا السالفة، خمّن الكلمة من جوالك!")}
             {phase === "done" &&
-              (outsiderWins ? "برا السالفة فاز! 😎" : "مبروك، كشفتوه! 🎉")}
+              (outsiderWins
+                ? outsiderIds.length > 1
+                  ? "برا السالفة فازوا! 😎"
+                  : caughtIds.length
+                    ? "انكشف، بس خمّن السالفة وفاز! 😱"
+                    : "فلت منكم وفاز! 😎"
+                : "مبروك، كشفتوه! 🎉")}
           </span>
           <Dallool
             mood={
               phase === "done"
-                ? outsiderWins
-                  ? "sad"
-                  : "wow"
+                ? "wow"
                 : phase === "reveal"
                   ? "wow"
                   : "think"
@@ -559,7 +563,9 @@ export default function OutsiderHost({
                           ? caughtIds.includes(id)
                             ? "خمّنها صح! 😱"
                             : `خمّنها صح بعد! +${ar(GUESS_BONUS)} 😱`
-                          : "خمّنها غلط! 😅"}
+                          : caughtIds.includes(id)
+                            ? "خمّنها غلط! 😅"
+                            : "ما عرف السالفة، بس فلت 😎"}
                       </p>
                     ),
                   )}

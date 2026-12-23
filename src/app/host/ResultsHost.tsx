@@ -13,7 +13,8 @@ import {
 } from "@/lib/room";
 import HostShell from "./HostShell";
 
-export function winnerOf(r: Results): TeamId | "tie" {
+export function winnerOf(r: Results): TeamId | "tie" | "none" {
+  if (r.noWinner) return "none";
   if (r.winnerTeam) return r.winnerTeam;
   if (r.teamScores.a === r.teamScores.b) return "tie";
   return r.teamScores.a > r.teamScores.b ? "a" : "b";
@@ -56,7 +57,9 @@ export default function ResultsHost({
                 ? champ
                   ? `كفو يا ${champ.name}! 🎉`
                   : "انتهت اللعبة 🎉"
-                : w === "tie"
+                : w === "none"
+                  ? "محد وصّلها هالمرة 😅"
+                  : w === "tie"
                   ? "تعادل! الجولة الجاية تحسم 😄"
                   : `مبروك يا ${team(w).name}! 🎉`)}
           </span>
@@ -95,7 +98,7 @@ export default function ResultsHost({
         ) : (
           <div className="flex min-w-[320px] flex-col gap-4">
             <h1 className="font-display text-6xl">
-              {w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}
+              {w === "none" ? "محد فاز 🤷" : w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}
             </h1>
             {(["a", "b"] as TeamId[])
               .sort((x, y) => results.teamScores[y] - results.teamScores[x])

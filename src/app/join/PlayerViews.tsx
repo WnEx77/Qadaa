@@ -329,10 +329,11 @@ function TeamResults({
   myTeam: TeamId | null;
 }) {
   const r = room.results!;
-  const tie = !r.winnerTeam && r.teamScores.a === r.teamScores.b;
+  const none = !!r.noWinner;
+  const tie = !none && !r.winnerTeam && r.teamScores.a === r.teamScores.b;
   const winner: TeamId =
     r.winnerTeam ?? (r.teamScores.a > r.teamScores.b ? "a" : "b");
-  const won = !tie && winner === myTeam;
+  const won = !none && !tie && winner === myTeam;
   const t = (id: TeamId) => room.teams.find((x) => x.id === id)!;
   const [copied, setCopied] = useState(false);
 
@@ -352,9 +353,11 @@ function TeamResults({
   return (
     <>
       <Center
-        mood={won || tie || !myTeam ? "wow" : "sad"}
+        mood={won || tie || none || !myTeam ? "wow" : "sad"}
         title={
-          tie
+          none
+            ? "محد وصّلها هالمرة 😅"
+            : tie
             ? "تعادل! 🤝"
             : !myTeam
               ? `${t(winner).emoji} ${t(winner).name} فازوا! 🏆`
@@ -592,8 +595,16 @@ export function OutsiderPlayer({
       }
       title={
         iAmOutsider
-          ? "كنت برا السالفة 🕵️"
-          : caughtCount === 0
+          ? game.phase !== "done"
+            ? "كنت برا السالفة 🕵️"
+            : !iWasCaught
+              ? "فلت منهم وفزت! 😎"
+              : iWon
+                ? "انكشفت، بس خمّنتها وفزت! 😎"
+                : "انكشفت 😅"
+          : game.phase === "done" && allEscaped && caughtCount > 0
+            ? "انكشف، بس خمّن السالفة! 😱"
+            : caughtCount === 0
             ? outs.length > 1
               ? "فلتوا منكم! 😂"
               : "فلت منكم! 😂"

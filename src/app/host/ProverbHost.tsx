@@ -104,7 +104,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       }
       sfx.wrong();
       const locked = [...c.locked, id];
-      setCore((x) => ({ ...x, locked, scores: { ...x.scores, [id]: Math.max(0, (x.scores[id] ?? 0) - WRONG) } }));
+      setCore((x) => ({ ...x, locked, scores: { ...x.scores, [id]: (x.scores[id] ?? 0) - WRONG } }));
       const left = presentRef.current.filter((p) => !locked.includes(p));
       if (!left.length) {
         reveal({ kind: timeout ? "timeout" : "wrong", by: id });
@@ -222,7 +222,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
     const ranked = players.map((p) => ({ ...p, score: core.scores[p.id] ?? 0 })).sort((a, b) => b.score - a.score);
     finish({
       kind: "proverb",
-      headline: ranked[0]?.score ? `📜 ${ranked[0].emoji} ${ranked[0].name} شيخ الأمثال` : undefined,
+      headline: (ranked[0]?.score ?? 0) > 0 ? `📜 ${ranked[0].emoji} ${ranked[0].name} شيخ الأمثال` : undefined,
       teamScores,
       players: ranked,
       solo: true,

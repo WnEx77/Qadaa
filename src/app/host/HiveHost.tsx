@@ -317,6 +317,7 @@ export default function HiveHost({
       kind: "hive",
       headline: core.winner ? `${teamName(w)} وصّلوها! 🐝` : undefined,
       winnerTeam: core.winner ?? undefined,
+      noWinner: !core.winner,
       teamScores: { a: count("a"), b: count("b") },
       players: playersRef.current.map((p) => ({
         id: p.id,

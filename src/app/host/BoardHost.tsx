@@ -76,6 +76,8 @@ export default function BoardHost({
   const [helpers, setHelpers] = useState<Record<TeamId, Helpers>>({ a: {}, b: {} });
   /** وسائل «قبل السؤال» اللي فعّلها الفريق اللي دوره على السؤال الجاي */
   const [armed, setArmed] = useState<HelperId[]>([]);
+  /** وسيلة وحدة بس بكل سؤال: هذي اللي انستخدمت على السؤال الحالي */
+  const [qHelper, setQHelper] = useState<HelperId | null>(null);
   const [callLeft, setCallLeft] = useState(0);
   const [current, setCurrent] = useState<BoardState["current"]>(null);
   const [currentQA, setCurrentQA] = useState<QA | null>(null);
@@ -128,6 +130,7 @@ export default function BoardHost({
       shield: armed.includes("shield"),
     });
     setCurrentQA(qa);
+    setQHelper(armed[0] ?? null);
     setArmed([]);
     setCallLeft(0);
     setShowAnswer(false);
@@ -135,20 +138,17 @@ export default function BoardHost({
     setPhase("question");
   };
 
-  /** وسيلة «قبل السؤال»: تنفعّل وتنطفي، ودبّلها وكل شي أو لا شي ما يجتمعون */
+  /** وسيلة «قبل السؤال»: تنفعّل وتنطفي، ووحدة بس بكل سؤال */
   const toggleArmed = (k: HelperId) => {
     if (phase !== "pick" || !helpers[turn][k]) return;
-    setArmed((a) => {
-      if (a.includes(k)) return a.filter((x) => x !== k);
-      const rest = k === "double" ? a.filter((x) => x !== "allin") : k === "allin" ? a.filter((x) => x !== "double") : a;
-      return [...rest, k];
-    });
+    setArmed((a) => (a.includes(k) ? [] : [k]));
   };
 
   /** وسيلة «وقت السؤال» */
   const activate = (k: HelperId) => {
-    if (phase !== "question" || !current || !helpers[turn][k]) return;
+    if (phase !== "question" || !current || !helpers[turn][k] || qHelper) return;
     if (k === "swap") return swap();
+    setQHelper(k);
     setHelpers((h) => ({ ...h, [turn]: { ...h[turn], [k]: false } }));
     sfx.pop();
     if (k === "block") setCurrent({ ...current, blocked: otherTeam(turn) });
@@ -163,11 +163,12 @@ export default function BoardHost({
   };
 
   const swap = () => {
-    if (!current || !helpers[turn].swap) return;
+    if (!current || !helpers[turn].swap || (qHelper && qHelper !== "swap")) return;
     const d = BOARD_DIFFICULTY[current.row] - 1;
     const pool = spares.current[current.cat]?.[d] ?? [];
     const fresh = pool.shift();
     if (!fresh) return;
+    setQHelper("swap");
     setHelpers((h) => ({ ...h, [turn]: { ...h[turn], swap: false } }));
     markSeen([fresh.id]);
     setCurrentQA(fresh);
@@ -400,6 +401,8 @@ export default function BoardHost({
     if (phase === "pick" && armed.includes(k)) return "armed";
     if (phase !== "pick" && onNow && !h[k]) return "armed";
     if (!h[k]) return "used";
+    if (phase === "pick" && armed.length) return "one";
+    if (phase === "question" && qHelper) return "one";
     if (def.when === "before") return phase === "pick" ? "ready" : "later";
     return phase === "question" ? "ready" : "later";
   };
@@ -787,7 +790,8 @@ function TeamCard({
   );
 }
 
-type HelperState = "ready" | "armed" | "used" | "later";
+/** one: الفريق استخدم وسيلة ثانية على هالسؤال (وحدة بس بكل سؤال) */
+type HelperState = "ready" | "armed" | "used" | "later" | "one";
 type HelperCardProps = {
   icon: string;
   title: string;
@@ -818,11 +822,13 @@ function HelperCard({
         ? armedText
         : state === "used"
           ? "انستخدمت"
-          : laterText;
+          : state === "one"
+            ? "وسيلة وحدة بس بكل سؤال"
+            : laterText;
   return (
     <button
       type="button"
-      disabled={state === "used" || state === "later" || (state === "armed" && !toggle)}
+      disabled={state === "used" || state === "later" || state === "one" || (state === "armed" && !toggle)}
       onClick={onClick}
       aria-pressed={state === "armed"}
       className={`flex min-h-[72px] items-center gap-3 rounded-[20px] border-2 px-3 py-2 text-start transition ${
