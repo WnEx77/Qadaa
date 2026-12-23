@@ -504,11 +504,16 @@ function Top10({ api, reveal }: { api: MatchApi; reveal: boolean }) {
   if (pub.kind !== "top10") return null;
   const myTurn = !reveal && pub.turn === api.me.id;
   const nameOf = (id: string | null) => (id === api.me.id ? "أنت" : id === api.opp.id ? api.opp.name : "");
-  const strikes = (id: string) => "❌".repeat(pub.strikes[id] ?? 0) + "▫️".repeat(Math.max(0, TOP10_STRIKES - (pub.strikes[id] ?? 0)));
+  const strikes = (id: string) => "❌".repeat(pub.strikes[id] ?? 0) + "⚪".repeat(Math.max(0, TOP10_STRIKES - (pub.strikes[id] ?? 0)));
   return (
     <>
       <h2 className="text-center font-display text-3xl leading-snug">{pub.title}</h2>
       {pub.note && <p className="-mt-2 text-center opacity-70">{pub.note}</p>}
+      {!reveal && (
+        <p className={`text-center font-display text-2xl ${myTurn ? "text-cardamom" : ""}`}>
+          {myTurn ? "🎯 دورك! اكتب جواب تحت" : `⏳ دور ${api.opp.name}…`}
+        </p>
+      )}
       <div className="flex justify-between text-[15px]">
         <span>أنت {strikes(api.me.id)}</span>
         <span>
@@ -538,7 +543,7 @@ function Top10({ api, reveal }: { api: MatchApi; reveal: boolean }) {
           {nameOf(pub.last.id)}: «{pub.last.text}» {pub.last.ok === true ? "✅" : pub.last.ok === "dup" ? "انقالت قبل، جرّب غيرها 🔁" : "❌"}
         </p>
       )}
-      {!reveal && (myTurn ? <SendBox key={`${s.round}-${pub.slots.filter(Boolean).length}-${pub.strikes[api.me.id] ?? 0}`} placeholder="جوابك…" button="أرسل" max={40} onSend={(t) => api.act({ type: "answer", round: s.round, value: t })} /> : <p className="text-center text-xl">⏳ دور {api.opp.name}…</p>)}
+      {!reveal && (myTurn ? <SendBox key={`${s.round}-${pub.slots.filter(Boolean).length}-${pub.strikes[api.me.id] ?? 0}`} placeholder="جوابك…" button="أرسل" max={40} onSend={(t) => api.act({ type: "answer", round: s.round, value: t })} /> : null)}
       {reveal && <PtsLine api={api} />}
     </>
   );
