@@ -282,7 +282,11 @@ export function BoardPlayer({
   }
 
   const title =
-    game.phase === "pick"
+    game.phase === "loading"
+      ? "دلّول يجهّز اللوحة 🎯"
+      : game.phase === "choose"
+      ? "الفرق تختار وسائلها 🧰"
+      : game.phase === "pick"
       ? `دور ${name(game.turn)} يختارون`
       : game.phase === "question"
         ? `${name(game.turn)} يجاوبون`
@@ -786,7 +790,7 @@ export function TabooPlayer({
     <>
       <Center
         mood="wow"
-        title={`${t(game.team).emoji} ${t(game.team).name} +${ar(game.turnCorrect - game.turnFouls)}`}
+        title={`${t(game.team).emoji} ${t(game.team).name} ${game.turnCorrect - game.turnFouls >= 0 ? "+" : "−"}${ar(Math.abs(game.turnCorrect - game.turnFouls))}`}
         body="عيونكم على التلفزيون 📺"
       />
       {scores}

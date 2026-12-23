@@ -368,8 +368,11 @@ export default function TabooHost({
           {phase === "turnEnd" && (
             <>
               <h1 className="font-display text-5xl">
-                {teamName(team)} جابوا {ar(turnCorrect - turnFouls)}{" "}
-                {turnCorrect - turnFouls === 1 ? "نقطة" : "نقاط"} 🔥
+                {turnCorrect - turnFouls > 0
+                  ? `${teamName(team)} جابوا ${ar(turnCorrect - turnFouls)} ${turnCorrect - turnFouls === 1 ? "نقطة" : "نقاط"} 🔥`
+                  : turnCorrect - turnFouls === 0
+                    ? `${teamName(team)} ما جابوا نقاط هالدور 😅`
+                    : `${teamName(team)} خسروا ${ar(turnFouls - turnCorrect)} ${turnFouls - turnCorrect === 1 ? "نقطة" : "نقاط"} 😬`}
               </h1>
               <div className="flex flex-wrap gap-2">
                 {history.map((h, i) => (

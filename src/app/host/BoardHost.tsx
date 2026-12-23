@@ -97,12 +97,7 @@ export default function BoardHost({
       .then((b) => {
         grid.current = b.grid;
         spares.current = b.spares;
-        markSeen(
-          b.grid
-            .flat()
-            .filter(Boolean)
-            .map((q) => q.id),
-        );
+        // السؤال ينحسب «انلعب» بس لما ينفتح (تحت في open)، مو كل اللوحة
         setPhase(PICKS > 0 ? "choose" : "pick");
       })
       .catch(() => setError(true));
@@ -130,6 +125,7 @@ export default function BoardHost({
       allin: armed.includes("allin"),
       shield: armed.includes("shield"),
     });
+    markSeen([qa.id]);
     setCurrentQA(qa);
     setQHelper(armed[0] ?? null);
     setArmed([]);

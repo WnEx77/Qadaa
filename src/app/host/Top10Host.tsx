@@ -59,6 +59,9 @@ const startCore = (round: number, size: number, turn: string, prev?: Core): Core
  * توب ١٠: قائمة على الشاشة، والدور على فريق أو لاعب.
  * يجاوب لين يغلط ٣ مرات، وبعدها الدور للي بعده. الأصعب نقاطه أكثر
  */
+/** مدة لافتة الجولة (نفس .splash بالـCSS) */
+const SPLASH_MS = 1700;
+
 export default function Top10Host({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
   const { players, teams, onAction, publish, finish, screenOnly } = ctx;
   const [{ ROUNDS, TURN_MS, TEAMS }] = useState(() => ({
@@ -189,9 +192,9 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       const slot = matchGuess(clean, list.answers);
       const base = { text: clean, side: c.turn, name: who };
       if (slot >= 0 && c.revealed[slot] !== null) {
-        // انقالت قبل: ما تنحسب غلطة. في الفرق يحاول ثاني، وفي الفردي الدور يروح
+        // انقالت قبل: ما تنحسب غلطة، ويجرّب ثاني بنفس الدور (والوقت يكمل)
         const last = { ...base, slot: -1, dup: true };
-        return TEAMS ? { ...c, last, seq: c.seq + 1 } : passSolo(c, { last }, "idle");
+        return { ...c, last, seq: c.seq + 1 };
       }
       if (slot >= 0) {
         const revealed = [...c.revealed];
@@ -252,6 +255,11 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
     endsAt.current = gameNow() + TURN_MS;
   }, [core.seq, TURN_MS]);
 
+  // أول الجولة تطلع لافتة «الجولة …» (١٫٦ ثانية): العدّاد ما يبدأ إلا بعد ما تختفي
+  useEffect(() => {
+    endsAt.current = gameNow() + TURN_MS + SPLASH_MS;
+  }, [core.round, TURN_MS]);
+
   // المؤقت: لو خلص الوقت تنحسب غلطة
   useEffect(() => {
     if (core.phase !== "guess") return;
@@ -262,7 +270,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
           c.phase === "guess" && !playersRef.current.some((p) => p.id === c.turn) ? passSolo(c, { last: null }, "idle") : c,
         );
       const left = endsAt.current - gameNow();
-      setSecsLeft(Math.max(0, Math.ceil(left / 1000)));
+      setSecsLeft(Math.min(TURN_MS / 1000, Math.max(0, Math.ceil(left / 1000))));
       if (left <= 0) {
         endsAt.current = gameNow() + TURN_MS;
         setCore((c) => {
