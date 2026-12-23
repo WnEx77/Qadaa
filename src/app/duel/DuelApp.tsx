@@ -2,7 +2,6 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import Dallool from "@/components/Dallool";
 import { useAccount } from "@/components/SignInGate";
 import {
@@ -60,21 +59,10 @@ function useMe(): Me | null {
 }
 
 export default function DuelApp() {
-  const { admin } = useAccount();
   const me = useMe();
   const [mode, setMode] = useState<"home" | "search" | "match">("home");
   const [found, setFound] = useState<Found | null>(null);
 
-  if (!admin)
-    return (
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-        <Dallool mood="think" className="h-[220px] w-[186px]" />
-        <p className="font-display text-3xl">١ ضد ١ قريب 🛠️</p>
-        <Link href="/" className="rounded-2xl bg-shemagh px-6 py-3 text-lg font-bold text-white">
-          شوف الألعاب
-        </Link>
-      </main>
-    );
   if (!me) return null;
 
   const playBot = (level: BotLevel) => {

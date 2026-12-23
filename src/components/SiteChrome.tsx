@@ -43,6 +43,9 @@ export function Header() {
           <Link href="/daily" className="hover:text-shemagh">
             تحدي اليوم 📅
           </Link>
+          <Link href="/duel" className="hover:text-shemagh">
+            ١ ضد ١ ⚔️
+          </Link>
           <Link href="/about" className="hover:text-shemagh">
             كيف نلعب؟
           </Link>
