@@ -37,9 +37,19 @@ async function loadItems(category: Category | null, TOTAL: number): Promise<Item
   if (category) {
     qs = await fetchQuestions(category.id, TOTAL);
   } else {
+    // كل فئة نطلب منها عددها مرة وحدة، عشان ما يتكرر نفس السؤال لو الأسئلة كثيرة
     const order = [...cats].sort(() => Math.random() - 0.5);
-    const picks = Array.from({ length: TOTAL }, (_, i) => order[i % order.length]);
-    qs = (await Promise.all(picks.map((c) => fetchQuestions(c.id, 1)))).flat();
+    const per = new Map<string, number>();
+    for (let i = 0; i < TOTAL; i++) {
+      const id = order[i % order.length].id;
+      per.set(id, (per.get(id) ?? 0) + 1);
+    }
+    const lists = await Promise.all([...per].map(([id, n]) => fetchQuestions(id, n)));
+    // نخلطها بالتناوب بين الفئات بدل ما تجي أسئلة الفئة ورا بعض
+    qs = [];
+    for (let i = 0; qs.length < TOTAL && lists.some((l) => l.length > i); i++) {
+      for (const l of lists) if (l[i]) qs.push(l[i]);
+    }
   }
   return qs.slice(0, TOTAL).map((q) => {
     const options = shuffledOptions(q);

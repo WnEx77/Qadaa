@@ -53,7 +53,7 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       key: "count",
       label: "كم سؤال؟",
       def: 10,
-      choices: nums("سؤال", "سؤالين", "أسئلة", 5, 10, 15, 20),
+      choices: nums("سؤال", "سؤالين", "أسئلة", 5, 10, 15, 20, 30, 40, 50),
     },
     {
       group: "time",
