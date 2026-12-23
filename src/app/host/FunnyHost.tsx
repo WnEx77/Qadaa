@@ -18,7 +18,9 @@ const READY = 3;
 const VOTE_SECS = 30;
 const TITLE = "😂 ضحّكنا";
 
-type Option = { id: string; text: string; author: string };
+/** authors: لو أكثر من واحد كتب نفس الجواب يندمجون بخيار واحد (author أولهم) */
+type Option = { id: string; text: string; author: string; authors: string[] };
+const same = (t: string) => t.trim().replace(/\s+/g, " ").replace(/[.!؟?،,]+$/, "").toLowerCase();
 
 /** ضحّكنا: كل واحد يكتب أطرف جواب، والكل يصوّت للي ضحّكه */
 export default function FunnyHost({ ctx, code, options, preload }: { ctx: HostContext; code: string; options?: GameOptions; preload?: FunnyPrompt[] }) {
@@ -61,8 +63,7 @@ export default function FunnyHost({ ctx, code, options, preload }: { ctx: HostCo
   const score = useCallback(() => {
     const pts: Record<string, number> = {};
     for (const choice of Object.values(votesRef.current)) {
-      const a = optsRef.current?.find((o) => o.id === choice)?.author;
-      if (a) pts[a] = (pts[a] ?? 0) + VOTE_PTS;
+      for (const a of optsRef.current?.find((o) => o.id === choice)?.authors ?? []) pts[a] = (pts[a] ?? 0) + VOTE_PTS;
     }
     setPoints(pts);
     setScores((old) => {
@@ -77,7 +78,13 @@ export default function FunnyHost({ ctx, code, options, preload }: { ctx: HostCo
 
   const startVote = useCallback(() => {
     if (phaseRef.current !== "write") return;
-    const list = shuffled(Object.entries(answersRef.current).map(([author, text], i) => ({ id: `a${i}`, text, author })));
+    const merged: Option[] = [];
+    for (const [author, text] of Object.entries(answersRef.current)) {
+      const hit = merged.find((o) => same(o.text) === same(text));
+      if (hit) hit.authors.push(author);
+      else merged.push({ id: `a${merged.length}`, text, author, authors: [author] });
+    }
+    const list = shuffled(merged);
     optsRef.current = list;
     setOpts(list);
     if (list.length < 2) {
@@ -128,12 +135,12 @@ export default function FunnyHost({ ctx, code, options, preload }: { ctx: HostCo
       if (a.type === "funny-vote" && a.rid === rid && phaseRef.current === "vote") {
         if (votesRef.current[a.from]) return;
         const o = optsRef.current?.find((x) => x.id === a.option);
-        if (!o || o.author === a.from) return;
+        if (!o || o.authors.includes(a.from)) return;
         votesRef.current = { ...votesRef.current, [a.from]: o.id };
         setVotes(votesRef.current);
         sfx.pop();
         // اللي ما كتب جواب يصوّت بعد، بس اللي جوابه الوحيد ما يقدر
-        const canVote = presentRef.current.filter((id) => (optsRef.current ?? []).some((x) => x.author !== id));
+        const canVote = presentRef.current.filter((id) => (optsRef.current ?? []).some((x) => !x.authors.includes(id)));
         if (canVote.every((id) => votesRef.current[id])) reveal();
       }
     });
@@ -281,7 +288,7 @@ export default function FunnyHost({ ctx, code, options, preload }: { ctx: HostCo
                   </span>
                   {phase === "reveal" && (
                     <span className="flex items-center justify-between text-lg">
-                      <span>{nameOf(o.author)}</span>
+                      <span>{o.authors.map(nameOf).join(" و")}</span>
                       <span className="font-bold">{v ? `${"😂".repeat(Math.min(v, 6))} ${ar(v)}` : "—"}</span>
                     </span>
                   )}

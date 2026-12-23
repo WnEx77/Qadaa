@@ -36,11 +36,12 @@ function Dial({
       {/* المقياس يمشي من اليسار لليمين مثل الجوال */}
       <div dir="ltr" className="relative h-24 rounded-full border-4 border-coffee bg-gradient-to-r from-sky-200 via-paper to-rose">
         {target !== null && (
-          <>
+          // المناطق داخل حدود المقياس المدوّرة، ما تطلع برا
+          <div className="absolute inset-0 overflow-hidden rounded-full">
             <div className="absolute inset-y-0 bg-saffron/50" style={{ left: `${Math.max(0, target - 18)}%`, width: `${Math.min(100, target + 18) - Math.max(0, target - 18)}%` }} />
             <div className="absolute inset-y-0 bg-saffron/80" style={{ left: `${Math.max(0, target - 10)}%`, width: `${Math.min(100, target + 10) - Math.max(0, target - 10)}%` }} />
             <div className="absolute inset-y-0 bg-cardamom" style={{ left: `${Math.max(0, target - 5)}%`, width: `${Math.min(100, target + 5) - Math.max(0, target - 5)}%` }} />
-          </>
+          </div>
         )}
         {marks.map((m) => (
           <div key={m.id} className="pop-in absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${m.value}%` }}>

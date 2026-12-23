@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { INK_COLORS, INK_H, INK_SIZES, INK_W, type InkOp, type Stroke, applyOps, fullOps, paint } from "@/lib/ink";
 import { type ColorState, type DrawState, type PlayerAction, type PrivateData, type ProverbState, type WhoisState, ar, drawChannelName, supabase } from "@/lib/room";
-import { type Hsb, css, round1, verdict } from "@/lib/colors";
+import { type Hsb, colorWordIn, css, round1, verdict } from "@/lib/colors";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 import { SendBox } from "./NewViews";
@@ -654,6 +654,10 @@ export function ColorPlayer({ game, myId, send, secret = null }: { game: ColorSt
               placeholder="وصفك"
               button="أرسل"
               max={40}
+              check={(t) => {
+                const w = colorWordIn(t);
+                return w ? `«${w}» اسم لون 🙅 وصّفه بشي ثاني` : null;
+              }}
               onSend={(text) => {
                 setClueSent(game.rid);
                 send({ type: "color-clue", from: myId, rid: game.rid, text });
@@ -685,9 +689,9 @@ export function ColorPlayer({ game, myId, send, secret = null }: { game: ColorSt
               className="grid h-28 place-items-center rounded-[20px] border-4 border-white"
               style={g ? { background: css(g) } : { background: "#f3e6d1" }}
             >
-              {!g && "😴"}
+              {amDescriber ? "🗣️" : !g && "😴"}
             </div>
-            <span>لونك</span>
+            <span>{amDescriber ? "أنت وصفته" : "لونك"}</span>
           </div>
         </div>
         <p className="font-display text-5xl">{ar(round1(pts))} من ١٠</p>

@@ -37,10 +37,12 @@ const colorsWord = (n: number) => (n === 1 ? "لون واحد" : n === 2 ? "لو
 export default function ColorHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
   const { onAction, publish, finish, sendPrivate } = ctx;
   const [setup] = useState(() => {
-    const total = opt("color", options, "count");
+    const describe = opt("color", options, "mode") === 1 && ctx.players.length >= 3;
+    // واحد يوصف: كل واحد لازم يجيه دور يوصف، فالألوان على الأقل بعدد اللاعبين
+    const total = describe ? Math.max(opt("color", options, "count"), ctx.players.length) : opt("color", options, "count");
     return {
       // واحد يوصف: يحتاج ٣ على الأقل (واحد يوصف واثنين يخمّنون)
-      describe: opt("color", options, "mode") === 1 && ctx.players.length >= 3,
+      describe,
       showSecs: opt("color", options, "show"),
       pickSecs: opt("color", options, "seconds"),
       colors: Array.from({ length: total }, randomColor),
@@ -49,7 +51,8 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
   });
   const { showSecs, pickSecs, colors, players, describe } = setup;
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<ColorState["phase"]>("calibrate");
+  // «واحد يوصف»: اللون يطلع بالجوال بس، فما نحتاج نطابق التلفزيون
+  const [phase, setPhase] = useState<ColorState["phase"]>(() => (setup.describe ? "ready" : "calibrate"));
   // معايرة التلفزيون: محفوظة بالحساب (وبالجهاز احتياط)، وقبل كل لعبة نتأكد إنها للحين صح
   const [calib, setCalib] = useState<Calibration>(NO_CALIBRATION);
   const [calibStage, setCalibStage] = useState<"loading" | "confirm" | "adjust">("loading");
@@ -265,7 +268,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "color",
-      headline: best && best.score ? `👑 ${best.emoji} ${best.name} أقوى ذاكرة ألوان (${ar(best.score)} نقطة)` : undefined,
+      headline: best && best.score ? `👑 ${best.emoji} ${best.name} ${describe ? "أشطر واحد بالألوان" : "أقوى ذاكرة ألوان"} (${ar(best.score)} نقطة)` : undefined,
       teamScores,
       players: ranked.map((p) => ({ ...p, team: ctx.players.find((x) => x.id === p.id)?.team ?? "a" })),
       solo: true,
@@ -543,7 +546,7 @@ function Calibrate({
       <div className="flex w-full max-w-[760px] flex-col gap-3">
         {row("السطوع", ["أغمق", "أفتح"], "bri", 0.4, 1.8, 0.02)}
         {row("التشبّع", ["باهت", "زاهي"], "sat", 0.4, 1.8, 0.02)}
-        {row("ميلان الألوان", ["◀", "▶"], "hue", -40, 40, 1)}
+        {row("ميلان الألوان", ["◀", "▶"], "hue", -40, 40, 3)}
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" onClick={() => onDone(true)} className="rounded-[18px] bg-cardamom px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_#2c7a37]">

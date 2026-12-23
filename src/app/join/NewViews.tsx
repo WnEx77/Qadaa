@@ -59,6 +59,11 @@ export function SendBox({
       </button>
     </form>
     {problem && <span className="text-center font-medium text-shemagh">{problem}</span>}
+    {!problem && text.length >= max - 15 && (
+      <span className="text-center text-sm opacity-70">
+        {text.length >= max ? `وصلت الحد (${ar(max)} حرف)` : `باقي ${ar(max - text.length)} حرف`}
+      </span>
+    )}
     </div>
   );
 }
@@ -234,7 +239,7 @@ export function LettersPlayer({ game, myId, send }: { game: LettersState; myId: 
         const bad = game.rejected.includes(`${myId}:${ci}`);
         const pts = game.points?.[`${myId}:${ci}`];
         return (
-          <div key={c} className={`flex items-center justify-between rounded-[16px] px-4 py-2 text-xl ${!text ? "bg-white opacity-60" : bad ? "bg-rose" : "bg-mint"}`}>
+          <div key={c} className={`flex items-center justify-between rounded-[16px] px-4 py-2 text-xl ${!text ? "bg-white opacity-60" : bad ? "bg-rose" : pts !== undefined && pts > 0 && pts < 10 ? "bg-saffron/60" : "bg-mint"}`}>
             <span>
               <b>{c}:</b> <span className={bad ? "line-through" : ""}>{text || "—"}</span>
             </span>
@@ -264,7 +269,7 @@ export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string
   const myScore = game.scores[myId] ?? 0;
   if (game.phase === "over") return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
   if (game.phase === "ready" || !game.question) return <Center mood="think" title="عيونك على التلفزيون 👀" body="معلومة غريبة جاية. اكتب كذبة تقنعهم فيها!" />;
-  const q = game.question.text.replace("____", "…؟…");
+  const q = game.question.text.replace("____", "ـــ؟ـــ");
   const hit = game.truthHits.includes(myId);
   const myLie = mine?.rid === game.rid ? mine.text : null;
 
@@ -397,10 +402,10 @@ function WaveBar({ card, value, target, onChange }: { card: { left: string; righ
         className="relative h-20 touch-none rounded-full border-4 border-coffee bg-gradient-to-r from-sky-200 via-paper to-rose"
       >
         {target != null && (
-          <>
+          <div className="absolute inset-0 overflow-hidden rounded-full">
             <div className="absolute inset-y-0 bg-saffron/70" style={{ left: `${Math.max(0, target - 10)}%`, width: `${Math.min(100, target + 10) - Math.max(0, target - 10)}%` }} />
             <div className="absolute inset-y-0 bg-cardamom" style={{ left: `${Math.max(0, target - 5)}%`, width: `${Math.min(100, target + 5) - Math.max(0, target - 5)}%` }} />
-          </>
+          </div>
         )}
         {value != null && <div className="absolute inset-y-[-10px] w-3 -translate-x-1/2 rounded-full bg-shemagh shadow" style={{ left: `${value}%` }} />}
       </div>
@@ -460,10 +465,12 @@ export function WavePlayer({ game, secret, myId, send }: { game: WaveState; secr
     );
   }
 
-  if (game.phase === "clue") return <Center mood="think" title={`${giver?.name ?? ""} يفكّر بتلميح… 🤔`} body={`${game.card.left} ←→ ${game.card.right}`} />;
+  if (game.phase === "clue") return <Center mood="think" title={`${giver?.name ?? ""} يفكّر بتلميح… 🤔`} body={`\u2066${game.card.left} ←→ ${game.card.right}\u2069`} />;
 
   const done = sent === game.rid || game.submittedIds.includes(myId);
   const v = val?.rid === game.rid ? val.v : 50;
+  // لازم يحرّك المؤشر مرة على الأقل، عشان ما يثبّت النص بالغلط
+  const moved = val?.rid === game.rid;
   return (
     <div className="anim-in flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -479,14 +486,15 @@ export function WavePlayer({ game, secret, myId, send }: { game: WaveState; secr
           <p className="text-center opacity-70">حرّك المؤشر لين تحس إنه بمكانه</p>
           <button
             type="button"
+            disabled={!moved}
             onClick={() => {
               setSent(game.rid);
               send({ type: "wave-guess", from: myId, rid: game.rid, value: v });
               sfx.pop();
             }}
-            className="h-16 rounded-[20px] bg-cardamom font-display text-3xl text-white shadow-[0_5px_0_#2c7a37] active:translate-y-1 active:shadow-none"
+            className="h-16 rounded-[20px] bg-cardamom font-display text-3xl text-white shadow-[0_5px_0_#2c7a37] active:translate-y-1 active:shadow-none disabled:opacity-40"
           >
-            ثبّت هنا 🎯
+            {moved ? "ثبّت هنا 🎯" : "حرّك المؤشر أول 👆"}
           </button>
         </>
       )}
@@ -540,7 +548,7 @@ export function FunnyPlayer({ game, myId, send }: { game: FunnyState; myId: stri
   const choice = picked?.rid === game.rid ? picked.id : null;
   if (game.phase === "vote") {
     const voted = choice || game.votedIds.includes(myId);
-    const others = (game.options ?? []).filter((o) => o.author !== myId);
+    const others = (game.options ?? []).filter((o) => !(o.authors ?? [o.author]).includes(myId));
     return (
       <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between">
@@ -569,10 +577,10 @@ export function FunnyPlayer({ game, myId, send }: { game: FunnyState; myId: stri
     );
   }
 
-  const myVotes = Object.values(game.votes ?? {}).filter((c) => game.options?.find((o) => o.id === c)?.author === myId).length;
+  const myVotes = Object.values(game.votes ?? {}).filter((c) => (game.options?.find((o) => o.id === c)?.authors ?? []).includes(myId)).length;
   return (
     <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
-      <p className="text-xl">{game.options?.some((o) => o.author === myId) ? (myVotes ? `جوابك ضحّك ${ar(myVotes)} 😂` : "جوابك ما جاب أصوات هالمرة 😅") : "ما كتبت جواب 😴"}</p>
+      <p className="text-xl">{game.options?.some((o) => (o.authors ?? [o.author]).includes(myId)) ? (myVotes ? `جوابك ضحّك ${ar(myVotes)} 😂` : "جوابك ما جاب أصوات هالمرة 😅") : "ما كتبت جواب 😴"}</p>
       <p className="font-display text-6xl" dir="ltr">
         +{ar(game.points?.[myId] ?? 0)}
       </p>

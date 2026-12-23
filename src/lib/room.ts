@@ -452,7 +452,7 @@ export type FunnyState = {
   prompt: string | null;
   submittedIds: string[];
   /** وقت التصويت: الأجوبة بدون أسماء (author عشان الجوال يخفي جوابه) */
-  options: { id: string; text: string; author: string }[] | null;
+  options: { id: string; text: string; author: string; authors?: string[] }[] | null;
   votedIds: string[];
   votes: Record<string, string> | null;
   points: Record<string, number> | null;

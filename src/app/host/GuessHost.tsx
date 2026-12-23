@@ -307,7 +307,7 @@ export default function GuessHost({
           <h1 className="font-display text-[clamp(38px,4.6vw,72px)] leading-[1.25]">{q.question}</h1>
           {q.note && <p className="text-[clamp(20px,2vw,28px)] opacity-75">{q.note}</p>}
           <p className="text-[clamp(20px,2vw,28px)]">
-            الجواب بـ<b>{q.unit}</b>، اكتبوا تخمينكم بجوالاتكم 📱
+            الجواب رقم (الوحدة: <b>{q.unit}</b>)، اكتبوا تخمينكم بجوالاتكم 📱
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {players.map((p) => (

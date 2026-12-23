@@ -422,7 +422,7 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       def: 0,
       choices: [
         { value: 0, label: "اسم حيوان نبات جماد بلد" },
-        { value: 1, label: "+ أكلة" },
+        { value: 1, label: "اسم حيوان نبات جماد بلد أكلة" },
         { value: 2, label: "اسم حيوان جماد بلد أكلة مهنة" },
       ],
     },

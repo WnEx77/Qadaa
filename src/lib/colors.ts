@@ -94,3 +94,20 @@ export function cleanCalibration(v: unknown): Calibration | null {
   const n = (x: unknown, lo: number, hi: number, d: number) => (Number.isFinite(Number(x)) ? Math.min(hi, Math.max(lo, Number(x))) : d);
   return { hue: n(o.hue, -40, 40, 0), sat: n(o.sat, 0.4, 1.8, 1), bri: n(o.bri, 0.4, 1.8, 1) };
 }
+
+/** أسماء الألوان الأساسية: «واحد يوصف» لازم يوصف بدونها */
+const COLOR_WORDS = [
+  "احمر", "حمرا", "ازرق", "زرقا", "اخضر", "خضرا", "اصفر", "صفرا", "برتقالي", "بنفسجي", "وردي", "زهري",
+  "بني", "رمادي", "رصاصي", "اسود", "سودا", "ابيض", "بيضا", "سماوي", "كحلي", "فوشي", "ليلكي", "تركواز",
+  "بيج", "ذهبي", "فضي", "عنابي", "خمري", "زيتي", "نيلي", "موف", "ارجواني", "لون",
+];
+const normColor = (s: string) =>
+  s.replace(/[أإآ]/g, "ا").replace(/[ءئؤ]/g, "").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064B-\u065F]/g, "");
+/** يرجّع اسم اللون اللي انكتب بالوصف (أو null) */
+export function colorWordIn(text: string) {
+  const words = normColor(text)
+    .split(/[\s،,.!؟?«»"']+/)
+    .map((w) => (w.startsWith("ال") && w.length > 3 ? w.slice(2) : w));
+  for (const w of words) if (COLOR_WORDS.some((c) => w === c || (w.startsWith(c) && w.length <= c.length + 2))) return w;
+  return null;
+}

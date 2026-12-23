@@ -261,6 +261,7 @@ export default function LettersHost({ ctx, code, options, preload }: { ctx: Host
                     <th key={c}>{c}</th>
                   ))}
                   {phase === "reveal" && <th>الجولة</th>}
+                  {phase === "reveal" && <th>المجموع</th>}
                 </tr>
               </thead>
               <tbody>
@@ -294,6 +295,7 @@ export default function LettersHost({ ctx, code, options, preload }: { ctx: Host
                       );
                     })}
                     {phase === "reveal" && <td className="font-display text-3xl">{ar(roundPts?.total[p.id] ?? 0)}</td>}
+                    {phase === "reveal" && <td className="font-display text-3xl text-shemagh">{ar(scores[p.id] ?? 0)}</td>}
                   </tr>
                 ))}
               </tbody>

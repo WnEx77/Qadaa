@@ -42,6 +42,8 @@ export default function LiesHost({ ctx, code, options, preload }: { ctx: HostCon
   const [votes, setVotes] = useState<Record<string, string>>({});
   const [points, setPoints] = useState<Record<string, number> | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
+  /** كم مرة صدّقوا كذبة كل واحد (للقب «أخطر كذّاب») */
+  const [fools, setFools] = useState<Record<string, number>>({});
   const liesRef = useRef<Record<string, string>>({});
   const votesRef = useRef<Record<string, string>>({});
   const optsRef = useRef<Option[] | null>(null);
@@ -90,11 +92,22 @@ export default function LiesHost({ ctx, code, options, preload }: { ctx: HostCon
     if (phaseRef.current !== "vote") return;
     phaseRef.current = "reveal";
     const pts: Record<string, number> = {};
+    const fooled: Record<string, number> = {};
     const o = optsRef.current ?? [];
     for (const [voter, choice] of Object.entries(votesRef.current)) {
       if (choice === TRUTH) pts[voter] = (pts[voter] ?? 0) + TRUTH_PTS;
-      else for (const a of o.find((x) => x.id === choice)?.authors ?? []) if (a !== voter) pts[a] = (pts[a] ?? 0) + FOOL_PTS;
+      else
+        for (const a of o.find((x) => x.id === choice)?.authors ?? [])
+          if (a !== voter) {
+            pts[a] = (pts[a] ?? 0) + FOOL_PTS;
+            fooled[a] = (fooled[a] ?? 0) + 1;
+          }
     }
+    setFools((old) => {
+      const n = { ...old };
+      for (const [id, v] of Object.entries(fooled)) n[id] = (n[id] ?? 0) + v;
+      return n;
+    });
     setPoints(pts);
     setScores((old) => {
       const n = { ...old };
@@ -198,10 +211,15 @@ export default function LiesHost({ ctx, code, options, preload }: { ctx: HostCon
 
   const finishGame = () => {
     const ranked = players.map((x) => ({ ...x, team: "a" as const, score: scores[x.id] ?? 0 })).sort((a, b) => b.score - a.score);
-    const best = ranked[0];
+    // «أخطر كذّاب» لأكثر واحد صدّقوا كذبه، مو لأكثر نقاط
+    const liar = [...players].sort((a, b) => (fools[b.id] ?? 0) - (fools[a.id] ?? 0))[0];
+    const tiedLiar = players.filter((p) => (fools[p.id] ?? 0) === (fools[liar?.id ?? ""] ?? 0)).length > 1;
     finish({
       kind: "lies",
-      headline: best?.score ? `👑 ${best.emoji} ${best.name} أخطر كذّاب بالجمعة 😄` : undefined,
+      headline:
+        liar && (fools[liar.id] ?? 0) > 0 && !tiedLiar
+          ? `👑 ${liar.emoji} ${liar.name} أخطر كذّاب بالجمعة 😄 (صدّقوه ${ar(fools[liar.id])} ${fools[liar.id] === 1 ? "مرة" : "مرات"})`
+          : undefined,
       teamScores: { a: 0, b: 0 },
       players: ranked,
       solo: true,
@@ -303,7 +321,7 @@ export default function LiesHost({ ctx, code, options, preload }: { ctx: HostCon
                   {phase === "reveal" && (
                     <>
                       <span className="text-lg">
-                        {truth ? "الحقيقة" : o.authors.length ? `كذبة ${o.authors.map(nameOf).join(" و")}` : "كذبة دلّول 🐪"}
+                        {truth ? "الحقيقة" : o.authors.length ? `كذبة ${o.authors.map(nameOf).join(" و")}` : "كذبة دلّول ☕"}
                       </span>
                       <span className="flex flex-wrap gap-1.5">
                         {voters.length ? (
