@@ -290,6 +290,11 @@ function Match({
   const botTimer = useRef<{ at: number; run: () => void } | null>(null);
   const [reactions, setReactions] = useState<MatchApi["reactions"]>([]);
   const [flash, setFlash] = useState<MatchApi["flash"]>(null);
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 2500);
+    return () => clearTimeout(t);
+  }, [flash]);
   const [opponentLeft, setOpponentLeft] = useState(false);
   const [lost, setLost] = useState(false);
   // تتعرّف هنا عشان الدوال اللي تحت تقدر تستخدمها

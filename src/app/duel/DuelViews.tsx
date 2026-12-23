@@ -419,13 +419,7 @@ function Geo({ api, reveal, iDone, secs }: { api: MatchApi; reveal: boolean; iDo
 function Emoji({ api, reveal }: { api: MatchApi; reveal: boolean }) {
   const s = api.state!;
   const pub = s.pub!;
-  const [shownFlash, setShownFlash] = useState<number | null>(null);
-  const flash = api.flash && api.flash.n !== shownFlash ? api.flash : null;
-  useEffect(() => {
-    if (!api.flash) return;
-    const t = setTimeout(() => setShownFlash(api.flash!.n), 2500);
-    return () => clearTimeout(t);
-  }, [api.flash]);
+  const flash = api.flash;
   if (pub.kind !== "emoji") return null;
   const mineSolved = pub.solved[api.me.id] !== undefined;
   const theirs = pub.solved[api.opp.id] !== undefined;
