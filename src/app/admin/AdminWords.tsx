@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ask, notifyError, toast } from "@/components/Dialogs";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import { ar } from "@/lib/room";
+import BulkExcel from "./BulkExcel";
 import { admin } from "./AdminApp";
 
 type OWord = { id: string; category: string; word: string; active: boolean };
@@ -49,6 +50,7 @@ export default function WordsTab() {
           </button>
         ))}
       </div>
+      <BulkExcel key={game} set={game} onDone={load} />
       {game === "outsider" ? <OutsiderWords rows={data.outsider} onChange={load} /> : <TabooCards rows={data.taboo} onChange={load} />}
     </div>
   );

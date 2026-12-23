@@ -5,6 +5,7 @@ import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import { inBounds, mapOf } from "@/lib/geo";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
 import { type NewQuestion, validateQuestion } from "@/lib/qvalidate";
+import { BULK, type BulkSet, cleanRow, toSheetRow, uniqueKey } from "@/lib/bulk";
 
 type Body = Record<string, unknown> & { action?: string };
 
@@ -20,6 +21,8 @@ async function all<T>(db: SupabaseClient, table: string, columns: string): Promi
 }
 
 const day = 864e5;
+/** تتبّع نهاية الألعاب (كمّلوها ولا طلعوا) بدأ من هنا، والأقدم ما نعرف كيف خلصت */
+const TRACK_FROM = "2026-12-23T08:30:00.000Z";
 const since = (days: number) => new Date(Date.now() - days * day).toISOString();
 const uuid = (v: unknown) => {
   const s = String(v ?? "");
@@ -383,6 +386,135 @@ export const POST = handler(async (req) => {
       const { error } = await db.from("guess_questions").delete().eq("id", id);
       if (error) throw new HttpError(500, error.message);
       return { ok: true };
+    }
+    // تصدير ورفع بالجملة (إكسل): خمّنها، الكلمات، صور وين الصورة
+    case "bulk-export": {
+      const set = String(body.set) as BulkSet;
+      const cfg = BULK[set];
+      if (!cfg) throw new HttpError(400, "النوع غلط");
+      const cols = set === "taboo" ? "id, word, taboo, active" : cfg.columns.join(", ");
+      const rows = await all<Record<string, unknown>>(db, cfg.table, cols);
+      return { rows: rows.map((r) => toSheetRow(set, r)) };
+    }
+    case "bulk-import": {
+      const set = String(body.set) as BulkSet;
+      const cfg = BULK[set];
+      if (!cfg) throw new HttpError(400, "النوع غلط");
+      const input = Array.isArray(body.rows) ? (body.rows as Record<string, unknown>[]).slice(0, 3000) : [];
+      const errors: { row: number; error: string }[] = [];
+      const fresh: Record<string, unknown>[] = [];
+      const edits: (Record<string, unknown> & { id: string })[] = [];
+      const seen = new Set<string>();
+      input.forEach((r, i) => {
+        const line = Number(r.__row) || i + 2;
+        const c = cleanRow(set, r);
+        if (!c.ok) return errors.push({ row: line, error: c.error });
+        const key = uniqueKey(set, c.row);
+        if (seen.has(key)) return errors.push({ row: line, error: "مكرر داخل نفس الملف" });
+        seen.add(key);
+        if (c.id) edits.push({ ...c.row, id: c.id });
+        else fresh.push(c.row);
+      });
+      // الجديد: ينضاف، واللي موجود من قبل (نفس السؤال أو الكلمة أو الصورة) ينترك
+      let added = 0;
+      for (let i = 0; i < fresh.length; i += 500) {
+        const { data, error } = await db
+          .from(cfg.table)
+          .upsert(fresh.slice(i, i + 500), { onConflict: cfg.unique, ignoreDuplicates: true })
+          .select("id");
+        if (error) throw new HttpError(500, error.message);
+        added += data?.length ?? 0;
+      }
+      // اللي له رقم: يتعدّل، بس لو الرقم موجود فعلاً
+      let updated = 0;
+      let unchanged = 0;
+      const ids = edits.map((e) => e.id);
+      const known = new Map<string, Record<string, unknown>>();
+      for (let i = 0; i < ids.length; i += 300) {
+        const { data } = await db.from(cfg.table).select("*").in("id", ids.slice(i, i + 300));
+        for (const d of data ?? []) known.set(d.id as string, d);
+      }
+      for (const e of edits) {
+        const old = known.get(e.id);
+        if (!old) {
+          errors.push({ row: 0, error: `الرقم ${e.id.slice(0, 8)}… مو موجود (امسح عمود id لو تبيه جديد)` });
+          continue;
+        }
+        const { id, ...rest } = e;
+        // ما تغيّر شي؟ ما نكتب
+        if (Object.entries(rest).every(([k, v]) => k === "updated_at" || JSON.stringify(v ?? null) === JSON.stringify(old[k] ?? null))) {
+          unchanged++;
+          continue;
+        }
+        const { error } = await db.from(cfg.table).update(rest).eq("id", id);
+        if (error) errors.push({ row: 0, error: error.code === "23505" ? `«${String(rest.question ?? rest.word ?? rest.image_url ?? "")}» موجود بسطر ثاني` : error.message });
+        else updated++;
+      }
+      return { added, skipped: fresh.length - added, updated, unchanged, errors: errors.slice(0, 100), errorCount: errors.length };
+    }
+    // كل لعبة بالأرقام: كم مرة انلعبت، كم لاعب، وكم وحدة كمّلوها للنتيجة
+    case "game-stats": {
+      const rows = await all<{ kind: string; players: number; created_at: string; ended_at: string | null; outcome: string | null }>(
+        db,
+        "game_sessions",
+        "kind, players, created_at, ended_at, outcome",
+      );
+      const week = since(7);
+      const stale = since(0.125); // ٣ ساعات: لو ما خلصت للحين، الصفحة انسكرت بالنص
+      const byKind: Record<
+        string,
+        { total: number; week: number; players: number; done: number; quit: number; closed: number; running: number; old: number; minutes: number; timed: number; last: string }
+      > = {};
+      for (const r of rows) {
+        const k = (byKind[r.kind] ??= { total: 0, week: 0, players: 0, done: 0, quit: 0, closed: 0, running: 0, old: 0, minutes: 0, timed: 0, last: "" });
+        k.total++;
+        if (r.created_at >= week) k.week++;
+        k.players += r.players;
+        if (r.created_at > k.last) k.last = r.created_at;
+        if (r.outcome === "done") k.done++;
+        else if (r.outcome === "quit") k.quit++;
+        else if (r.created_at < TRACK_FROM) k.old++;
+        else if (r.created_at < stale) k.closed++;
+        else k.running++;
+        if (r.outcome === "done" && r.ended_at) {
+          const m = (new Date(r.ended_at).getTime() - new Date(r.created_at).getTime()) / 60e3;
+          if (m > 0 && m < 240) {
+            k.minutes += m;
+            k.timed++;
+          }
+        }
+      }
+      return {
+        trackingSince: TRACK_FROM,
+        games: Object.entries(byKind).map(([kind, k]) => ({
+          kind,
+          total: k.total,
+          week: k.week,
+          avgPlayers: k.total ? Math.round((k.players / k.total) * 10) / 10 : 0,
+          done: k.done,
+          quit: k.quit,
+          closed: k.closed,
+          running: k.running,
+          old: k.old,
+          avgMinutes: k.timed ? Math.round(k.minutes / k.timed) : null,
+          last: k.last,
+        })),
+      };
+    }
+    // الغرف المفتوحة الحين (الشاشة تبلّغ كل دقيقة)
+    case "live-rooms": {
+      // ننظف القديم مرة كل ما أحد فتح الصفحة
+      await db.from("live_rooms").delete().lt("updated_at", since(1));
+      const { data, error } = await db
+        .from("live_rooms")
+        .select("code, host_uid, status, kind, players, started_at, updated_at")
+        .gte("updated_at", new Date(Date.now() - 3 * 60e3).toISOString())
+        .order("updated_at", { ascending: false });
+      if (error) throw new HttpError(500, error.message);
+      const uids = [...new Set((data ?? []).map((r) => r.host_uid as string))];
+      const { data: hosts } = uids.length ? await db.from("hosts").select("uid, name, email").in("uid", uids) : { data: [] };
+      const who = new Map((hosts ?? []).map((h) => [h.uid as string, (h.name as string | null) || (h.email as string)]));
+      return { rooms: (data ?? []).map((r) => ({ ...r, host: who.get(r.host_uid as string) ?? "" })) };
     }
     // إخفاء وإظهار الألعاب للناس
     case "games-list": {

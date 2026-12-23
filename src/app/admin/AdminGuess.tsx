@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ask, notifyError, toast } from "@/components/Dialogs";
 import { type GuessMode, MODE_LABELS, bigText } from "@/lib/guess";
+import BulkExcel from "./BulkExcel";
 import { admin } from "./AdminApp";
 
 type Row = {
@@ -61,6 +62,7 @@ export default function GuessTab() {
 
   return (
     <div className="anim-in flex flex-col gap-4">
+      <BulkExcel set="guess" onDone={load} />
       <div className="flex flex-wrap items-center gap-2">
         {(["saudi", "gulf", "world"] as GuessMode[]).map((m) => (
           <button

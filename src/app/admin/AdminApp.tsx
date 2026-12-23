@@ -14,6 +14,7 @@ import GamesTab from "./AdminGames";
 import GuessTab from "./AdminGuess";
 import GeoTab from "./AdminGeo";
 import WordsTab from "./AdminWords";
+import PlayTab from "./AdminPlay";
 import { BannerEditor } from "./AdminGames";
 import { prettyPhone } from "@/lib/phone";
 
@@ -90,9 +91,11 @@ type Tab =
   | "banner"
   | "geo"
   | "words"
-  | "guess";
+  | "guess"
+  | "play";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
+  { id: "play", label: "🟢 اللعب الحين" },
   { id: "questions", label: "❓ الأسئلة" },
   { id: "reports", label: "🚩 المُبلّغ عنها" },
   { id: "hard", label: "🤯 محد يعرفها" },
@@ -218,6 +221,7 @@ export default function AdminApp() {
         {tab === "banner" && <BannerEditor />}
         {tab === "words" && <WordsTab />}
         {tab === "geo" && <GeoTab />}
+        {tab === "play" && <PlayTab />}
       </div>
     </main>
   );

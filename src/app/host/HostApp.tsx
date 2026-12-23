@@ -270,6 +270,15 @@ export default function HostApp() {
     if (conn === "live") broadcast(roomState);
   }, [roomState, conn, broadcast]);
 
+  // اللعبة خلصت: للنتيجة (done) أو طلعوا منها (quit)
+  const sessionIdRef = useRef<number | null>(null);
+  const endSession = useCallback((outcome: "done" | "quit") => {
+    const id = sessionIdRef.current;
+    sessionIdRef.current = null;
+    if (!id || !firebaseReady) return;
+    authedPost("/api/session", { end: id, outcome }).catch(() => {});
+  }, []);
+
   // إحصائيات مجهولة: أي لعبة بدأت وكم لاعب (بدون أسماء)
   useEffect(() => {
     if (status !== "playing" || !choice || lab) return;
@@ -278,15 +287,32 @@ export default function HostApp() {
       players: roster.length,
       screen: screenOnly,
     });
-    // للوحة الإدارة: نسجّل اللعبة باسم صاحب الشاشة
+    // للوحة الإدارة: نسجّل اللعبة باسم صاحب الشاشة، ونحفظ رقمها عشان نسجّل كيف خلصت
     if (firebaseReady)
-      authedPost("/api/session", {
+      authedPost<{ id?: number | null }>("/api/session", {
         kind: choice.kind,
         players: roster.length,
         options: choice.options ?? null,
-      }).catch(() => {});
+      })
+        .then((r) => {
+          sessionIdRef.current = r.id ?? null;
+        })
+        .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, choice?.kind]);
+
+  // الغرف الشغالة للوحة الإدارة: الشاشة تبلّغ عن نفسها كل دقيقة وكل ما تغيّرت حالتها
+  const liveRef = useRef({ status, kind: choice?.kind ?? null, players: roster.length });
+  useEffect(() => {
+    liveRef.current = { status, kind: status === "playing" || status === "teams" || status === "results" ? (choice?.kind ?? null) : null, players: roster.length };
+  });
+  useEffect(() => {
+    if (lab || !firebaseReady) return;
+    const ping = () => authedPost("/api/live", { code, ...liveRef.current }).catch(() => {});
+    ping();
+    const t = setInterval(ping, 60_000);
+    return () => clearInterval(t);
+  }, [code, lab, status, choice?.kind, roster.length]);
   useEffect(() => {
     if (status === "results" && results && !lab)
       track("game_end", { game: results.kind });
@@ -349,20 +375,24 @@ export default function HostApp() {
       });
     }, []),
     finish: useCallback((r: Results) => {
+      endSession("done");
       setResults(r);
       setGame(null);
       setStatus("results");
-    }, []),
+    }, [endSession]),
     quit: useCallback(() => {
+      endSession("quit");
       setGame(null);
       setChoice(null);
       setStatus("picking");
-    }, []),
+    }, [endSession]),
   };
 
   /** الخروج وسط اللعبة: نبلّغ الجوالات إن الغرفة تسكّرت، وننسى الغرفة عشان المرة الجاية تبدأ جديدة */
   const closeRoom = useCallback(async () => {
     leavingRef.current = true;
+    endSession("quit");
+    if (firebaseReady && !lab) authedPost("/api/live", { code, gone: true }).catch(() => {});
     const ch = channelRef.current;
     sessionStorage.removeItem("qadaa-host");
     sessionStorage.removeItem(TEAMS_KEY);
@@ -372,7 +402,7 @@ export default function HostApp() {
         new Promise((r) => setTimeout(r, 1500)),
       ]).catch(() => {});
     }
-  }, []);
+  }, [endSession, code, lab]);
   // لو المتصفح رجّع الصفحة القديمة من ذاكرته (زر الرجوع) بعد الخروج: نحمّلها من جديد بغرفة جديدة
   useEffect(() => {
     const back = (e: PageTransitionEvent) => {

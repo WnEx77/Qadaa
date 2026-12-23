@@ -5,6 +5,7 @@ import { ask, notifyError, toast } from "@/components/Dialogs";
 import SaudiMap, { Star, fullView, useMapGestures } from "@/components/SaudiMap";
 import { MAPS, type MapId, mapOf, toLatLng, toXY } from "@/lib/geo";
 import { ar } from "@/lib/room";
+import BulkExcel from "./BulkExcel";
 import { admin } from "./AdminApp";
 import { shrink } from "./AdminQuestions";
 
@@ -59,6 +60,7 @@ export default function GeoTab() {
 
   return (
     <div className="anim-in flex flex-col gap-4">
+      <BulkExcel set="geo" onDone={load} />
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
