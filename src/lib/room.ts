@@ -63,12 +63,14 @@ export type FastestState = {
 };
 
 export type CellStatus = TeamId | "none" | null;
-export type Helpers = { double: boolean; block: boolean; swap: boolean };
+export type HelperId = "double" | "allin" | "shield" | "pit" | "block" | "swap" | "time" | "call" | "two";
+/** وسائل الفريق: اللي اختاروها بس موجودة، و true يعني باقية ما انستخدمت */
+export type Helpers = Partial<Record<HelperId, boolean>>;
 
 /** لوحة التحدي: اللي تشوفه الجوالات */
 export type BoardState = {
   kind: "board";
-  phase: "loading" | "pick" | "question" | "reveal";
+  phase: "loading" | "choose" | "pick" | "question" | "reveal";
   categories: { name: string; emoji: string }[];
   cells: CellStatus[][];
   turn: TeamId;
@@ -82,9 +84,14 @@ export type BoardState = {
     question: string;
     blocked: TeamId | null;
     doubled: boolean;
+    allin?: boolean;
+    shield?: boolean;
+    pit?: boolean;
+    two?: boolean;
+    call?: boolean;
   } | null;
   answer: string | null;
-  lastResult: { winner: TeamId | "none"; points: number } | null;
+  lastResult: { winner: TeamId | "none"; points: number; deltas?: Record<TeamId, number> } | null;
 };
 
 /** برا السالفة: اللي تشوفه الجوالات (الكلمة نفسها تنرسل لكل جوال على حدة) */

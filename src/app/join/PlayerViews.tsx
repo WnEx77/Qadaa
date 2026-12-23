@@ -238,6 +238,8 @@ export function BoardPlayer({
             {game.categories[game.current.cat].emoji}{" "}
             {game.categories[game.current.cat].name} – {ar(game.current.value)}
             {game.current.doubled ? " – ✖️٢" : ""}
+            {game.current.allin ? " – 🎯 ×٣" : ""}
+            {game.current.two ? " – ✌️ جوابين" : ""}
           </span>
           <p className="font-display text-2xl leading-snug">
             {presenter?.question ?? game.current.question}

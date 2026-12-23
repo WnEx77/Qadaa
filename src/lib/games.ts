@@ -18,7 +18,7 @@ export const games: Game[] = [
     scene: "board",
     name: "لوحة التحدي",
     emoji: "🎯",
-    description: "٦ فئات تختارونها، وكل سؤال بنقاطه. دبّلها، أو احظر الفريق الثاني.",
+    description: "فئات تختارونها، وكل سؤال بنقاطه. وكل فريق يختار وسائله: دبّلها، الحفرة، الدرع، اتصال بصديق…",
     players: "👥 فريقين",
     bg: "bg-saffron",
     tilt: "-rotate-[1.5deg]",

@@ -13,6 +13,7 @@ import {
   BOARD_VALUES,
   type BoardState,
   type CellStatus,
+  type HelperId,
   type Helpers,
   type PlayerAction,
   type TeamId,
@@ -23,6 +24,7 @@ import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
 import { recordAnswers } from "@/lib/stats";
+import { HELPERS, helperOf } from "@/lib/board-helpers";
 
 type QA = { id: string; question: string; answer: string; image: string | null };
 const ROWS = BOARD_VALUES.length;
@@ -62,12 +64,8 @@ export default function BoardHost({
   const ANSWER_SECONDS = opt("board", options, "seconds");
   // اللي يجاوب سؤال مو دوره ياخذ نص النقاط (من الإعدادات)
   const [HALF_STEAL] = useState(() => opt("board", options, "steal") === 1);
-  // الوسائل اللي اختاروها في الإعدادات
-  const [enabled] = useState<Helpers>(() => ({
-    double: opt("board", options, "double") === 1,
-    block: opt("board", options, "block") === 1,
-    swap: opt("board", options, "swap") === 1,
-  }));
+  // كم وسيلة يختار كل فريق قبل اللعب (من الإعدادات)
+  const [PICKS] = useState(() => opt("board", options, "helpers"));
   const [error, setError] = useState(false);
   const [phase, setPhase] = useState<BoardState["phase"]>("loading");
   const [cells, setCells] = useState<CellStatus[][]>(() =>
@@ -75,11 +73,10 @@ export default function BoardHost({
   );
   const [turn, setTurn] = useState<TeamId>("a");
   const [scores, setScores] = useState<Record<TeamId, number>>({ a: 0, b: 0 });
-  const [helpers, setHelpers] = useState<Record<TeamId, Helpers>>({
-    a: { ...enabled },
-    b: { ...enabled },
-  });
-  const [doubleArmed, setDoubleArmed] = useState(false);
+  const [helpers, setHelpers] = useState<Record<TeamId, Helpers>>({ a: {}, b: {} });
+  /** وسائل «قبل السؤال» اللي فعّلها الفريق اللي دوره على السؤال الجاي */
+  const [armed, setArmed] = useState<HelperId[]>([]);
+  const [callLeft, setCallLeft] = useState(0);
   const [current, setCurrent] = useState<BoardState["current"]>(null);
   const [currentQA, setCurrentQA] = useState<QA | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -89,7 +86,10 @@ export default function BoardHost({
   const spares = useRef<QA[][][]>([]);
   const judged = useRef(new Set<string>());
 
+  const loaded = useRef(false);
   useEffect(() => {
+    if (loaded.current) return;
+    loaded.current = true;
     loadBoard(categories)
       .then((b) => {
         grid.current = b.grid;
@@ -100,10 +100,10 @@ export default function BoardHost({
             .filter(Boolean)
             .map((q) => q.id),
         );
-        setPhase("pick");
+        setPhase(PICKS > 0 ? "choose" : "pick");
       })
       .catch(() => setError(true));
-  }, [categories]);
+  }, [categories, PICKS]);
 
   const teamName = (t: TeamId) => {
     const x = ctx.teams.find((y) => y.id === t)!;
@@ -114,27 +114,52 @@ export default function BoardHost({
     if (phase !== "pick" || cells[cat][row] !== null) return;
     const qa = grid.current[cat]?.[row];
     if (!qa) return;
-    if (doubleArmed)
-      setHelpers((h) => ({ ...h, [turn]: { ...h[turn], double: false } }));
+    if (armed.length)
+      setHelpers((h) => ({ ...h, [turn]: { ...h[turn], ...Object.fromEntries(armed.map((k) => [k, false])) } }));
     setCurrent({
       cat,
       row,
       value: BOARD_VALUES[row],
       question: qa.question,
-      blocked: null,
-      doubled: doubleArmed,
+      // الدرع: الفريق الثاني ما يقدر يسرق
+      blocked: armed.includes("shield") ? otherTeam(turn) : null,
+      doubled: armed.includes("double"),
+      allin: armed.includes("allin"),
+      shield: armed.includes("shield"),
     });
     setCurrentQA(qa);
-    setDoubleArmed(false);
+    setArmed([]);
+    setCallLeft(0);
     setShowAnswer(false);
     setSeconds(ANSWER_SECONDS);
     setPhase("question");
   };
 
-  const block = () => {
-    if (!current || !helpers[turn].block) return;
-    setHelpers((h) => ({ ...h, [turn]: { ...h[turn], block: false } }));
-    setCurrent({ ...current, blocked: otherTeam(turn) });
+  /** وسيلة «قبل السؤال»: تنفعّل وتنطفي، ودبّلها وكل شي أو لا شي ما يجتمعون */
+  const toggleArmed = (k: HelperId) => {
+    if (phase !== "pick" || !helpers[turn][k]) return;
+    setArmed((a) => {
+      if (a.includes(k)) return a.filter((x) => x !== k);
+      const rest = k === "double" ? a.filter((x) => x !== "allin") : k === "allin" ? a.filter((x) => x !== "double") : a;
+      return [...rest, k];
+    });
+  };
+
+  /** وسيلة «وقت السؤال» */
+  const activate = (k: HelperId) => {
+    if (phase !== "question" || !current || !helpers[turn][k]) return;
+    if (k === "swap") return swap();
+    setHelpers((h) => ({ ...h, [turn]: { ...h[turn], [k]: false } }));
+    sfx.pop();
+    if (k === "block") setCurrent({ ...current, blocked: otherTeam(turn) });
+    if (k === "pit") setCurrent({ ...current, pit: true });
+    if (k === "two") setCurrent({ ...current, two: true });
+    if (k === "time") setSeconds((s) => s + 30);
+    if (k === "call") {
+      setCurrent({ ...current, call: true });
+      setCallLeft(30);
+      setSeconds((s) => Math.max(s, 30));
+    }
   };
 
   const swap = () => {
@@ -162,16 +187,23 @@ export default function BoardHost({
         recordAnswers([
           { id: currentQA.id, answers: 1, correct: winner === "none" ? 0 : 1 },
         ]);
-      const points =
-        winner === "none"
-          ? 0
-          : winner === turn
-            ? current.value * (current.doubled ? 2 : 1)
-            : HALF_STEAL
-              ? current.value / 2
-              : current.value;
-      if (winner !== "none")
-        setScores((s) => ({ ...s, [winner]: s[winner] + points }));
+      const other = otherTeam(turn);
+      const deltas: Record<TeamId, number> = { a: 0, b: 0 };
+      let points = 0;
+      if (winner === turn) {
+        points = current.value * (current.allin ? 3 : current.doubled ? 2 : 1);
+        deltas[turn] += points;
+        // الحفرة: نفس النقاط تنخصم من الفريق الثاني
+        if (current.pit) deltas[other] -= points;
+      } else {
+        if (winner === other) {
+          points = HALF_STEAL ? current.value / 2 : current.value;
+          deltas[other] += points;
+        }
+        // كل شي أو لا شي: ما جابوها، تنخصم منهم
+        if (current.allin) deltas[turn] -= current.value;
+      }
+      setScores((s) => ({ a: s.a + deltas.a, b: s.b + deltas.b }));
       setCells((c) =>
         c.map((col, ci) =>
           col.map((v, ri) =>
@@ -179,7 +211,7 @@ export default function BoardHost({
           ),
         ),
       );
-      setLastResult({ winner, points });
+      setLastResult({ winner, points, deltas });
       if (winner === "none") sfx.wrong();
       else sfx.correct();
       setShowAnswer(true);
@@ -191,9 +223,9 @@ export default function BoardHost({
   /** تراجع عن آخر حكم (لو انضغط بالغلط): النقاط ترجع والسؤال يرجع مفتوح */
   const undo = () => {
     if (phase !== "reveal" || !current || !lastResult) return;
-    const { winner, points } = lastResult;
-    if (winner !== "none")
-      setScores((s) => ({ ...s, [winner]: s[winner] - points }));
+    const { winner, points, deltas } = lastResult;
+    if (deltas) setScores((s) => ({ a: s.a - deltas.a, b: s.b - deltas.b }));
+    else if (winner !== "none") setScores((s) => ({ ...s, [winner]: s[winner] - points }));
     setCells((c) =>
       c.map((col, ci) =>
         col.map((v, ri) =>
@@ -229,16 +261,43 @@ export default function BoardHost({
     setCurrentQA(null);
     setShowAnswer(false);
     setLastResult(null);
+    setCallLeft(0);
     setPhase("pick");
   };
 
-  // مؤقت شكلي للإجابة
+  /** تعديل يدوي للنقاط (لو انحسبت لفريق غلط) */
+  const adjust = (t: TeamId, d: number) => {
+    sfx.pop();
+    setScores((s) => ({ ...s, [t]: s[t] + d }));
+  };
+
+  /** اختيار الوسائل قبل اللعب */
+  const [choice, setChoice] = useState<Record<TeamId, HelperId[]>>({ a: [], b: [] });
+  const pickHelper = (t: TeamId, k: HelperId) =>
+    setChoice((c) => {
+      const has = c[t].includes(k);
+      if (!has && c[t].length >= PICKS) return c;
+      return { ...c, [t]: has ? c[t].filter((x) => x !== k) : [...c[t], k] };
+    });
+  const randomPick = (t: TeamId) =>
+    setChoice((c) => ({ ...c, [t]: [...HELPERS].sort(() => Math.random() - 0.5).slice(0, PICKS).map((h) => h.id) }));
+  const startBoard = () => {
+    setHelpers({
+      a: Object.fromEntries(choice.a.map((k) => [k, true])),
+      b: Object.fromEntries(choice.b.map((k) => [k, true])),
+    });
+    sfx.whoosh();
+    setPhase("pick");
+  };
+
+  // مؤقت شكلي للإجابة، ومؤقت «اتصال بصديق»
   useEffect(() => {
     if (phase !== "question") return;
-    const t = setInterval(
-      () => !isPaused() && setSeconds((s) => Math.max(0, s - 1)),
-      1000,
-    );
+    const t = setInterval(() => {
+      if (isPaused()) return;
+      setSeconds((s) => Math.max(0, s - 1));
+      setCallLeft((s) => Math.max(0, s - 1));
+    }, 1000);
     return () => clearInterval(t);
   }, [phase]);
 
@@ -273,7 +332,7 @@ export default function BoardHost({
       turn,
       scores,
       helpers,
-      doubleArmed,
+      doubleArmed: armed.includes("double"),
       current,
       answer: showAnswer ? (currentQA?.answer ?? null) : null,
       lastResult,
@@ -286,7 +345,7 @@ export default function BoardHost({
     turn,
     scores,
     helpers,
-    doubleArmed,
+    armed,
     current,
     showAnswer,
     currentQA,
@@ -327,28 +386,24 @@ export default function BoardHost({
     ? `${100 - ((current.cat + 0.5) / categories.length) * 100}% ${((current.row + 0.5) / ROWS) * 100}%`
     : "50% 50%";
 
-  const doubleState: HelperState = !h.double
-    ? current?.doubled && phase !== "pick"
-      ? "armed"
-      : "used"
-    : phase === "pick"
-      ? doubleArmed
-        ? "armed"
-        : "ready"
-      : "later";
-  const blockState: HelperState =
-    current?.blocked && phase !== "pick"
-      ? "armed"
-      : !h.block
-        ? "used"
-        : phase === "question"
-          ? "ready"
-          : "later";
-  const swapState: HelperState = !h.swap
-    ? "used"
-    : phase === "question"
-      ? "ready"
-      : "later";
+  /** حالة كل وسيلة للفريق اللي دوره */
+  const stateOf = (k: HelperId): HelperState => {
+    const def = helperOf(k);
+    const onNow =
+      (k === "double" && current?.doubled) ||
+      (k === "allin" && current?.allin) ||
+      (k === "shield" && current?.shield) ||
+      (k === "pit" && current?.pit) ||
+      (k === "two" && current?.two) ||
+      (k === "call" && current?.call) ||
+      (k === "block" && current?.blocked && !current?.shield);
+    if (phase === "pick" && armed.includes(k)) return "armed";
+    if (phase !== "pick" && onNow && !h[k]) return "armed";
+    if (!h[k]) return "used";
+    if (def.when === "before") return phase === "pick" ? "ready" : "later";
+    return phase === "question" ? "ready" : "later";
+  };
+  const mine = HELPERS.filter((x) => h[x.id] !== undefined);
 
   return (
     <HostShell title="🎯 لوحة التحدي" code={code} right={<span />} wide>
@@ -356,7 +411,7 @@ export default function BoardHost({
         className={`flex flex-col gap-5 lg:flex-row-reverse ${phase === "pick" ? "" : "flex-1"}`}
       >
         {/* اللوحة الجانبية: النتيجة والوسائل */}
-        <aside className="flex flex-col gap-4 lg:w-[320px] lg:flex-none">
+        <aside className={`flex flex-col gap-4 lg:w-[320px] lg:flex-none ${phase === "choose" ? "hidden" : ""}`}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
             {(["a", "b"] as TeamId[]).map((t) => (
               <TeamCard
@@ -366,65 +421,31 @@ export default function BoardHost({
                 score={scores[t]}
                 active={turn === t}
                 helpers={helpers[t]}
-                enabled={enabled}
+                onAdjust={(d) => adjust(t, d)}
               />
             ))}
           </div>
 
           <section className="flex flex-1 flex-col gap-3 rounded-[28px] bg-white p-4">
-            {(enabled.double || enabled.block || enabled.swap) && (
-              <h2 className="px-1 font-display text-2xl leading-tight">
-                وسائل {teamName(turn)}
-              </h2>
-            )}
-            {enabled.double && (
-              <HelperCard
-                icon="✖️٢"
-                title="دبّلها"
-                desc="قبل ما تختارون: لو جاوبتوا صح النقاط ضعف"
-                state={doubleState}
-                toggle
-                armedText={
-                  phase === "pick"
-                    ? "مفعّلة على السؤال الجاي"
-                    : "مدبّلة على هالسؤال"
-                }
-                laterText={
-                  phase === "reveal" ? "باقية لكم" : "تنستخدم قبل اختيار السؤال"
-                }
-                onClick={() =>
-                  phase === "pick" && h.double && setDoubleArmed((d) => !d)
-                }
-              />
-            )}
-            {enabled.block && (
-              <HelperCard
-                icon="🚫"
-                title="الحظر"
-                desc="الفريق الثاني ما يجاوب على هالسؤال"
-                state={blockState}
-                armedText={
-                  current?.blocked ? `${teamName(current.blocked)} محظورين` : ""
-                }
-                laterText={
-                  phase === "reveal" ? "باقية لكم" : "تنستخدم وقت السؤال"
-                }
-                onClick={block}
-              />
-            )}
-            {enabled.swap && (
-              <HelperCard
-                icon="🔄"
-                title="تغيير السؤال"
-                desc="سؤال ثاني بنفس الفئة والنقاط"
-                state={swapState}
-                armedText=""
-                laterText={
-                  phase === "reveal" ? "باقية لكم" : "تنستخدم وقت السؤال"
-                }
-                onClick={swap}
-              />
-            )}
+            {mine.length > 0 && <h2 className="px-1 font-display text-2xl leading-tight">وسائل {teamName(turn)}</h2>}
+            {mine.length === 0 && phase !== "choose" && <p className="px-1 text-[15px] opacity-70">ما عندهم وسائل</p>}
+            {phase !== "choose" &&
+              mine.map((x) => {
+                const st = stateOf(x.id);
+                return (
+                  <HelperCard
+                    key={x.id}
+                    icon={x.icon}
+                    title={x.title}
+                    desc={x.desc}
+                    state={st}
+                    toggle={x.when === "before"}
+                    armedText={x.when === "before" ? (phase === "pick" ? "مفعّلة على السؤال الجاي" : "مفعّلة على هالسؤال") : x.id === "call" && callLeft > 0 ? `باقي ${ar(callLeft)} ثانية` : "مفعّلة على هالسؤال"}
+                    laterText={phase === "reveal" ? "باقية لكم" : x.when === "before" ? "تنستخدم قبل اختيار السؤال" : "تنستخدم وقت السؤال"}
+                    onClick={() => (x.when === "before" ? toggleArmed(x.id) : activate(x.id))}
+                  />
+                );
+              })}
             <button
               type="button"
               onClick={endGame}
@@ -437,6 +458,63 @@ export default function BoardHost({
 
         {/* اللوحة أو السؤال */}
         <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {phase === "choose" && (
+            <div className="anim-in flex flex-1 flex-col gap-4">
+              <p className="self-start rounded-[20px_20px_20px_6px] bg-white px-5 py-2.5 text-xl font-medium">
+                كل فريق يختار {ar(PICKS)} وسائل، وكل وسيلة تنستخدم مرة وحدة 🧰
+              </p>
+              <div className="grid flex-1 gap-4 md:grid-cols-2">
+                {(["a", "b"] as TeamId[]).map((t) => (
+                  <section key={t} className={`flex flex-col gap-3 rounded-[28px] p-4 ${t === "a" ? "bg-saffron/40" : "bg-mint/60"}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="font-display text-3xl">{teamName(t)}</h2>
+                      <span className="flex items-center gap-2">
+                        <span className="rounded-full bg-white px-3 py-1 font-display text-xl">
+                          {ar(choice[t].length)} من {ar(PICKS)}
+                        </span>
+                        <button type="button" onClick={() => randomPick(t)} className="rounded-full bg-white px-3 py-1.5 text-[15px] font-medium">
+                          🎲 عشوائي
+                        </button>
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2 2xl:grid-cols-2">
+                      {HELPERS.map((x) => {
+                        const on = choice[t].includes(x.id);
+                        const full = !on && choice[t].length >= PICKS;
+                        return (
+                          <button
+                            key={x.id}
+                            type="button"
+                            aria-pressed={on}
+                            disabled={full}
+                            onClick={() => pickHelper(t, x.id)}
+                            className={`flex items-center gap-3 rounded-[18px] border-2 px-3 py-2 text-start transition ${
+                              on ? "border-coffee bg-coffee text-paper" : "border-transparent bg-white hover:border-coffee/40"
+                            } disabled:opacity-40`}
+                          >
+                            <span className="grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-paper text-xl">{x.icon}</span>
+                            <span className="flex min-w-0 flex-col">
+                              <span className="text-lg font-bold">{x.title}</span>
+                              <span className="text-[13px] leading-snug opacity-80">{x.desc}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={choice.a.length !== PICKS || choice.b.length !== PICKS}
+                onClick={startBoard}
+                className={`${judgeBtn} bg-shemagh text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-40`}
+              >
+                {choice.a.length === PICKS && choice.b.length === PICKS ? "يلا نبدأ 🎯" : `كل فريق يختار ${ar(PICKS)}`}
+              </button>
+            </div>
+          )}
+
           {phase === "pick" && (
             <div key="board" className="board-back flex flex-1 flex-col gap-4">
               <p className="self-start rounded-[20px_20px_20px_6px] bg-white px-5 py-2.5 text-xl font-medium">
@@ -501,7 +579,7 @@ export default function BoardHost({
                           key={ri}
                           type="button"
                           onClick={() => open(ci, ri)}
-                          className={`rounded-[16px] font-display text-[clamp(26px,3.4dvh,46px)] transition hover:-translate-y-1 active:translate-y-1 active:shadow-none ${color} ${doubleArmed ? "ring-4 ring-shemagh/40" : ""}`}
+                          className={`rounded-[16px] font-display text-[clamp(26px,3.4dvh,46px)] transition hover:-translate-y-1 active:translate-y-1 active:shadow-none ${color} ${armed.length ? "ring-4 ring-shemagh/40" : ""}`}
                         >
                           {ar(v)}
                         </button>
@@ -533,9 +611,17 @@ export default function BoardHost({
                       ✖️٢ مدبّلة
                     </span>
                   )}
+                  {current.allin && <span className="rounded-full bg-shemagh px-4 py-1.5 text-white">🎯 كل شي أو لا شي (×٣)</span>}
                   {current.blocked && (
                     <span className="rounded-full bg-rose px-4 py-1.5 text-shemagh-dark">
-                      🚫 {teamName(current.blocked)} محظورين
+                      {current.shield ? `🛡️ ${teamName(current.blocked)} ما يقدرون يسرقون` : `🚫 ${teamName(current.blocked)} محظورين`}
+                    </span>
+                  )}
+                  {current.pit && <span className="rounded-full bg-coffee px-4 py-1.5 text-paper">🕳️ الحفرة</span>}
+                  {current.two && <span className="rounded-full bg-mint px-4 py-1.5">✌️ يقدرون يقولون جوابين</span>}
+                  {current.call && phase === "question" && (
+                    <span className={`rounded-full px-4 py-1.5 ${callLeft > 0 ? "bg-saffron" : "bg-sand"}`}>
+                      📞 اتصال بصديق {callLeft > 0 ? `– باقي ${ar(callLeft)}` : "– خلص"}
                     </span>
                   )}
                 </div>
@@ -566,6 +652,14 @@ export default function BoardHost({
                     {lastResult.winner === "none"
                       ? "محد جابها 😅"
                       : `${teamName(lastResult.winner)} +${ar(lastResult.points)} ${lastResult.winner !== turn ? "🦊 سرقوها!" : "🔥"}`}
+                    {lastResult.deltas &&
+                      (["a", "b"] as TeamId[])
+                        .filter((t) => lastResult.deltas![t] < 0)
+                        .map((t) => (
+                          <span key={t} className="rounded-full bg-rose px-3 py-1 text-xl" dir="rtl">
+                            {teamName(t)} <span dir="ltr">−{ar(-lastResult.deltas![t])}</span> {current.pit && t !== turn ? "🕳️" : "🎯"}
+                          </span>
+                        ))}
                     <button type="button" onClick={undo} className={UNDO_BTN}>
                       ↩️ تراجع عن الحكم
                     </button>
@@ -632,22 +726,16 @@ function TeamCard({
   score,
   active,
   helpers,
-  enabled,
+  onAdjust,
 }: {
   team: { name: string; emoji: string };
   id: TeamId;
   score: number;
   active: boolean;
   helpers: Helpers;
-  enabled: Helpers;
+  onAdjust: (d: number) => void;
 }) {
-  const used = (["double", "block", "swap"] as const)
-    .filter((k) => enabled[k])
-    .map((k) => ({
-      k,
-      on: helpers[k],
-      icon: k === "double" ? "✖️٢" : k === "block" ? "🚫" : "🔄",
-    }));
+  const mine = HELPERS.filter((x) => helpers[x.id] !== undefined);
   return (
     <div
       className={`relative flex flex-col gap-1 rounded-[24px] px-5 py-3 transition ${id === "a" ? "bg-saffron" : "bg-mint"} ${
@@ -663,22 +751,37 @@ function TeamCard({
         <span className="truncate font-display text-[26px] leading-tight">
           {team.emoji} {team.name}
         </span>
-        <span
-          key={score}
-          className="pop-in font-display text-[40px] leading-none"
-        >
+        <span key={score} className="pop-in font-display text-[40px] leading-none" dir="ltr">
           {ar(score)}
         </span>
       </div>
-      <div className="flex gap-1.5" aria-label="الوسائل الباقية">
-        {used.map((u) => (
-          <span
-            key={u.k}
-            className={`rounded-full bg-white/60 px-2 text-sm ${u.on ? "" : "line-through opacity-35"}`}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5" aria-label="الوسائل الباقية">
+          {mine.map((x) => (
+            <span key={x.id} title={x.title} className={`rounded-full bg-white/60 px-2 text-sm ${helpers[x.id] ? "" : "line-through opacity-35"}`}>
+              {x.icon}
+            </span>
+          ))}
+        </div>
+        {/* تعديل يدوي لو انحسبت لفريق غلط */}
+        <div className="flex flex-none gap-1">
+          <button
+            type="button"
+            onClick={() => onAdjust(-100)}
+            aria-label={`نقص ١٠٠ من ${team.name}`}
+            className="rounded-full bg-white/70 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
           >
-            {u.icon}
-          </span>
-        ))}
+            −١٠٠
+          </button>
+          <button
+            type="button"
+            onClick={() => onAdjust(100)}
+            aria-label={`زد ١٠٠ لـ${team.name}`}
+            className="rounded-full bg-white/70 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
+          >
+            +١٠٠
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -690,7 +793,7 @@ type HelperCardProps = {
   title: string;
   desc: string;
   state: HelperState;
-  /** دبّلها تنطفي لو ضغطتها مرة ثانية قبل السؤال */
+  /** وسائل «قبل السؤال» تنطفي لو ضغطتها مرة ثانية */
   toggle?: boolean;
   armedText: string;
   laterText: string;
@@ -703,6 +806,7 @@ function HelperCard({
   title,
   desc,
   state,
+  toggle,
   armedText,
   laterText,
   onClick,
@@ -718,11 +822,7 @@ function HelperCard({
   return (
     <button
       type="button"
-      disabled={
-        state === "used" ||
-        state === "later" ||
-        (state === "armed" && title !== "دبّلها")
-      }
+      disabled={state === "used" || state === "later" || (state === "armed" && !toggle)}
       onClick={onClick}
       aria-pressed={state === "armed"}
       className={`flex min-h-[72px] items-center gap-3 rounded-[20px] border-2 px-3 py-2 text-start transition ${
