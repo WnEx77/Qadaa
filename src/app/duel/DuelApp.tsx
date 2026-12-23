@@ -465,9 +465,9 @@ function Match({
           return;
         }
         const solved = { ...pub.solved, [from]: Object.keys(pub.solved).length };
-        const next = { ...s, pub: { ...pub, solved }, done: [...s.done, from] };
+        const endsAt = Object.keys(pub.solved).length === 0 ? Math.min(s.endsAt ?? Infinity, now + 10000) : s.endsAt;
+        const next = { ...s, endsAt, pub: { ...pub, solved }, done: [...s.done, from] };
         st.current = next;
-        sendFlash(from, "صح! 🎉");
         if (Object.keys(solved).length >= s.players.length) endRound();
         else publish(next);
         return;

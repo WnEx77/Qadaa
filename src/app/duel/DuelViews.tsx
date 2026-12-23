@@ -443,8 +443,8 @@ function Emoji({ api, reveal }: { api: MatchApi; reveal: boolean }) {
         ) : (
           <SendBox placeholder="جوابك…" button="أرسل" max={40} onSend={(t) => api.act({ type: "answer", round: s.round, value: t })} />
         ))}
-      {!reveal && flash && <p className="pop-in text-center text-lg font-bold">{flash.text}</p>}
-      {!reveal && theirs && <p className="text-center text-lg">🏁 {api.opp.name} حلّها!</p>}
+      {!reveal && !mineSolved && flash && <p className="pop-in text-center text-lg font-bold">{flash.text}</p>}
+      {!reveal && theirs && <p className="text-center text-lg">🏁 {api.opp.name} حلّها!{!mineSolved && " باقي لك ١٠ ثواني"}</p>}
       {reveal && (
         <div className="flex flex-col gap-2 text-center">
           <p className="font-display text-4xl text-cardamom">{pub.answer}</p>
