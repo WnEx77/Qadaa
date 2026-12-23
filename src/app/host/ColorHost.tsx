@@ -4,7 +4,21 @@ import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
-import { type Hsb, colorScore, css, randomColor, round1, textOn, verdict } from "@/lib/colors";
+import {
+  CALIBRATION_REFS,
+  type Calibration,
+  type Hsb,
+  NO_CALIBRATION,
+  calibrate,
+  cleanCalibration,
+  colorScore,
+  css,
+  randomColor,
+  round1,
+  textOn,
+  verdict,
+} from "@/lib/colors";
+import { authedPost, firebaseReady } from "@/lib/firebase";
 import { type GameOptions, opt } from "@/lib/options";
 import { type ColorState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
@@ -15,6 +29,7 @@ const READY = 3;
 const AUTO_NEXT = 12;
 /** وقت الواصف يكتب وصفه */
 const CLUE_SECS = 45;
+const CALIB_KEY = "qadaa-tv-color";
 const colorsWord = (n: number) => (n === 1 ? "لون واحد" : n === 2 ? "لونين" : n <= 10 ? `${ar(n)} ألوان` : `${ar(n)} لون`);
 
 /** تذكّر اللون: لون يطلع ثواني على التلفزيون، والكل يحاول يطلّعه من جواله */
@@ -33,7 +48,48 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
   });
   const { showSecs, pickSecs, colors, players, describe } = setup;
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<ColorState["phase"]>("ready");
+  const [phase, setPhase] = useState<ColorState["phase"]>("calibrate");
+  // معايرة التلفزيون: محفوظة بالحساب (وبالجهاز احتياط)، وقبل كل لعبة نتأكد إنها للحين صح
+  const [calib, setCalib] = useState<Calibration>(NO_CALIBRATION);
+  const [calibStage, setCalibStage] = useState<"loading" | "confirm" | "adjust">("loading");
+  const tv = (c: Hsb) => css(calibrate(c, calib));
+  useEffect(() => {
+    let off = false;
+    const local = (() => {
+      try {
+        return cleanCalibration(JSON.parse(localStorage.getItem(CALIB_KEY) ?? "null"));
+      } catch {
+        return null;
+      }
+    })();
+    const done = (saved: Calibration | null) => {
+      if (off) return;
+      if (saved) setCalib(saved);
+      setCalibStage(saved ? "confirm" : "adjust");
+    };
+    if (!firebaseReady) done(local);
+    else
+      Promise.race([
+        authedPost<{ color: Calibration | null }>("/api/screen", {}).then((r) => cleanCalibration(r.color)),
+        new Promise<null>((r) => setTimeout(() => r(null), 4000)),
+      ])
+        .then((acc) => done(acc ?? local))
+        .catch(() => done(local));
+    return () => {
+      off = true;
+    };
+  }, []);
+  const startAfterCalibration = (save: boolean) => {
+    if (save) {
+      try {
+        localStorage.setItem(CALIB_KEY, JSON.stringify(calib));
+      } catch {}
+      if (firebaseReady) authedPost("/api/screen", { color: calib }).catch(() => {});
+    }
+    sfx.pop();
+    setSecsLeft(READY);
+    setPhase("ready");
+  };
   const [secsLeft, setSecsLeft] = useState(READY);
   const [guesses, setGuesses] = useState<Record<string, Hsb>>({});
   const [scores, setScores] = useState<Record<string, number>>({});
@@ -186,6 +242,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
       scores,
       describerId,
       clue,
+      refs: phase === "calibrate" ? CALIBRATION_REFS : null,
     });
     // points مشتقة من guesses
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,6 +288,16 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
         </span>
       }
     >
+      {phase === "calibrate" && (
+        <Calibrate
+          stage={calibStage}
+          calib={calib}
+          onChange={setCalib}
+          onEdit={() => setCalibStage("adjust")}
+          onDone={startAfterCalibration}
+        />
+      )}
+
       {phase === "ready" && (
         <>
           <RoundSplash key={`r${index}`} text={`لون ${ar(index + 1)}`} />
@@ -245,7 +312,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
       {phase === "show" && (
         <div
           className="fixed inset-0 z-30 flex flex-col items-center justify-end gap-3 p-10"
-          style={{ background: css(target), color: textOn(target) }}
+          style={{ background: tv(target), color: textOn(calibrate(target, calib)) }}
         >
           <span className="font-display text-[clamp(28px,4vw,52px)]">احفظوه!</span>
           <span className="font-display text-[clamp(80px,12vw,160px)] leading-none">{ar(secsLeft)}</span>
@@ -296,7 +363,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
             <span className="font-display text-3xl">{describe && clue ? `«${clue}»` : "اللون الصح"}</span>
             <div
               className="pop-in grid h-[260px] w-[260px] place-items-center rounded-[36px] border-[6px] border-white shadow-[0_8px_0_rgba(59,36,24,0.15)]"
-              style={{ background: css(target) }}
+              style={{ background: tv(target) }}
             />
             <button
               type="button"
@@ -320,7 +387,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
                 >
                   <div
                     className="grid h-24 place-items-center"
-                    style={g ? { background: css(g) } : { background: "repeating-linear-gradient(45deg,#f3e6d1 0 12px,#fff6e9 12px 24px)" }}
+                    style={g ? { background: tv(g) } : { background: "repeating-linear-gradient(45deg,#f3e6d1 0 12px,#fff6e9 12px 24px)" }}
                   >
                     {!g && <span className="text-lg">{p.id === describerId ? "🗣️ الواصف" : "ما اختار 😴"}</span>}
                   </div>
@@ -368,5 +435,112 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
         </div>
       )}
     </HostShell>
+  );
+}
+
+/** مطابقة ألوان التلفزيون مع الجوالات قبل اللعب */
+function Calibrate({
+  stage,
+  calib,
+  onChange,
+  onEdit,
+  onDone,
+}: {
+  stage: "loading" | "confirm" | "adjust";
+  calib: Calibration;
+  onChange: (c: Calibration) => void;
+  onEdit: () => void;
+  onDone: (save: boolean) => void;
+}) {
+  const swatches = (
+    <div className="flex flex-wrap justify-center gap-5">
+      {CALIBRATION_REFS.map((c, i) => (
+        <div key={i} className="flex flex-col items-center gap-2">
+          <div className="h-[clamp(120px,16vw,220px)] w-[clamp(120px,16vw,220px)] rounded-[32px] border-[6px] border-white shadow-[0_8px_0_rgba(59,36,24,0.12)]" style={{ background: css(calibrate(c, calib)) }} />
+          <span className="font-display text-2xl">{["١", "٢", "٣"][i]}</span>
+        </div>
+      ))}
+    </div>
+  );
+  if (stage === "loading")
+    return (
+      <div className="flex flex-1 items-center justify-center">
+        <p className="text-2xl">لحظة… 🎨</p>
+      </div>
+    );
+  if (stage === "confirm")
+    return (
+      <div className="anim-in flex flex-1 flex-col items-center justify-center gap-6 text-center">
+        <h1 className="font-display text-[clamp(34px,4.4vw,64px)] leading-tight">الألوان هنا نفس اللي بجوالاتكم؟ 👀</h1>
+        <p className="text-2xl">قارنوا كل مربع بالتلفزيون مع نفس الرقم بالجوال</p>
+        {swatches}
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => onDone(false)} className="rounded-[18px] bg-cardamom px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_#2c7a37]">
+            ✅ نفسها، يلا نلعب
+          </button>
+          <button type="button" onClick={onEdit} className="rounded-[18px] bg-white px-8 py-3 font-display text-3xl">
+            ✏️ لا، نعدّلها
+          </button>
+        </div>
+        <p className="text-lg opacity-70">غيّرتوا الشاشة أو إعداداتها؟ عدّلوها مرة ثانية</p>
+      </div>
+    );
+  const row = (label: string, ends: [string, string], key: keyof Calibration, min: number, max: number, step: number) => (
+    <div className="flex flex-col gap-1">
+      <span className="text-xl font-bold">{label}</span>
+      <div className="flex items-center gap-3">
+        <span className="w-16 text-center text-lg">{ends[0]}</span>
+        <button
+          type="button"
+          aria-label={`${label}: ${ends[0]}`}
+          onClick={() => onChange({ ...calib, [key]: Math.max(min, Math.round((calib[key] - step) * 100) / 100) })}
+          className="h-12 w-12 rounded-full bg-white font-display text-3xl"
+        >
+          −
+        </button>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={calib[key]}
+          aria-label={label}
+          onChange={(e) => onChange({ ...calib, [key]: Number(e.target.value) })}
+          className="h-3 flex-1 accent-shemagh"
+        />
+        <button
+          type="button"
+          aria-label={`${label}: ${ends[1]}`}
+          onClick={() => onChange({ ...calib, [key]: Math.min(max, Math.round((calib[key] + step) * 100) / 100) })}
+          className="h-12 w-12 rounded-full bg-white font-display text-3xl"
+        >
+          +
+        </button>
+        <span className="w-16 text-center text-lg">{ends[1]}</span>
+      </div>
+    </div>
+  );
+  return (
+    <div className="anim-in flex flex-1 flex-col items-center justify-center gap-5 text-center">
+      <h1 className="font-display text-[clamp(30px,3.6vw,54px)] leading-tight">نطابق ألوان التلفزيون مع جوالاتكم 🎨</h1>
+      <p className="max-w-[900px] text-xl">كل شاشة تطلّع الألوان بطريقتها. حرّكوا الأزرار لين تصير المربعات هنا نفس اللي بالجوال، وبنحفظها بحسابك للمرات الجاية.</p>
+      {swatches}
+      <div className="flex w-full max-w-[760px] flex-col gap-3">
+        {row("السطوع", ["أغمق", "أفتح"], "bri", 0.4, 1.8, 0.02)}
+        {row("التشبّع", ["باهت", "زاهي"], "sat", 0.4, 1.8, 0.02)}
+        {row("ميلان الألوان", ["◀", "▶"], "hue", -40, 40, 1)}
+      </div>
+      <div className="flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={() => onDone(true)} className="rounded-[18px] bg-cardamom px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_#2c7a37]">
+          ✅ صارت نفسها، احفظ وابدأ
+        </button>
+        <button type="button" onClick={() => onChange(NO_CALIBRATION)} className="rounded-[18px] bg-white px-6 py-3 text-xl font-medium">
+          ↺ رجّع الأصل
+        </button>
+        <button type="button" onClick={() => onDone(false)} className="rounded-[18px] bg-white px-6 py-3 text-xl font-medium">
+          تخطّ بدون حفظ
+        </button>
+      </div>
+    </div>
   );
 }

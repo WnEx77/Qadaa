@@ -18,3 +18,11 @@ alter table public.live_rooms enable row level security;
 -- بدون سياسات: السيرفر بس (service role) يقرأ ويكتب
 create index if not exists live_rooms_updated_idx on public.live_rooms (updated_at desc);
 create index if not exists game_sessions_created_idx on public.game_sessions (created_at desc);
+
+-- Phase 25: معايرة ألوان شاشة التلفزيون لـ«تذكّر اللون»، محفوظة بحساب صاحب الشاشة
+create table if not exists public.screen_settings (
+  uid text primary key,
+  color jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.screen_settings enable row level security;

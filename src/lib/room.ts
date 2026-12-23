@@ -284,10 +284,12 @@ export type WhoisState = {
 export type ColorState = {
   kind: "color";
   /** ready: استعدوا، show: اللون على التلفزيون، clue: الواصف يكتب وصفه، pick: الجوالات تختار، reveal: الكشف */
-  phase: "ready" | "show" | "clue" | "pick" | "reveal" | "over";
+  phase: "calibrate" | "ready" | "show" | "clue" | "pick" | "reveal" | "over";
   /** وضع «واحد يوصف»: مين يوصف هاللون، ووش كتب */
   describerId?: string | null;
   clue?: string | null;
+  /** وقت المطابقة: الألوان اللي تطلع بالجوالات */
+  refs?: { h: number; s: number; b: number }[] | null;
   /** رقم فريد للجولة عشان اختيار قديم ما ينحسب */
   rid: string;
   index: number;

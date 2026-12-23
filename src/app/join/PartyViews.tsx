@@ -607,6 +607,23 @@ export function ColorPlayer({ game, myId, send, secret = null }: { game: ColorSt
     return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body={`من ${ar(game.total * 10)} – الترتيب على التلفزيون 📺`} />;
   }
 
+  if (game.phase === "calibrate") {
+    return (
+      <div className="anim-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <p className="font-display text-3xl">نطابق ألوان التلفزيون 🎨</p>
+        <div className="flex w-full max-w-[380px] gap-3">
+          {(game.refs ?? []).map((c, i) => (
+            <div key={i} className="flex flex-1 flex-col items-center gap-1">
+              <div className="aspect-square w-full rounded-[22px] border-4 border-white" style={{ background: css(c) }} />
+              <span className="font-display text-2xl">{["١", "٢", "٣"][i]}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-lg">قارنوا هالمربعات مع اللي بالتلفزيون. لو تختلف، صاحب الشاشة يعدّل لين تصير نفسها 👆</p>
+        <p className="text-[15px] opacity-70">خلّوا سطوع الجوال على العادي</p>
+      </div>
+    );
+  }
   const amDescriber = !!game.describerId && game.describerId === myId;
   const describer = game.players.find((p) => p.id === game.describerId);
   if (game.phase === "ready" && game.describerId) {

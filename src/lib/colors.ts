@@ -65,3 +65,32 @@ export function verdict(points: number) {
   if (points >= 3) return "بعيد شوي 😅";
   return "ولا له علاقة 😂";
 }
+
+/**
+ * معايرة شاشة التلفزيون: شاشات التلفزيون تطلّع الألوان أفتح أو أغمق أو مايلة عن الجوالات.
+ * نعدّل اللون قبل ما يطلع على التلفزيون عشان يبان نفس اللي بالجوال.
+ * hue: إزاحة الدرجة، sat و bri: نسبة التشبّع والسطوع (١ = بدون تغيير)
+ */
+export type Calibration = { hue: number; sat: number; bri: number };
+export const NO_CALIBRATION: Calibration = { hue: 0, sat: 1, bri: 1 };
+/** ألوان المطابقة: أحمر وأخضر وأزرق متوسطة، تطلع بالجوال وبالتلفزيون جنب بعض */
+export const CALIBRATION_REFS: Hsb[] = [
+  { h: 8, s: 72, b: 86 },
+  { h: 135, s: 55, b: 62 },
+  { h: 215, s: 62, b: 78 },
+];
+
+export function calibrate(c: Hsb, k: Calibration): Hsb {
+  return {
+    h: (((c.h + k.hue) % 360) + 360) % 360,
+    s: Math.min(100, Math.max(0, c.s * k.sat)),
+    b: Math.min(100, Math.max(0, c.b * k.bri)),
+  };
+}
+
+export function cleanCalibration(v: unknown): Calibration | null {
+  const o = v as Partial<Calibration> | null;
+  if (!o || typeof o !== "object") return null;
+  const n = (x: unknown, lo: number, hi: number, d: number) => (Number.isFinite(Number(x)) ? Math.min(hi, Math.max(lo, Number(x))) : d);
+  return { hue: n(o.hue, -40, 40, 0), sat: n(o.sat, 0.4, 1.8, 1), bri: n(o.bri, 0.4, 1.8, 1) };
+}
