@@ -377,7 +377,7 @@ function Geo({ api, reveal, iDone, secs }: { api: MatchApi; reveal: boolean; iDo
       {reveal && pub.answer && (
         <>
           <div className="relative h-[260px] overflow-hidden rounded-[22px] border-4 border-white">
-            <SaudiMap map={M} view={fullView(M)} pxWidth={340} className="absolute inset-0 h-full w-full">
+            <SaudiMap map={M} view={fullView(M)} pxWidth={340} labels={false} className="absolute inset-0 h-full w-full">
               {(k) => {
                 const t = toXY(pub.answer!, M);
                 return (

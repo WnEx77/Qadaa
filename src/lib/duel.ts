@@ -289,7 +289,7 @@ export function scoreRound(pub: RoundPub, secret: RoundSecret, answers: Record<s
       const g = answers[id] as LatLng | undefined;
       guesses[id] = g ?? null;
       km[id] = g ? distanceKm(g, secret.answer) : null;
-      if (g) pts[id] = geoScore(km[id]!, M);
+      if (g) pts[id] = Math.round(geoScore(km[id]!, M) * 100);
     }
     return { pts, pub: { ...pub, answer: secret.answer, guesses, km } };
   }
@@ -302,7 +302,7 @@ export function scoreRound(pub: RoundPub, secret: RoundSecret, answers: Record<s
     for (const id of ids) {
       const g = answers[id] as Hsb | undefined;
       guesses[id] = g ?? null;
-      if (g) pts[id] = colorScore(pub.target, g);
+      if (g) pts[id] = Math.round(colorScore(pub.target, g) * 100);
     }
     return { pts, pub: { ...pub, guesses } };
   }
