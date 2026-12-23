@@ -23,7 +23,7 @@ import { authedPost, firebaseReady } from "@/lib/firebase";
 import { type GameOptions, opt } from "@/lib/options";
 import { type ColorState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
-import HostShell from "./HostShell";
+import HostShell, { PauseToggle } from "./HostShell";
 import type { HostContext } from "./HostApp";
 
 const READY = 3;
@@ -328,6 +328,8 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
           className="fixed inset-0 z-30 flex flex-col items-center justify-end gap-3 p-10"
           style={{ background: tv(target), color: textOn(calibrate(target, calib)) }}
         >
+          {/* اللون يغطي الشاشة كلها، فزر الإيقاف هنا. لما توقف يتغطى اللون والوقت يوقف */}
+          <PauseToggle className="absolute top-5 left-5" />
           <span className="font-display text-[clamp(28px,4vw,52px)]">احفظوه!</span>
           <span className="font-display text-[clamp(80px,12vw,160px)] leading-none">{ar(secsLeft)}</span>
         </div>

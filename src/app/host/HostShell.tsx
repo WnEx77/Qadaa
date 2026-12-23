@@ -63,6 +63,21 @@ export default function HostShell({
   );
 }
 
+/** زر إيقاف بس (بدون شاشة «اللعبة واقفة»)، للشاشات اللي تغطي الهيدر مثل عرض اللون */
+export function PauseToggle({ className = "" }: { className?: string }) {
+  const pause = use(PauseCtl);
+  if (!pause) return null;
+  return (
+    <button
+      type="button"
+      onClick={pause.toggle}
+      className={`rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee shadow transition hover:bg-sand ${className}`}
+    >
+      ⏸️ إيقاف مؤقت
+    </button>
+  );
+}
+
 /** زر الإيقاف المؤقت، وشاشة «اللعبة واقفة» فوق كل شي */
 function PauseButton() {
   const pause = use(PauseCtl);

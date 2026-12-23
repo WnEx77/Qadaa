@@ -86,17 +86,55 @@ function exposedOf(v: Record<string, string>, rv: Revote | null, k: number) {
 /** نقاط زيادة للي برا السالفة لو ما انكشف وخمّن السالفة صح */
 const GUESS_BONUS = 2;
 
-export default function OutsiderHost({
-  ctx,
-  code,
-  categoryId,
-  options,
-}: {
+type HostProps = {
   ctx: HostContext;
   code: string;
   categoryId: string | null;
   options?: GameOptions;
+};
+
+/** عدة جولات: كل جولة كلمة جديدة وبرا السالفة جديد، والنقاط تتجمع */
+export default function OutsiderHost(props: HostProps) {
+  const [rounds] = useState(() => opt("outsider", props.options, "rounds"));
+  const [roundNo, setRoundNo] = useState(1);
+  const [totals, setTotals] = useState<Record<string, number>>({});
+  return (
+    <OutsiderRound
+      key={roundNo}
+      {...props}
+      roundNo={roundNo}
+      rounds={rounds}
+      totals={totals}
+      onNext={(scores) => {
+        setTotals((t) => addScores(t, scores));
+        setRoundNo((n) => n + 1);
+      }}
+    />
+  );
+}
+
+const addScores = (a: Record<string, number>, b: Record<string, number>) => {
+  const n = { ...a };
+  for (const [id, v] of Object.entries(b)) n[id] = (n[id] ?? 0) + v;
+  return n;
+};
+
+function OutsiderRound({
+  ctx,
+  code,
+  categoryId,
+  options,
+  roundNo,
+  rounds,
+  totals,
+  onNext,
+}: HostProps & {
+  roundNo: number;
+  rounds: number;
+  totals: Record<string, number>;
+  onNext: (scores: Record<string, number>) => void;
 }) {
+  const lastRound = roundNo >= rounds;
   const [ASK_SECONDS] = useState(() => opt("outsider", options, "seconds"));
   const [setup] = useState(() =>
     makeSetup(ctx.players, categoryId, opt("outsider", options, "outsiders")),
@@ -296,7 +334,7 @@ export default function OutsiderHost({
   const winners = outsiderIds.filter(won);
   const outsiderWins = winners.length === outsiderIds.length;
 
-  const finishGame = () => {
+  const roundScores = () => {
     const scores: Record<string, number> = {};
     for (const p of players) {
       // ما انكشف: فاز (٣)، ولو خمّن السالفة صح ياخذ ٢ زيادة. انكشف: يفوز بس لو خمّنها
@@ -308,11 +346,20 @@ export default function OutsiderHost({
           : 3 + (guess?.results[p.id] ? GUESS_BONUS : 0);
       else scores[p.id] = isOut(votes[p.id] ?? "") ? 1 : 0;
     }
+    return scores;
+  };
+
+  /** نهاية الجولة: الجاية، أو النتيجة لو هذي الأخيرة */
+  const finishGame = () => {
+    const thisRound = roundScores();
+    if (!lastRound) return onNext(thisRound);
+    const scores = addScores(totals, thisRound);
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
-    for (const p of players) teamScores[p.team] += scores[p.id];
+    for (const p of players) teamScores[p.team] += scores[p.id] ?? 0;
     finish({
       kind: "outsider",
-      headline: outsiderWins
+      // أكثر من جولة: شاشة النتيجة تعلن صاحب أكثر نقاط
+      headline: rounds > 1 ? undefined : outsiderWins
         ? `${names(outsiderIds)} ${outsiderIds.length > 1 ? "فازوا وهم" : "فاز وهو"} برا السالفة! 😎`
         : winners.length
           ? caughtIds.includes(winners[0])
@@ -326,7 +373,7 @@ export default function OutsiderHost({
           name: p.name,
           emoji: p.emoji,
           team: p.team,
-          score: scores[p.id],
+          score: scores[p.id] ?? 0,
         }))
         .sort((a, b) => b.score - a.score),
       solo: true,
@@ -335,19 +382,25 @@ export default function OutsiderHost({
 
   /** إنهاء قبل الوقت: لو اللعبة خلصت نحسب عادي، وإلا محد ياخذ نقاط ونقول مين كان برا السالفة */
   const endNow = () => {
-    if (phase === "done") return finishGame();
+    // الجولة خلصت: تنحسب، والجولات اللي قبلها محسوبة دايم
+    const scores = phase === "done" ? addScores(totals, roundScores()) : totals;
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "outsider",
-      headline: `انتهت قبل وقتها: برا السالفة ${outsiderIds.length > 1 ? "كانوا" : "كان"} ${names(outsiderIds)} 🕵️`,
+      headline:
+        phase === "done"
+          ? undefined
+          : `انتهت قبل وقتها: برا السالفة ${outsiderIds.length > 1 ? "كانوا" : "كان"} ${names(outsiderIds)} 🕵️`,
       teamScores,
-      players: players.map((p) => ({
-        id: p.id,
-        name: p.name,
-        emoji: p.emoji,
-        team: p.team,
-        score: 0,
-      })),
+      players: players
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          emoji: p.emoji,
+          team: p.team,
+          score: scores[p.id] ?? 0,
+        }))
+        .sort((a, b) => b.score - a.score),
       solo: true,
     });
   };
@@ -357,6 +410,12 @@ export default function OutsiderHost({
       title="🕵️ برا السالفة"
       code={code}
       right={
+        <span className="flex items-center gap-2">
+        {rounds > 1 && (
+          <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
+            جولة {ar(roundNo)} من {ar(rounds)}
+          </span>
+        )}
         <button
           type="button"
           onClick={() => confirmEnd(endNow)()}
@@ -364,6 +423,7 @@ export default function OutsiderHost({
         >
           إنهاء
         </button>
+        </span>
       }
     >
       <div className="flex flex-1 flex-wrap items-center justify-center gap-10">
@@ -582,8 +642,22 @@ export default function OutsiderHost({
                     onClick={finishGame}
                     className="self-start rounded-[18px] bg-shemagh px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
                   >
-                    النتيجة 🏆
+                    {lastRound ? "النتيجة 🏆" : `الجولة ${ar(roundNo + 1)} ←`}
                   </button>
+                  {rounds > 1 && (
+                    <div className="flex flex-wrap gap-2 text-lg">
+                      {(() => {
+                        const now = addScores(totals, roundScores());
+                        return [...players]
+                          .sort((a, b) => (now[b.id] ?? 0) - (now[a.id] ?? 0))
+                          .map((p) => (
+                            <span key={p.id} className="rounded-2xl bg-white px-3 py-1">
+                              {p.emoji} {p.name}: <b>{ar(now[p.id] ?? 0)}</b>
+                            </span>
+                          ));
+                      })()}
+                    </div>
+                  )}
                 </>
               )}
             </>

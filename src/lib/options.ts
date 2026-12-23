@@ -116,6 +116,14 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       def: 180,
       choices: mins(2, 3, 5),
     },
+    {
+      group: "length",
+      key: "rounds",
+      label: "كم جولة؟",
+      hint: "كل جولة كلمة جديدة وبرا السالفة جديد، والنقاط تتجمع",
+      def: 3,
+      choices: nums("جولة", "جولتين", "جولات", 1, 3, 5),
+    },
   ],
   taboo: [
     {
