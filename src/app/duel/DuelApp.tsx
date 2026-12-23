@@ -428,7 +428,9 @@ function Match({
       const prev = st.current;
       publish({ ...base, scores: scoresReset || !prev ? base.scores : prev.scores });
       if (bot) {
-        const pick = DUEL_GAMES[Math.floor(Math.random() * DUEL_GAMES.length)].kind;
+        // للتجربة: ‎/duel?g=top10 يخلي دلّول يصوّت لنفس اللعبة
+        const forced = new URLSearchParams(window.location.search).get("g");
+        const pick = DUEL_GAMES.find((g) => g.kind === forced)?.kind ?? DUEL_GAMES[Math.floor(Math.random() * DUEL_GAMES.length)].kind;
         botTimer.current = { at: Date.now() + 2000 + Math.random() * 5000, run: () => onActionRef.current(opp.id, { type: "vote", game: pick }) };
       }
     },
