@@ -32,6 +32,8 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
   const [list, setList] = useState<Proverb[] | null>(null);
   const [error, setError] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
+  /** انكشف الجواب على الشاشة بهالمثل؟ لو إيه ما يرجع للباقين بعد الغلط */
+  const peeked = useRef(false);
   const [core, setCore] = useState<Core>(() => ({
     phase: "countdown",
     index: 0,
@@ -74,6 +76,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         recordAnswers([{ id: p.id, answers: 1, correct: result?.kind === "correct" ? 1 : 0 }]);
       }
       setShowAnswer(false);
+      peeked.current = false;
       endsAt.current = gameNow() + REVEAL_SECONDS * 1000;
       setCore((x) => ({ ...x, phase: "reveal", secsLeft: REVEAL_SECONDS, timeUp: false, showStart: true, buzz: null, result }));
     },
@@ -106,7 +109,8 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
       const locked = [...c.locked, id];
       setCore((x) => ({ ...x, locked, scores: { ...x.scores, [id]: (x.scores[id] ?? 0) - WRONG } }));
       const left = presentRef.current.filter((p) => !locked.includes(p));
-      if (!left.length) {
+      // لو الجواب انكشف على الشاشة الكل شافه، فما يرجع المثل للباقين
+      if (!left.length || peeked.current) {
         reveal({ kind: timeout ? "timeout" : "wrong", by: id });
         return;
       }
@@ -338,9 +342,22 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
                 <button type="button" onClick={() => verdict(false)} className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-3xl text-white">
                   ❌ غلط
                 </button>
-                <button type="button" onClick={() => setShowAnswer((v) => !v)} className="rounded-[18px] bg-white px-4 py-3 font-medium">
-                  {showAnswer ? `الجواب: ${item.end}` : "👀 الجواب"}
-                </button>
+                {!presenterId && (
+                  <button
+                    type="button"
+                    onPointerDown={() => {
+                      peeked.current = true;
+                      setShowAnswer(true);
+                    }}
+                    onPointerUp={() => setShowAnswer(false)}
+                    onPointerLeave={() => setShowAnswer(false)}
+                    onPointerCancel={() => setShowAnswer(false)}
+                    title="اضغط مطوّل. لو انكشف الجواب والحكم غلط، المثل ما يرجع للباقين"
+                    className="select-none rounded-[18px] bg-white px-4 py-3 font-medium"
+                  >
+                    {showAnswer ? `الجواب: ${item.end}` : "👀 الجواب (اضغط مطوّل)"}
+                  </button>
+                )}
               </div>
               {presenterId && <span className="text-[15px] opacity-70">المقدّم يقدر يحكم من جواله</span>}
             </>

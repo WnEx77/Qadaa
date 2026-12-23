@@ -101,7 +101,9 @@ export default function ResultsHost({
               {w === "none" ? "محد فاز 🤷" : w === "tie" ? "🤝 تعادل" : `🏆 ${team(w).emoji} ${team(w).name}`}
             </h1>
             {(["a", "b"] as TeamId[])
-              .sort((x, y) => results.teamScores[y] - results.teamScores[x])
+              .sort((x, y) =>
+                w === x ? -1 : w === y ? 1 : results.teamScores[y] - results.teamScores[x],
+              )
               .map((t, i) => (
                 <div
                   key={t}

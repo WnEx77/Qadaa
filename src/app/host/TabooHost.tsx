@@ -21,6 +21,9 @@ import { type GameOptions, opt } from "@/lib/options";
 
 type Card = (typeof TABOO_CARDS)[number] & { id: string };
 
+/** مهلة بعد ما تطلع كلمة جديدة ما تنقبل فيها «ممنوعة» */
+const FOUL_GRACE_MS = 2000;
+
 export default function TabooHost({
   ctx,
   code,
@@ -118,11 +121,14 @@ export default function TabooHost({
     [sendPrivate],
   );
 
+  /** متى طلعت الكلمة الحالية: ضغطة «ممنوعة» بأول ثانيتين تتبع الكلمة اللي قبلها */
+  const cardAt = useRef(0);
   const drawCard = useCallback(() => {
     const c = deck[deckPos.current % deck.length];
     deckPos.current++;
     markSeenIds("taboo", [c.word]);
     setCard(c);
+    cardAt.current = Date.now();
     sendCard(c);
   }, [deck, sendCard]);
 
@@ -201,7 +207,12 @@ export default function TabooHost({
         a.from === describer?.id
       )
         record(a.result);
-      if (a.result === "foul" && watchers.some((w) => w.id === a.from))
+      // لو اثنين من الفريق الثاني ضغطوا على نفس الغلطة، الثانية توصل والكلمة الجديدة توها طالعة: نتجاهلها
+      if (
+        a.result === "foul" &&
+        watchers.some((w) => w.id === a.from) &&
+        Date.now() - cardAt.current > FOUL_GRACE_MS
+      )
         record("foul");
     });
     return () => onAction(null);

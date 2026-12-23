@@ -62,6 +62,38 @@ function seededShuffle<T>(list: T[], rand: () => number) {
 
 const CACHE_KEY = "qadaa-daily-cache";
 const RESULTS_KEY = "qadaa-daily";
+const PROGRESS_KEY = "qadaa-daily-progress";
+
+/** محاولة اليوم وهي شغّالة: تنحفظ بعد كل خطوة عشان تحديث الصفحة ما يرجّعك للبداية */
+export type DailyProgress = {
+  date: string;
+  score: number;
+  marks: Mark[];
+  picks: (string | null)[];
+  /** رقم السؤال المفتوح الحين (ما انجاوب)، أو null */
+  open: number | null;
+};
+
+export function loadProgress(key: string): DailyProgress | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? "null") as DailyProgress | null;
+    return p?.date === key && Array.isArray(p.marks) ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveProgress(p: DailyProgress) {
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+  } catch {}
+}
+
+export function clearProgress() {
+  try {
+    localStorage.removeItem(PROGRESS_KEY);
+  } catch {}
+}
 
 /** أسئلة اليوم: نحفظها أول مرة عشان ما تتغير لو انضافت أسئلة بنص اليوم */
 export async function loadDaily(key: string): Promise<DailyItem[]> {

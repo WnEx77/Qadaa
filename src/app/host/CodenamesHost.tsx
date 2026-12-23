@@ -186,7 +186,6 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
 
   const finishGame = () => {
     const w = core.winner ?? (left.a <= left.b ? "a" : "b");
-    const found = (t: TeamId) => colors.filter((c, i) => c === t && core.revealed[i] === t).length;
     finish({
       kind: "codenames",
       headline:
@@ -196,7 +195,8 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
             ? `${teamName(w)} لقوا كل كلماتهم! 💡`
             : `${teamName(w)} كانوا أقرب للفوز 💡`,
       winnerTeam: w,
-      teamScores: { a: found("a"), b: found("b") },
+      // النتيجة فوز وخسارة (١–٠)، مو عدد الكلمات: اللي يكشف القاتل يخسر حتى لو لقى كلمات أكثر
+      teamScores: { a: w === "a" ? 1 : 0, b: w === "b" ? 1 : 0 },
       players: playersRef.current.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, score: 0 })),
     });
   };

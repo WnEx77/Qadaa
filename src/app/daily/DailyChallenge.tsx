@@ -16,8 +16,11 @@ import {
   type Mark,
   dateLabel,
   daysLabel,
+  clearProgress,
   loadDaily,
+  loadProgress,
   msUntilNext,
+  saveProgress,
   saveResult,
   savedResults,
   streak,
@@ -44,10 +47,23 @@ export default function DailyChallenge() {
   const [items, setItems] = useState<DailyItem[] | null>(null);
   const [result, setResult] = useState<DailyResult | null>(() => savedResults()[todayKey()] ?? null);
   const [phase, setPhase] = useState<Phase>(() => (savedResults()[todayKey()] ? "done" : "loading"));
-  const [index, setIndex] = useState(0);
-  const [marks, setMarks] = useState<Mark[]>([]);
-  const [picks, setPicks] = useState<(string | null)[]>([]);
-  const [score, setScore] = useState(0);
+  // لو حدّث الصفحة بنص المحاولة نكمّل من وين وقف، والسؤال اللي كان مفتوح ينحسب «خلص الوقت»
+  const [resumed] = useState(() => {
+    if (savedResults()[todayKey()]) return null;
+    const p = loadProgress(todayKey());
+    if (!p) return null;
+    const marks = [...p.marks];
+    const picks = [...p.picks];
+    if (p.open !== null && p.open === marks.length) {
+      marks.push("t");
+      picks.push(null);
+    }
+    return { marks, picks, score: p.score };
+  });
+  const [index, setIndex] = useState(resumed?.marks.length ?? 0);
+  const [marks, setMarks] = useState<Mark[]>(resumed?.marks ?? []);
+  const [picks, setPicks] = useState<(string | null)[]>(resumed?.picks ?? []);
+  const [score, setScore] = useState(resumed?.score ?? 0);
   const [lastPts, setLastPts] = useState(0);
   const [remaining, setRemaining] = useState(DURATION_MS);
   const startedAt = useRef(0);
@@ -57,10 +73,19 @@ export default function DailyChallenge() {
     loadDaily(key)
       .then((list) => {
         setItems(list);
+        // حدّث الصفحة على آخر سؤال: كل الأسئلة انحسبت، فنقفل المحاولة على طول
+        if (resumed && resumed.marks.length >= list.length) {
+          const r: DailyResult = resumed;
+          saveResult(key, r);
+          clearProgress();
+          setResult(r);
+          setPhase("done");
+          return;
+        }
         setPhase((p) => (p === "loading" ? "intro" : p));
       })
       .catch(() => setPhase((p) => (p === "loading" ? "error" : p)));
-  }, [key]);
+  }, [key, resumed]);
 
   const item = items?.[index];
 
@@ -93,17 +118,28 @@ export default function DailyChallenge() {
     return () => clearInterval(t);
   }, [phase, answer]);
 
+  // كل خطوة تنحفظ: لو انفتح سؤال وحدّث الصفحة، ينحسب عليه
+  useEffect(() => {
+    if (phase !== "question" && phase !== "feedback") return;
+    saveProgress({ date: key, score, marks, picks, open: phase === "question" ? index : null });
+  }, [phase, index, key, score, marks, picks]);
+
+  const finishAll = useCallback(() => {
+    const r: DailyResult = { score, marks, picks };
+    saveResult(key, r);
+    clearProgress();
+    recordAnswers((items ?? []).map((q, i) => ({ id: q.id, answers: 1, correct: marks[i] === "c" ? 1 : 0 })));
+    track("daily_done", { correct: marks.filter((m) => m === "c").length });
+    setResult(r);
+    setPhase("done");
+  }, [score, marks, picks, key, items]);
+
   // بعد ما يبين الجواب، نروح للي بعده
   useEffect(() => {
     if (phase !== "feedback") return;
     const t = setTimeout(() => {
       if (index + 1 >= (items?.length ?? DAILY_COUNT)) {
-        const r: DailyResult = { score, marks, picks };
-        saveResult(key, r);
-        recordAnswers((items ?? []).map((q, i) => ({ id: q.id, answers: 1, correct: marks[i] === "c" ? 1 : 0 })));
-        track("daily_done", { correct: marks.filter((m) => m === "c").length });
-        setResult(r);
-        setPhase("done");
+        finishAll();
       } else {
         setIndex((i) => i + 1);
         startedAt.current = Date.now();
@@ -112,7 +148,7 @@ export default function DailyChallenge() {
       }
     }, FEEDBACK_MS);
     return () => clearTimeout(t);
-  }, [phase, index, items, key, score, marks, picks]);
+  }, [phase, index, items, finishAll]);
 
   const start = () => {
     startedAt.current = Date.now();
@@ -143,9 +179,13 @@ export default function DailyChallenge() {
           onClick={start}
           className="rounded-[18px] bg-shemagh px-10 py-3.5 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)]"
         >
-          يلا نبدأ ⏱️
+          {index > 0 ? `كمّل من السؤال ${ar(index + 1)} ⏱️` : "يلا نبدأ ⏱️"}
         </button>
-        <span className="text-sm">عندك محاولة وحدة بس اليوم 😉</span>
+        <span className="text-sm">
+          {index > 0
+            ? "رجعت بنص المحاولة: السؤال اللي كان مفتوح انحسب ⬜"
+            : "عندك محاولة وحدة بس اليوم 😉"}
+        </span>
       </Middle>
     );
   }

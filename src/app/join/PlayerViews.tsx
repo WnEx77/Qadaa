@@ -1,7 +1,7 @@
 "use client";
 
 import { sfx } from "@/lib/sound";
-import { useState } from "react";
+import { useState, type MouseEvent as ReactMouseEvent } from "react";
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
 import { CN_STYLE } from "@/lib/codenames";
@@ -413,7 +413,11 @@ export function OutsiderPlayer({
   myId: string;
   send: Send;
 }) {
-  const [shown, setShown] = useState(false);
+  // البطاقة تنفتح بمرحلة وحدة بس: أول ما تتغير المرحلة تتسكّر لحالها
+  const [shownIn, setShownIn] = useState<string | null>(null);
+  const shown = shownIn === game.phase;
+  const setShown = (v: boolean | ((x: boolean) => boolean)) =>
+    setShownIn((cur) => ((typeof v === "function" ? v(cur === game.phase) : v) ? game.phase : null));
   const [voted, setVoted] = useState<{ round: number; id: string } | null>(
     null,
   );
@@ -438,7 +442,7 @@ export function OutsiderPlayer({
         <button
           type="button"
           onClick={() => setShown((v) => !v)}
-          className={`flex flex-1 flex-col items-center justify-center gap-3 rounded-[30px] p-6 text-center ${shown ? (card?.insider ? "bg-mint" : "bg-shemagh text-white") : "bg-coffee text-paper"}`}
+          className={`flex flex-1 flex-col items-center justify-center gap-3 rounded-[30px] p-6 text-center ${shown ? "bg-white" : "bg-coffee text-paper"}`}
         >
           {!shown ? (
             <>
@@ -468,7 +472,10 @@ export function OutsiderPlayer({
         <button
           type="button"
           disabled={ready || !card}
-          onClick={() => send({ type: "ready", from: myId })}
+          onClick={() => {
+            setShown(false);
+            send({ type: "ready", from: myId });
+          }}
           className="h-14 rounded-2xl bg-white font-display text-2xl disabled:opacity-50"
         >
           {ready ? "✅ جاهز" : "شفتها، جاهز 👍"}
@@ -489,14 +496,18 @@ export function OutsiderPlayer({
         <Center mood="think" title={mine} body="عيونكم على التلفزيون." />
         <button
           type="button"
-          onClick={() => setShown((v) => !v)}
-          className="h-12 rounded-2xl bg-white"
+          onPointerDown={() => setShown(true)}
+          onPointerUp={() => setShown(false)}
+          onPointerLeave={() => setShown(false)}
+          onPointerCancel={() => setShown(false)}
+          onContextMenu={(e) => e.preventDefault()}
+          className="h-12 select-none rounded-2xl bg-white"
         >
           {shown
             ? card?.insider
               ? `السالفة: ${card.word}`
               : "أنت برا السالفة 🕵️"
-            : "👀 تذكّر بطاقتك"}
+            : "👀 اضغط مطوّل تتذكّر بطاقتك"}
         </button>
       </>
     );
@@ -1380,7 +1391,6 @@ export function MafiaPlayer({
   myId: string;
   send: Send;
 }) {
-  const [peek, setPeek] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const alive = game.alive.includes(myId);
   const role = card?.role ?? null;
@@ -1388,12 +1398,26 @@ export function MafiaPlayer({
   const others = game.players.filter((p) => game.alive.includes(p.id));
   const stepKey = `${game.phase}-${game.round}`;
   const acted = done === stepKey;
+  // الدور ينفتح بخطوة وحدة بس، ويتسكّر لحاله أول ما تتغير المرحلة
+  const [peekIn, setPeekIn] = useState<string | null>(null);
+  const peek = peekIn === stepKey;
+  const setPeek = (v: boolean) => setPeekIn(v ? stepKey : null);
+  // بمرحلة توزيع الأدوار تنفتح بضغطة؛ بعدها بس وأنت ضاغط مطوّل
+  const hold = game.phase !== "roles";
 
   const roleCard = info && (
     <button
       type="button"
-      onClick={() => setPeek((v) => !v)}
-      className={`flex flex-col items-center gap-1 rounded-[24px] px-4 py-4 text-center ${peek ? info.bg : "bg-coffee text-paper"}`}
+      {...(hold
+        ? {
+            onPointerDown: () => setPeek(true),
+            onPointerUp: () => setPeek(false),
+            onPointerLeave: () => setPeek(false),
+            onPointerCancel: () => setPeek(false),
+            onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+          }
+        : { onClick: () => setPeek(!peek) })}
+      className={`flex select-none flex-col items-center gap-1 rounded-[24px] px-4 py-4 text-center ${peek ? "bg-white" : "bg-coffee text-paper"}`}
     >
       {peek ? (
         <>
@@ -1413,10 +1437,10 @@ export function MafiaPlayer({
                 .join(" – ")}
             </span>
           )}
-          <span className="text-xs opacity-70">اضغط عشان تخبّيه</span>
+          <span className="text-xs opacity-70">{hold ? "شيل إصبعك عشان تخبّيه" : "اضغط عشان تخبّيه"}</span>
         </>
       ) : (
-        <span className="font-display text-2xl">🤫 اضغط عشان تشوف دورك</span>
+        <span className="font-display text-2xl">{hold ? "🤫 اضغط مطوّل تشوف دورك" : "🤫 اضغط عشان تشوف دورك"}</span>
       )}
     </button>
   );
@@ -1463,7 +1487,10 @@ export function MafiaPlayer({
         <button
           type="button"
           disabled={game.readyIds.includes(myId)}
-          onClick={() => send({ type: "ready", from: myId })}
+          onClick={() => {
+            setPeek(false);
+            send({ type: "ready", from: myId });
+          }}
           className="h-14 rounded-[18px] bg-shemagh font-display text-2xl text-white disabled:opacity-50"
         >
           {game.readyIds.includes(myId)
