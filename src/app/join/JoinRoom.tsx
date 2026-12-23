@@ -410,8 +410,9 @@ export default function JoinRoom() {
     !!room?.gameKind &&
     TEAM_GAMES[room.gameKind] !== undefined &&
     room.status !== "picking" &&
-    // توب ١٠ «كل واحد لحاله» ما فيها فرق
-    !(room.game?.kind === "top10" && !room.game.teams);
+    // توب ١٠ وخمّنها «كل واحد لحاله» ما فيها فرق، ولا نتيجة لعبة فردية
+    !((room.game?.kind === "top10" || room.game?.kind === "guess") && !room.game.teams) &&
+    !(room.status === "results" && room.results?.solo);
 
   if (phase === "form") {
     const ready = normalizeDigits(code).length === 4 && name.trim().length > 0;
@@ -685,7 +686,7 @@ export default function JoinRoom() {
             )}
           </>
         )}
-        {room?.status === "playing" && !g && <PickingView />}
+        {room?.status === "playing" && !g && <PickingView starting />}
         {watching && <PresenterWatch />}
         {!watching &&
           room?.status === "playing" &&

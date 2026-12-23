@@ -101,6 +101,8 @@ export default function OutsiderHost({
   const [setup] = useState(() =>
     makeSetup(ctx.players, categoryId, opt("outsider", options, "outsiders")),
   );
+  // اختاروا اثنين برا السالفة بس عددهم أقل من ٦: صار واحد، ونعلمهم
+  const [onlyOne] = useState(() => opt("outsider", options, "outsiders") >= 2 && ctx.players.length < 6);
   const [phase, setPhase] = useState<OutsiderState["phase"]>("cards");
   const [readyIds, setReadyIds] = useState<string[]>([]);
   const [askIndex, setAskIndex] = useState(0);
@@ -414,6 +416,11 @@ export default function OutsiderHost({
           {phase === "cards" && (
             <>
               <h1 className="font-display text-5xl">كل واحد يشوف بطاقته 📱</h1>
+              {onlyOne && (
+                <p className="rounded-2xl bg-white px-4 py-2 text-lg">
+                  🕵️ اخترتوا اثنين برا السالفة، بس هذا يحتاج ٦ لاعبين أو أكثر، فصار واحد بس
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 {players.map((p) => (
                   <span

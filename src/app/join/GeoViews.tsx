@@ -93,7 +93,7 @@ export function GeoPlayer({ game, myId, send }: { game: GeoState; myId: string; 
     return <Center mood="think" title="اللعبة بدأت 📍" body="تابع من التلفزيون، وتلعب الجاية." />;
   }
   if (game.phase === "over") {
-    return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body={`من ${ar(game.total * 10)} – الترتيب على التلفزيون 📺`} />;
+    return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
   }
   if (game.phase === "ready") {
     return <Center mood="wow" title="عيونك على التلفزيون 👀" body="صورة جاية، وأنت تحدد مكانها على الخريطة." />;

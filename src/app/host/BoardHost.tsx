@@ -143,7 +143,8 @@ export default function BoardHost({
 
   /** وسيلة «وقت السؤال» */
   const activate = (k: HelperId) => {
-    if (phase !== "question" || !current || !helpers[turn][k] || qHelper) return;
+    // بعد ما ينكشف الجواب الوسيلة ما لها فايدة
+    if (phase !== "question" || !current || !helpers[turn][k] || qHelper || showAnswer) return;
     if (k === "swap") return swap();
     setQHelper(k);
     setHelpers((h) => ({ ...h, [turn]: { ...h[turn], [k]: false } }));
@@ -320,6 +321,8 @@ export default function BoardHost({
 
   useEffect(() => () => sendPresenter(null), [sendPresenter]);
 
+  // يتغير مرة وحدة بس، عشان ما ننشر كل ثانية
+  const timeUp = phase === "question" && seconds === 0;
   useEffect(() => {
     if (phase === "loading") return;
     publish({
@@ -334,9 +337,11 @@ export default function BoardHost({
       current,
       answer: showAnswer ? (currentQA?.answer ?? null) : null,
       lastResult,
+      timeUp,
     });
   }, [
     publish,
+    timeUp,
     phase,
     categories,
     cells,
@@ -400,6 +405,7 @@ export default function BoardHost({
     if (!h[k]) return "used";
     if (phase === "pick" && armed.length) return "one";
     if (phase === "question" && qHelper) return "one";
+    if (phase === "question" && showAnswer && def.when !== "before") return "later";
     if (def.when === "before") return phase === "pick" ? "ready" : "later";
     return phase === "question" ? "ready" : "later";
   };
@@ -441,7 +447,7 @@ export default function BoardHost({
                     state={st}
                     toggle={x.when === "before"}
                     armedText={x.when === "before" ? (phase === "pick" ? "مفعّلة على السؤال الجاي" : "مفعّلة على هالسؤال") : x.id === "call" && callLeft > 0 ? `باقي ${ar(callLeft)} ثانية` : "مفعّلة على هالسؤال"}
-                    laterText={phase === "reveal" ? "باقية لكم" : x.when === "before" ? "تنستخدم قبل اختيار السؤال" : "تنستخدم وقت السؤال"}
+                    laterText={phase === "reveal" || showAnswer ? "باقية لكم" : x.when === "before" ? "تنستخدم قبل اختيار السؤال" : "تنستخدم وقت السؤال"}
                     onClick={() => (x.when === "before" ? toggleArmed(x.id) : activate(x.id))}
                   />
                 );
@@ -520,7 +526,7 @@ export default function BoardHost({
               <p className="self-start rounded-[20px_20px_20px_6px] bg-white px-5 py-2.5 text-xl font-medium">
                 دور <b>{teamName(turn)}</b> يختارون سؤال 👀
                 <span className="ms-3 text-base text-coffee/60">
-                  باقي {ar(left)}
+                  {left === 1 ? "باقي سؤال واحد" : left === 2 ? "باقي سؤالين" : `باقي ${ar(left)} ${left <= 10 ? "أسئلة" : "سؤال"}`}
                 </span>
               </p>
               <div

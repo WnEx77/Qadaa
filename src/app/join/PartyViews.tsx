@@ -491,8 +491,14 @@ export function ProverbPlayer({
     return (
       <Center
         mood={me ? "wow" : "think"}
-        title={me ? "أنت أول! كمّل المثل بصوت عالي 🗣️" : `🔔 ${game.buzz.name} ضغط`}
-        body={me && game.secsLeft > 0 ? `باقي ${ar(game.secsLeft)} ثواني` : `نقاطك: ${ar(myScore)}`}
+        title={
+          me
+            ? game.timeUp
+              ? "⏰ خلص وقتك! ننتظر الحكم"
+              : "أنت أول! كمّل المثل بصوت عالي 🗣️"
+            : `🔔 ${game.buzz.name} ضغط`
+        }
+        body={me && game.secsLeft > 0 && !game.timeUp ? `باقي ${ar(game.secsLeft)} ثواني` : `نقاطك: ${ar(myScore)}`}
       />
     );
   }
@@ -604,7 +610,7 @@ export function ColorPlayer({ game, myId, send, secret = null }: { game: ColorSt
   }
 
   if (game.phase === "over") {
-    return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body={`من ${ar(game.total * 10)} – الترتيب على التلفزيون 📺`} />;
+    return <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />;
   }
 
   if (game.phase === "calibrate") {

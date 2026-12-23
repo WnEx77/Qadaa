@@ -95,7 +95,7 @@ export function GuessPlayer({ game, myId, send }: { game: GuessState; myId: stri
     return game.teams ? (
       <Center mood="wow" title="خلصت! 🏆" body={`فريقك جاب ${ar(game.teamScores[me.team ?? "a"])} – النتيجة على التلفزيون 📺`} />
     ) : (
-      <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body={`من ${ar(game.total * 10)} – الترتيب على التلفزيون 📺`} />
+      <Center mood="wow" title={`نقاطك: ${ar(myScore)}`} body="الترتيب على التلفزيون 📺" />
     );
   }
   if (game.phase === "ready" || !game.question) {

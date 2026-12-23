@@ -268,7 +268,11 @@ export default function TabooHost({
       right={
         <span className="flex items-center gap-2">
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-            دور {ar(turn + 1)} من {ar(totalTurns)}
+            {totalTurns <= 2
+              ? turn === 0
+                ? "دور الفريق الأول"
+                : "دور الفريق الثاني (الأخير)"
+              : `جولة ${ar(Math.floor(turn / 2) + 1)} من ${ar(Math.ceil(totalTurns / 2))}`}
           </span>
           <button
             type="button"

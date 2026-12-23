@@ -72,7 +72,7 @@ function PauseButton() {
       <button
         type="button"
         onClick={pause.toggle}
-        className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
+        className="rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee transition hover:bg-sand"
       >
         ⏸️ إيقاف مؤقت
       </button>

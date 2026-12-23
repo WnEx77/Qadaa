@@ -265,7 +265,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "color",
-      headline: best && best.score ? `👑 ${best.emoji} ${best.name} أقوى ذاكرة ألوان (${ar(best.score)} من ${ar(colors.length * 10)})` : undefined,
+      headline: best && best.score ? `👑 ${best.emoji} ${best.name} أقوى ذاكرة ألوان (${ar(best.score)} نقطة)` : undefined,
       teamScores,
       players: ranked.map((p) => ({ ...p, team: ctx.players.find((x) => x.id === p.id)?.team ?? "a" })),
       solo: true,
@@ -434,7 +434,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
                   {["🥇", "🥈", "🥉"][i] ?? ""} {p.emoji} {p.name}
                 </span>
                 <span className="font-display text-3xl">
-                  {ar(scores[p.id] ?? 0)} <span className="text-xl opacity-60">من {ar(colors.length * 10)}</span>
+                  {ar(scores[p.id] ?? 0)}
                 </span>
               </div>
             ))}

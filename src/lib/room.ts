@@ -92,6 +92,8 @@ export type BoardState = {
   } | null;
   answer: string | null;
   lastResult: { winner: TeamId | "none"; points: number; deltas?: Record<TeamId, number> } | null;
+  /** خلص وقت السؤال (الجوالات تبيّنه) */
+  timeUp?: boolean;
 };
 
 /** برا السالفة: اللي تشوفه الجوالات (الكلمة نفسها تنرسل لكل جوال على حدة) */

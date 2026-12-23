@@ -294,6 +294,8 @@ export default function FastestHost({
               </span>
             ))}
           </div>
+          {/* الكشف قصير: نخلي البلاغ عن السؤال اللي فات هنا بعد */}
+          {item && <ReportButton questionId={item.id} questionText={item.question} page="fastest" />}
         </div>
       ) : (
         <>

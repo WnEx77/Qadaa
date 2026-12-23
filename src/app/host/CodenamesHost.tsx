@@ -296,7 +296,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
                     </span>
                   )}
                   <span className="text-xl">
-                    {core.guessesLeft >= 25 ? "اختاروا من جوالاتكم" : `باقي ${ar(core.guessesLeft)} محاولات`} 📱
+                    {core.guessesLeft >= 25 ? "اختاروا من جوالاتكم" : core.guessesLeft === 1 ? "باقي محاولة وحدة" : core.guessesLeft === 2 ? "باقي محاولتين" : `باقي ${ar(core.guessesLeft)} محاولات`} 📱
                   </span>
                 </span>
               )}

@@ -395,7 +395,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
 
   return (
     <HostShell
-      title="🔟 توب ١٠"
+      title={size === 10 ? "🔟 توب ١٠" : `🏅 توب ${ar(size)}`}
       code={code}
       right={
         <span className="flex items-center gap-2">

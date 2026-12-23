@@ -377,7 +377,9 @@ export default function MafiaHost({
             <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium text-coffee">
               {core.phase === "roles"
                 ? "توزيع الأدوار"
-                : `الليلة ${ar(core.round)}`}{" "}
+                : core.phase === "night"
+                  ? `🌙 الليلة ${ar(core.round)}`
+                  : `☀️ اليوم ${ar(core.round)}`}{" "}
               – 👥 {ar(aliveCount)} عايشين
             </span>
             <button

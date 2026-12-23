@@ -639,7 +639,7 @@ const scenes: Record<string, React.ReactNode> = {
         <rect x="228" y="128" width="62" height="66" rx="10" fill={C.paper} />
         <rect x="236" y="140" width="46" height="14" rx="5" fill="#fff" />
       </g>
-      <text x="278" y="151" textAnchor="end" fontFamily="QDots, Lalezar" fontSize="11" fill={C.coffee}>
+      <text x="259" y="151" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="9.5" fill={C.coffee}>
         الأسد الملك
       </text>
       <path d="M242 172 L276 172" stroke={C.cardamom} strokeWidth="8" strokeLinecap="round" />
@@ -663,7 +663,7 @@ const scenes: Record<string, React.ReactNode> = {
       </text>
       {["محمد", "ماعز", "مفتاح"].map((w, i) => (
         <g key={w}>
-          <text x="290" y={104 + i * 28} textAnchor="end" fontFamily="QDots, Lalezar" fontSize="18" fill={C.coffee}>
+          <text x="244" y={104 + i * 28} textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="18" fill={C.coffee}>
             {w}
           </text>
           <path d={`M170 ${110 + i * 28} H292`} stroke={INK} strokeWidth="2" opacity="0.25" />
@@ -689,8 +689,8 @@ const scenes: Record<string, React.ReactNode> = {
         <path d="M235 150 L270 84" />
         <circle cx="235" cy="150" r="9" fill={C.shemagh} />
       </g>
-      <text x="166" y="176" fontSize="22">🥶</text>
-      <text x="282" y="176" fontSize="22">🥵</text>
+      <text x="178" y="178" textAnchor="middle" fontSize="22">🥶</text>
+      <text x="296" y="178" textAnchor="middle" fontSize="22">🥵</text>
       <D x={18} y={44} w={122} mood="think" />
     </>
   ),
@@ -741,7 +741,7 @@ const scenes: Record<string, React.ReactNode> = {
         <rect x="140" y="26" width="18" height="112" rx="9" fill="#C98F2A" />
         <rect x="292" y="26" width="18" height="112" rx="9" fill="#C98F2A" />
       </g>
-      <text x="282" y="72" textAnchor="end" fontFamily="QDots, Lalezar" fontSize="22" fill={C.coffee}>
+      <text x="225" y="72" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.coffee}>
         الصبر مفتاح
       </text>
       <text x="236" y="108" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="30" fill={C.shemagh}>

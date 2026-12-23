@@ -50,11 +50,11 @@ export function Center({
   );
 }
 
-export function PickingView() {
+export function PickingView({ starting = false }: { starting?: boolean }) {
   return (
     <Center
       mood="think"
-      title="نختار اللعبة… 🎲"
+      title={starting ? "دلّول يجهّز اللعبة… 🎲" : "نختار اللعبة… 🎲"}
       body="عيونكم على التلفزيون."
     />
   );
@@ -290,10 +290,16 @@ export function BoardPlayer({
       : game.phase === "pick"
       ? `دور ${name(game.turn)} يختارون`
       : game.phase === "question"
-        ? `${name(game.turn)} يجاوبون`
+        ? game.timeUp
+          ? "⏰ خلص الوقت!"
+          : `${name(game.turn)} يجاوبون`
         : game.lastResult?.winner && game.lastResult.winner !== "none"
-          ? `${name(game.lastResult.winner)} +${ar(game.lastResult.points)} 🔥`
+          ? game.lastResult.winner !== game.turn
+            ? `${name(game.lastResult.winner)} سرقوها 🦊 +${ar(game.lastResult.points)}`
+            : `${name(game.lastResult.winner)} +${ar(game.lastResult.points)} 🔥`
           : "محد جابها 😅";
+  // الحفرة أو كل شي أو لا شي: نقاط انخصمت من فريق
+  const lost = (["a", "b"] as TeamId[]).filter((t) => (game.lastResult?.deltas?.[t] ?? 0) < 0);
 
   return (
     <>
@@ -305,7 +311,11 @@ export function BoardPlayer({
       <Center
         mood={game.phase === "reveal" ? "wow" : "think"}
         title={title}
-        body="عيونكم على التلفزيون 📺"
+        body={
+          game.phase === "reveal" && lost.length
+            ? lost.map((t) => `${name(t)} −${ar(-(game.lastResult!.deltas![t]))}`).join(" · ") + " 🕳️"
+            : "عيونكم على التلفزيون 📺"
+        }
       />
       {scores}
     </>
@@ -903,7 +913,9 @@ export function Top10Player({
           body={
             iAmOut && game.phase === "guess"
               ? `غلطت ${ar(game.maxStrikes)} مرات. ترجع تلعب الجولة الجاية`
-              : (lastLine ?? "فكّر بجوابك للدور الجاي 🧠")
+              : game.phase === "roundEnd"
+                ? "القائمة كاملة على التلفزيون 📺"
+                : (lastLine ?? "فكّر بجوابك للدور الجاي 🧠")
           }
         />
       )}
@@ -1277,7 +1289,11 @@ export function HivePlayer({
               sfx.buzz();
               send({ type: "buzz", from: myId, seq: game.seq });
             }}
-            className="pop-in grid flex-1 place-items-center rounded-full bg-shemagh font-display text-6xl text-white shadow-[0_10px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-[0_5px_0_var(--color-shemagh-dark)] disabled:opacity-40"
+            className={`pop-in grid flex-1 place-items-center rounded-full font-display text-6xl ${
+              myTeamTried
+                ? "bg-sand text-4xl text-coffee/60"
+                : "bg-shemagh text-white shadow-[0_10px_0_var(--color-shemagh-dark)] active:translate-y-1 active:shadow-[0_5px_0_var(--color-shemagh-dark)] disabled:opacity-40"
+            }`}
           >
             {myTeamTried
               ? "فريقك جرّب 😅"
@@ -1412,7 +1428,11 @@ export function MafiaPlayer({
   // الدور ينفتح بخطوة وحدة بس، ويتسكّر لحاله أول ما تتغير المرحلة
   const [peekIn, setPeekIn] = useState<string | null>(null);
   const peek = peekIn === stepKey;
-  const setPeek = (v: boolean) => setPeekIn(v ? stepKey : null);
+  const [sawRole, setSawRole] = useState(false);
+  const setPeek = (v: boolean) => {
+    setPeekIn(v ? stepKey : null);
+    if (v) setSawRole(true);
+  };
   // بمرحلة توزيع الأدوار تنفتح بضغطة؛ بعدها بس وأنت ضاغط مطوّل
   const hold = game.phase !== "roles";
 
@@ -1497,7 +1517,7 @@ export function MafiaPlayer({
         {roleCard}
         <button
           type="button"
-          disabled={game.readyIds.includes(myId)}
+          disabled={game.readyIds.includes(myId) || !sawRole}
           onClick={() => {
             setPeek(false);
             send({ type: "ready", from: myId });
@@ -1506,7 +1526,9 @@ export function MafiaPlayer({
         >
           {game.readyIds.includes(myId)
             ? "تمام ✅ ننتظر الباقين"
-            : "✅ شفت دوري"}
+            : sawRole
+              ? "✅ شفت دوري"
+              : "افتح دورك أول 👆"}
         </button>
       </>
     );

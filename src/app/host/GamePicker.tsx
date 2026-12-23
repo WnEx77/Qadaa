@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/components/Dialogs";
 import { ask } from "@/components/Dialogs";
 import { useEffect, useState } from "react";
 import { type Category, fetchCategories } from "@/lib/questions";
@@ -70,7 +71,7 @@ const GAMES: {
     kind: "board",
     scene: "board",
     title: "لوحة التحدي",
-    desc: "٤ أو ٦ فئات × ٦ أسئلة، وكل فريق يختار بدوره. وقبل اللعب كل فريق يختار ٣ وسائل من ٩: دبّلها، الحفرة، الدرع، اتصال بصديق…",
+    desc: "٤ أو ٦ فئات × ٦ أسئلة، وكل فريق يختار بدوره. وقبل اللعب كل فريق يختار وسائله من ٩: دبّلها، الحفرة، الدرع، اتصال بصديق…",
     who: "👥 فريقين",
     min: 2,
     bg: "bg-saffron",
@@ -291,14 +292,13 @@ export default function GamePicker({
       .catch(() => setError(true));
   }, []);
 
-  const toggle = (id: string) =>
-    setPicked((p) =>
-      p.includes(id)
-        ? p.filter((x) => x !== id)
-        : p.length < catCount
-          ? [...p, id]
-          : p,
-    );
+  const toggle = (id: string) => {
+    if (!picked.includes(id) && picked.length >= catCount) {
+      toast({ title: `اخترتوا ${ar(catCount)} فئات، شيلوا وحدة عشان تختارون غيرها`, mood: "think" });
+      return;
+    }
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < catCount ? [...p, id] : p));
+  };
 
   return (
     <HostShell title="وش نلعب؟ 🎯" code={code}>
