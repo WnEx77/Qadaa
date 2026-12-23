@@ -122,7 +122,11 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       label: "كم جولة؟",
       hint: "كل جولة كلمة جديدة وبرا السالفة جديد، والنقاط تتجمع",
       def: 3,
-      choices: nums("جولة", "جولتين", "جولات", 1, 3, 5),
+      choices: [
+        { value: 1, label: "جولة وحدة" },
+        { value: 3, label: "٣ جولات" },
+        { value: 5, label: "٥ جولات" },
+      ],
     },
   ],
   taboo: [
