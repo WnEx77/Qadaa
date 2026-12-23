@@ -86,6 +86,11 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
 
   // نسخة قبل آخر حكم: «تراجع» يرجعها، وتنمسح مع المثل الجاي
   const [undoSnap, setUndoSnap] = useState<Core | null>(null);
+  // لو فيه حكم يتراجع عنه، الكشف ما ينتقل لحاله: ينتظر «المثل الجاي» عشان يلحق المقدّم يتراجع
+  const undoRef = useRef<Core | null>(null);
+  useEffect(() => {
+    undoRef.current = undoSnap;
+  }, [undoSnap]);
   const undo = () => {
     if (!undoSnap) return;
     endsAt.current = gameNow() + (answerSeconds || 0) * 1000;
@@ -167,7 +172,7 @@ export default function ProverbHost({ ctx, code, options }: { ctx: HostContext; 
         // خلص الوقت: ما ننتقل لحالنا، الشاشة أو المقدّم يقررون
         sfx.tick();
         setCore((x) => (x.phase === phase ? { ...x, timeUp: true } : x));
-      } else if (phase === "reveal") next();
+      } else if (phase === "reveal" && !undoRef.current) next();
     }, 200);
     return () => clearInterval(t);
   }, [list, core.phase, core.seq, core.index, openSeconds, answerSeconds, reveal, verdict, next]);

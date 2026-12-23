@@ -147,6 +147,9 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
     if (describerId && phase !== "ready") sendPrivate(describerId, { kind: "color-target", round: rid, target });
   }, [describerId, phase, rid, target, sendPrivate]);
 
+  // لو الواصف ما كتب وصف وخلص وقته، نتخطّى هاللون (next معرّفة تحت)
+  const skipRef = useRef<() => void>(() => {});
+
   // المؤقتات: استعدوا ← اللون ← الاختيار
   useEffect(() => {
     if (phase !== "ready" && phase !== "show" && phase !== "clue" && phase !== "pick") return;
@@ -163,7 +166,10 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
       } else if (phase === "ready") {
         setSecsLeft(showSecs);
         setPhase("show");
-      } else if (phase === "show" || phase === "clue") {
+      } else if (phase === "clue") {
+        // ما وصل وصف: ما فيه شي يطلّعونه، نروح للون الجاي
+        skipRef.current();
+      } else if (phase === "show") {
         sfx.whoosh();
         setSecsLeft(pickSecs);
         setPhase("pick");
@@ -185,6 +191,10 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
     setIndex((i) => i + 1);
     setPhase("ready");
   }, [index, colors.length]);
+
+  useEffect(() => {
+    skipRef.current = next;
+  }, [next]);
 
   // اللون الجاي يجي لحاله بعد شوي
   useEffect(() => {
@@ -325,6 +335,10 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
           <Dallool mood="think" className="h-[190px] w-[160px]" />
           <h1 className="font-display text-[clamp(40px,5.5vw,76px)] leading-tight">{nameOf(describerId)} يشوف اللون بجواله ويوصفه… 🗣️</h1>
           <span className="rounded-full bg-white px-5 py-2 font-display text-3xl">⏱️ {ar(secsLeft)}</span>
+          <button type="button" onClick={next} className="text-[16px] opacity-70">
+            ⏭️ تخطّى هاللون
+          </button>
+          <span className="text-[15px] opacity-60">لو ما وصل وصف قبل ما يخلص الوقت، نروح للون الجاي</span>
         </div>
       )}
 

@@ -15,6 +15,7 @@ export function SendBox({
   max = 60,
   disabled = false,
   keepText = false,
+  check,
 }: {
   placeholder: string;
   button: string;
@@ -22,15 +23,19 @@ export function SendBox({
   max?: number;
   disabled?: boolean;
   keepText?: boolean;
+  /** يرجّع رسالة لو النص ما ينقبل */
+  check?: (text: string) => string | null;
 }) {
   const [text, setText] = useState("");
+  const problem = text.trim() && check ? check(text.trim()) : null;
   return (
+    <div className="flex flex-col gap-1">
     <form
       className="flex gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         const t = text.trim();
-        if (!t || disabled) return;
+        if (!t || disabled || problem) return;
         sfx.pop();
         onSend(t);
         if (!keepText) setText("");
@@ -47,14 +52,19 @@ export function SendBox({
       />
       <button
         type="submit"
-        disabled={disabled || !text.trim()}
+        disabled={disabled || !text.trim() || !!problem}
         className="shrink-0 rounded-[18px] bg-cardamom px-5 font-display text-2xl text-white shadow-[0_4px_0_#2c7a37] active:translate-y-1 active:shadow-none disabled:opacity-40"
       >
         {button}
       </button>
     </form>
+    {problem && <span className="text-center font-medium text-shemagh">{problem}</span>}
+    </div>
   );
 }
+
+/** على نفس الموجة: التلميح بدون أرقام (رقم يكشف مكان الهدف على طول) */
+export const HAS_DIGITS = /[0-9٠-٩۰-۹٪%]/;
 
 export function EmojiPlayer({ game, myId, send }: { game: EmojiState; myId: string; send: Send }) {
   const me = game.players.find((p) => p.id === myId);
@@ -437,6 +447,7 @@ export function WavePlayer({ game, secret, myId, send }: { game: WaveState; secr
             placeholder="تلميحك (مثال: شاي الصبح)"
             button="أرسل"
             max={40}
+            check={(t) => (HAS_DIGITS.test(t) ? "بدون أرقام 🙅 اكتبها بكلمات توصّلهم" : null)}
             onSend={(text) => {
               setSent(game.rid);
               send({ type: "wave-clue", from: myId, rid: game.rid, text });

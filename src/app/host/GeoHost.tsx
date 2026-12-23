@@ -65,9 +65,10 @@ export default function GeoHost({
     count: opt("geo", options, "count"),
     pickSecs: opt("geo", options, "seconds"),
     modes: REGIONS[opt("geo", options, "region")] ?? REGIONS[1],
+    labels: opt("geo", options, "labels") === 1,
     players: ctx.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
   }));
-  const { count, pickSecs, modes, players } = setup;
+  const { count, pickSecs, modes, players, labels: LABELS } = setup;
   const [places, setPlaces] = useState<GeoPlace[] | null>(preload ?? null);
   const [loadError, setLoadError] = useState("");
   const [index, setIndex] = useState(0);
@@ -218,6 +219,7 @@ export default function GeoHost({
       submittedIds: Object.keys(guesses),
       credit: place?.credit ?? null,
       map: M.id,
+      labels: LABELS,
       answer: shown && place ? { lat: place.lat, lng: place.lng, place: place.place } : null,
       guesses: shown ? guesses : null,
       km: shown ? km : null,

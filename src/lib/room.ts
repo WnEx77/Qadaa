@@ -325,6 +325,8 @@ export type GeoState = {
   credit: string | null;
   /** أي خريطة: السعودية أو الخليج أو العالم */
   map: "saudi" | "gulf" | "world";
+  /** أسماء المدن على خريطة الجوال وقت التخمين */
+  labels?: boolean;
   /** بعد الكشف: المكان الصح وتخمينات الكل */
   answer: { lat: number; lng: number; place: string } | null;
   guesses: Record<string, { lat: number; lng: number }> | null;

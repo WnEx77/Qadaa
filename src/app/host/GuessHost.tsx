@@ -243,7 +243,7 @@ export default function GuessHost({
     <span className="flex items-center gap-2">
       {teamPlay && (
         <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          {teamName("a")} {ar(teamScores.a)} · {ar(teamScores.b)} {teamName("b")}
+          {teamName("a")} {ar(teamScores.a)} – {ar(teamScores.b)} {teamName("b")}
         </span>
       )}
       <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
@@ -373,8 +373,8 @@ export default function GuessHost({
                     <span className="flex shrink-0 flex-col items-end">
                       <span className="font-display text-2xl">
                         {has ? bigText(guesses[p.id]) : "😴"}{" "}
-                        <span className="text-lg opacity-60">
-                          · <span dir="ltr">+{ar(points[p.id] ?? 0)}</span>
+                        <span className="ms-1 rounded-full bg-sand px-2 py-0.5 text-lg">
+                          <span dir="ltr">+{ar(points[p.id] ?? 0)}</span>
                         </span>
                       </span>
                       {has && <span className="text-[14px] opacity-70">{offText(guesses[p.id], q.answer)}</span>}

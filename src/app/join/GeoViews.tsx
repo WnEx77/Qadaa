@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import SaudiMap, { Pin, Star, fullView, useMapGestures } from "@/components/SaudiMap";
+import { useEffect, useRef, useState } from "react";
+import SaudiMap, { Pin, Star, fullView, snapToCity, useMapGestures, type View } from "@/components/SaudiMap";
 import { type GeoMap, type LatLng, kmText, mapOf, toLatLng, toXY } from "@/lib/geo";
 import { type GeoState, type PlayerAction, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
@@ -10,13 +10,37 @@ import { Center } from "./PlayerViews";
 type Send = (a: PlayerAction) => void;
 
 /** خريطة الجوال: حرّك بإصبع، كبّر بإصبعين، والمسة تحط الدبوس */
-function PinMap({ map, onPick }: { map: GeoMap; onPick: (p: LatLng) => void }) {
+function PinMap({
+  map,
+  onPick,
+  labels,
+  secsLeft,
+}: {
+  map: GeoMap;
+  onPick: (p: LatLng) => void;
+  labels: boolean;
+  secsLeft: number;
+}) {
   const [pin, setPin] = useState<{ x: number; y: number } | null>(null);
+  const [px, setPx] = useState(360);
+  const at = useRef<{ view: View | null; px: number }>({ view: null, px: 360 });
   const { view, svg, handlers, zoomButton } = useMapGestures((x, y) => {
-    setPin({ x, y });
+    const v = at.current.view;
+    setPin(v ? snapToCity(x, y, map, v, v.w / Math.max(200, at.current.px), labels) : { x, y });
     sfx.pop();
   }, map);
-  const [px, setPx] = useState(360);
+  useEffect(() => {
+    at.current = { view, px };
+  }, [view, px]);
+
+  // حطّ دبوس وما ثبّت: آخر ثانيتين ينرسل لحاله بدل ما ياخذ صفر
+  const sent = useRef(false);
+  useEffect(() => {
+    if (pin && !sent.current && secsLeft > 0 && secsLeft <= 2) {
+      sent.current = true;
+      onPick(toLatLng(pin.x, pin.y, map));
+    }
+  }, [pin, secsLeft, onPick, map]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -26,7 +50,7 @@ function PinMap({ map, onPick }: { map: GeoMap; onPick: (p: LatLng) => void }) {
           if (el && Math.abs(el.clientWidth - px) > 4) setPx(el.clientWidth);
         }}
       >
-        <SaudiMap map={map} view={view} pxWidth={px} svgRef={svg} className="absolute inset-0 h-full w-full touch-none select-none" {...handlers}>
+        <SaudiMap map={map} view={view} pxWidth={px} svgRef={svg} labels={labels} className="absolute inset-0 h-full w-full touch-none select-none" {...handlers}>
           {(k) => pin && <Pin x={pin.x} y={pin.y} k={k * 1.3} />}
         </SaudiMap>
         <div className="absolute bottom-2 left-2 flex flex-col gap-2">
@@ -46,7 +70,11 @@ function PinMap({ map, onPick }: { map: GeoMap; onPick: (p: LatLng) => void }) {
       <button
         type="button"
         disabled={!pin}
-        onClick={() => pin && onPick(toLatLng(pin.x, pin.y, map))}
+        onClick={() => {
+          if (!pin || sent.current) return;
+          sent.current = true;
+          onPick(toLatLng(pin.x, pin.y, map));
+        }}
         className="h-16 shrink-0 rounded-[20px] bg-cardamom font-display text-3xl text-white shadow-[0_5px_0_#2c7a37] transition active:translate-y-1 active:shadow-none disabled:opacity-40"
       >
         ثبّت 📍
@@ -127,6 +155,8 @@ export function GeoPlayer({ game, myId, send }: { game: GeoState; myId: string; 
           <PinMap
             key={game.rid}
             map={M}
+            labels={game.labels ?? false}
+            secsLeft={game.secsLeft}
             onPick={(p) => {
               setPicked({ rid: game.rid, p });
               send({ type: "geo-pick", from: myId, rid: game.rid, lat: p.lat, lng: p.lng });

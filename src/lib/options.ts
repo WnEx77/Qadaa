@@ -382,6 +382,17 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       def: 45,
       choices: secs(30, 45, 60),
     },
+    {
+      group: "rules",
+      key: "labels",
+      label: "أسماء المدن على خريطة الجوال",
+      hint: "الأسماء تسهّلها مرة، ومرات تكشف الجواب (مثل صورة الكويت واسم الكويت على الخريطة)",
+      def: 0,
+      choices: [
+        { value: 0, label: "🙈 بدون أسماء" },
+        { value: 1, label: "🏷️ مع الأسماء" },
+      ],
+    },
   ],
   emoji: [
     {

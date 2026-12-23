@@ -30,9 +30,10 @@ export const MODE_LABELS: Record<GuessMode, string> = { saudi: "🇸🇦 الس�
 export const ratioOff = (guess: number, answer: number) =>
   guess > 0 && answer > 0 ? Math.max(guess / answer, answer / guess) : Infinity;
 
-/** النقاط حسب القرب: ٥٪ = ١٠، ١٠٪ = ٨، ٢٥٪ = ٦، ٥٠٪ = ٤، الضعف = ٢ */
+/** النقاط حسب القرب: بالضبط = ١٢، ٥٪ = ١٠، ١٠٪ = ٨، ٢٥٪ = ٦، ٥٠٪ = ٤، الضعف = ٢ */
 export function guessScore(guess: number, answer: number) {
   const r = ratioOff(guess, answer);
+  if (r <= 1.005) return 12;
   if (r <= 1.05) return 10;
   if (r <= 1.1) return 8;
   if (r <= 1.25) return 6;
@@ -61,7 +62,8 @@ export function offText(guess: number, answer: number) {
   if (r <= 1.005) return "بالضبط! 🎯";
   const dir = guess > answer ? "أكثر" : "أقل";
   if (r >= 2) return `${dir} بـ×${ar(r, r >= 10 ? 0 : 1)}`;
-  return `${dir} بـ${ar(Math.round((r - 1) * 100), 0)}٪`;
+  // النسبة من الجواب الصح (٣٢ والجواب ٤٨ = أقل بـ٣٣٪)
+  return `${dir} بـ${ar(Math.round((Math.abs(guess - answer) / answer) * 100), 0)}٪`;
 }
 
 /** يقرأ الرقم من الجوال: أرقام عربية أو إنجليزية، وفواصل */

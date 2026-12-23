@@ -147,7 +147,7 @@ export default function WaveHost({ ctx, code, options, preload }: { ctx: HostCon
       if (!round || !players.some((x) => x.id === a.from)) return;
       if (a.type === "wave-clue" && a.rid === rid && phaseRef.current === "clue" && a.from === round.giver) {
         const text = String(a.text ?? "").trim().slice(0, 40);
-        if (!text) return;
+        if (!text || /[0-9٠-٩۰-۹٪%]/.test(text)) return;
         phaseRef.current = "guess";
         setClue(text);
         sfx.whoosh();

@@ -20,9 +20,12 @@ export default function SaudiMap({
   className = "",
   svgRef,
   map: M = MAPS.saudi,
+  labels = true,
   ...handlers
 }: {
   map?: GeoMap;
+  /** أسماء المدن (النقاط تبقى) */
+  labels?: boolean;
   view: View;
   /** عرض الخريطة على الشاشة بالبكسل (تقريباً) لحساب حجم الأسماء */
   pxWidth: number;
@@ -31,8 +34,6 @@ export default function SaudiMap({
   svgRef?: React.Ref<SVGSVGElement>;
 } & Omit<React.SVGProps<SVGSVGElement>, "children">) {
   const k = view.w / Math.max(200, pxWidth);
-  const zoom = M.W / view.w;
-  const show = (tier: number) => tier === 1 || (tier === 2 && zoom >= M.tierZoom[0]) || (tier === 3 && zoom >= M.tierZoom[1]);
   return (
     <svg
       ref={svgRef}
@@ -49,10 +50,10 @@ export default function SaudiMap({
       {M.regions.map((d, i) => (
         <path key={`r${i}`} d={d} fill="#fff6e9" stroke="#c9951a" strokeWidth={M.id === "world" ? 0.8 : 1.4} vectorEffect="non-scaling-stroke" />
       ))}
-      {M.cities.filter((c) => show(c.tier)).map((c) => (
-        <g key={c.name}>
+      {visibleCities(M, view).map((c) => (
+        <g key={c.name} pointerEvents="none">
           <circle cx={c.x} cy={c.y} r={(c.tier === 1 ? 4 : 3) * k} fill="#3b2418" />
-          <text
+          {labels && <text
             x={c.x}
             y={c.y - 7 * k}
             fontSize={(c.tier === 1 ? 15 : 12.5) * k}
@@ -65,12 +66,41 @@ export default function SaudiMap({
             fontWeight={c.tier === 1 ? 700 : 500}
           >
             {c.name}
-          </text>
+          </text>}
         </g>
       ))}
       {children?.(k)}
     </svg>
   );
+}
+
+/** المدن اللي تبان على هالتكبير */
+export function visibleCities(M: GeoMap, view: View) {
+  const zoom = M.W / view.w;
+  const show = (tier: number) => tier === 1 || (tier === 2 && zoom >= M.tierZoom[0]) || (tier === 3 && zoom >= M.tierZoom[1]);
+  return M.cities.filter((c) => show(c.tier));
+}
+
+/**
+ * لمسة قريبة من مدينة (على نقطتها أو اسمها) تنحط على المدينة نفسها،
+ * عشان اللي يضغط على اسم «الكويت» ما ينحط دبوسه فوقها بمسافة.
+ */
+export function snapToCity(x: number, y: number, M: GeoMap, view: View, k: number, labels: boolean) {
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (const c of visibleCities(M, view)) {
+    const onDot = Math.hypot(x - c.x, y - c.y) / k;
+    // الاسم فوق النقطة: مستطيل تقريبي عرضه حسب طول الاسم
+    const w = (c.name.length * (c.tier === 1 ? 8 : 7)) / 2;
+    const onLabel =
+      labels && Math.abs(x - c.x) / k <= w && (c.y - y) / k >= 2 && (c.y - y) / k <= 22 ? 0 : Infinity;
+    const d = Math.min(onDot <= 12 ? onDot : Infinity, onLabel);
+    if (d < bestD) {
+      bestD = d;
+      best = { x: c.x, y: c.y };
+    }
+  }
+  return best ?? { x, y };
 }
 
 /** علامة دبوس فوق الخريطة */

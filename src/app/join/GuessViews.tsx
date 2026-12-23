@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { bigText, guessScore, offText, parseNumber } from "@/lib/guess";
 import { type GuessState, type PlayerAction, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
@@ -16,18 +16,28 @@ const MULTS = [
 ];
 
 /** خانة الرقم مع أزرار ألف ومليون ومليار عشان ما يعد الأصفار */
-function GuessInput({ unit, onSend }: { unit: string; onSend: (v: number) => void }) {
+function GuessInput({ unit, onSend, secsLeft }: { unit: string; onSend: (v: number) => void; secsLeft: number }) {
   const [raw, setRaw] = useState("");
   const [mult, setMult] = useState(1);
   const base = parseNumber(raw);
   const value = base !== null ? base * mult : null;
+
+  // كتب رقم وما ثبّت: آخر ثانيتين ينرسل لحاله بدل ما ياخذ صفر
+  const sent = useRef(false);
+  useEffect(() => {
+    if (value !== null && !sent.current && secsLeft > 0 && secsLeft <= 2) {
+      sent.current = true;
+      onSend(value);
+    }
+  }, [value, secsLeft, onSend]);
 
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (value === null) return;
+        if (value === null || sent.current) return;
+        sent.current = true;
         sfx.pop();
         onSend(value);
       }}
@@ -139,6 +149,7 @@ export function GuessPlayer({ game, myId, send }: { game: GuessState; myId: stri
         <GuessInput
           key={game.rid}
           unit={game.question.unit}
+          secsLeft={game.secsLeft}
           onSend={(v) => {
             setPicked({ rid: game.rid, v });
             send({ type: "guess-pick", from: myId, rid: game.rid, value: v });
