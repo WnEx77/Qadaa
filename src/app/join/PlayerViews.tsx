@@ -1,5 +1,6 @@
 "use client";
 
+import { clueHitsBoard } from "@/lib/codenames-clue";
 import { sfx } from "@/lib/sound";
 import { useState, type MouseEvent as ReactMouseEvent } from "react";
 import Dallool from "@/components/Dallool";
@@ -1024,6 +1025,7 @@ export function CodenamesPlayer({
   const myTurn = game.turn === myTeam;
   const canPick = game.phase === "guess" && myTurn && !amSpy;
   const [word, setWord] = useState("");
+  const clueHit = clueHitsBoard(word, game.words, game.revealed);
   const [count, setCount] = useState(1);
   const [sel, setSel] = useState<number | null>(null);
   const colors = game.key ?? (amSpy ? keyColors : null);
@@ -1058,7 +1060,7 @@ export function CodenamesPlayer({
             className="flex flex-col gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!word.trim()) return;
+              if (!word.trim() || clueHit) return;
               navigator.vibrate?.(30);
               send({ type: "cn-clue", from: myId, word: word.trim(), count });
             }}
@@ -1073,6 +1075,11 @@ export function CodenamesPlayer({
               placeholder="التلميح…"
               className="h-14 rounded-2xl bg-white px-4 text-center text-2xl outline-none focus:ring-[3px] focus:ring-coffee"
             />
+            {clueHit && (
+              <span className="text-center font-medium text-shemagh">
+                «{clueHit}» كلمة باللوحة 🙅 اختر تلميح ثاني
+              </span>
+            )}
             <div className="flex items-center justify-between gap-1">
               {[1, 2, 3, 4, 5, 0].map((n) => (
                 <button
@@ -1087,7 +1094,7 @@ export function CodenamesPlayer({
             </div>
             <button
               type="submit"
-              disabled={!word.trim()}
+              disabled={!word.trim() || !!clueHit}
               className="h-14 rounded-[18px] bg-shemagh font-display text-2xl text-white disabled:opacity-50"
             >
               أرسل التلميح 📣
@@ -1516,14 +1523,17 @@ export function MafiaPlayer({
           ? others.filter((p) => p.id !== myId)
           : role === "doctor"
             ? others
-            : [];
+            : // المواطن يختار بعد (ما له أثر) عشان الكل يضغط بنفس الوقت وما ينعرف مين له دور
+              others.filter((p) => p.id !== myId);
     const verb =
       role === "mafia"
         ? "مين تطلّعون الليلة؟ 🔪"
         : role === "doctor"
           ? "مين تحمي الليلة؟ 🩺"
-          : "مين تحقق معه؟ 🔎";
-    if (role === "citizen" || acted) {
+          : role === "detective"
+            ? "مين تحقق معه؟ 🔎"
+            : "مين تشك فيه؟ 🤔";
+    if (acted) {
       return (
         <>
           <Center
@@ -1548,6 +1558,7 @@ export function MafiaPlayer({
               onClick={() => {
                 setDone(stepKey);
                 navigator.vibrate?.(30);
+                if (role === "citizen") return;
                 send({
                   type: "mafia-night",
                   from: myId,

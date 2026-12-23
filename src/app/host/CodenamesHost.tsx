@@ -1,5 +1,6 @@
 "use client";
 
+import { clueHitsBoard } from "@/lib/codenames-clue";
 import { fmtClock } from "@/lib/room";
 import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
@@ -113,7 +114,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
         setCore((c) => {
           if (c.phase !== "clue" || spies[c.turn] !== a.from) return c;
           const word = a.word.trim().slice(0, 20);
-          if (!word) return c;
+          if (!word || clueHitsBoard(word, words, c.revealed)) return c;
           const count = Math.max(0, Math.min(9, Math.round(a.count)));
           return { ...c, phase: "guess", clue: { word, count }, guessesLeft: count === 0 ? 25 : count + 1 };
         });
@@ -127,7 +128,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
       }
     });
     return () => onAction(null);
-  }, [onAction, pick]);
+  }, [onAction, pick, words]);
 
   const left = remaining(core.revealed);
 

@@ -45,7 +45,11 @@ export default function ResultsHost({
       : [];
   const ranked = results.players.slice(0, 8);
   // محد ياخذ الكأس لو الكل صفر (مثل لما تنتهي اللعبة قبل وقتها)
-  const champ = ranked[0]?.score > 0 ? ranked[0] : undefined;
+  // ولو تعادل الأول مع الثاني ما فيه بطل واحد
+  const champ =
+    ranked[0]?.score > 0 && ranked[1]?.score !== ranked[0].score ? ranked[0] : undefined;
+  /** المركز الحقيقي: المتعادلين ياخذون نفس الميدالية */
+  const place = (i: number) => ranked.findIndex((p) => p.score === ranked[i].score);
 
   return (
     <HostShell title={GAME_TITLES[results.kind]}>
@@ -56,7 +60,9 @@ export default function ResultsHost({
               (results.solo
                 ? champ
                   ? `كفو يا ${champ.name}! 🎉`
-                  : "انتهت اللعبة 🎉"
+                  : ranked[0]?.score > 0
+                    ? "تعادل على المركز الأول! 🤝"
+                    : "انتهت اللعبة 🎉"
                 : w === "none"
                   ? "محد وصّلها هالمرة 😅"
                   : w === "tie"
@@ -76,7 +82,7 @@ export default function ResultsHost({
             {ranked.map((p, i) => (
               <div
                 key={(p.id ?? p.name) + i}
-                className={`pop-in flex items-center justify-between gap-6 rounded-[22px] px-6 py-3 ${i === 0 ? "-rotate-1 bg-saffron" : i === 1 ? "rotate-1 bg-mint" : i === 2 ? "bg-rose" : "bg-white"}`}
+                className={`pop-in flex items-center justify-between gap-6 rounded-[22px] px-6 py-3 ${place(i) === 0 ? "-rotate-1 bg-saffron" : place(i) === 1 ? "rotate-1 bg-mint" : place(i) === 2 ? "bg-rose" : "bg-white"}`}
                 style={{ animationDelay: `${i * 90}ms` }}
               >
                 <span className="font-display text-3xl">
@@ -85,7 +91,7 @@ export default function ResultsHost({
                       ? "🏆"
                       : "💀"
                     : p.score > 0
-                      ? (MEDALS[i] ?? `${ar(i + 1)}.`)
+                      ? (MEDALS[place(i)] ?? `${ar(place(i) + 1)}.`)
                       : ""}{" "}
                   {p.emoji} {p.name}
                 </span>

@@ -191,12 +191,16 @@ export default function WhoisHost({
 
   const finishGame = () => {
     const score = (id: string) => titles[id]?.length ?? 0;
-    const best = [...players].sort((a, b) => score(b.id) - score(a.id))[0];
+    const sorted = [...players].sort((a, b) => score(b.id) - score(a.id));
+    const best = sorted[0];
+    const tied = sorted.length > 1 && score(sorted[1].id) === score(best?.id ?? "");
     const teamScores: Record<TeamId, number> = { a: 0, b: 0 };
     finish({
       kind: "whois",
       headline:
-        best && score(best.id)
+        best && score(best.id) && tied
+          ? `🤝 تعادل! كل واحد أخذ ${titlesWord(score(best.id))}`
+          : best && score(best.id)
           ? `👑 ${best.emoji} ${best.name} أخذ ${titlesWord(score(best.id))}`
           : undefined,
       teamScores,

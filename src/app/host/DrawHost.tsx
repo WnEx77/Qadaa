@@ -442,9 +442,9 @@ export default function DrawHost({
       {phase === "choose" && (
         <RoundSplash key={turn.round} text={`دور ${drawer} يرسم`} />
       )}
-      <div className="flex flex-1 flex-wrap items-start justify-center gap-5">
-        {/* اللوحة */}
-        <div className="flex flex-col items-center gap-3">
+      <div className="flex flex-1 flex-col items-stretch justify-center gap-5 md:flex-row md:items-start">
+        {/* اللوحة: تاخذ اللي يبقى بعد العمود الجانبي، عشان التخمينات والنقاط تبان دايم */}
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-3">
           <div className="flex w-full items-center justify-between gap-3">
             <span className="font-display text-3xl">
               {phase === "reveal" ? (
@@ -467,16 +467,14 @@ export default function DrawHost({
               </span>
             )}
           </div>
-          <div className="relative">
+          <div className="relative flex w-full justify-center">
             <canvas
               ref={canvasRef}
               width={1200}
               height={900}
               className="block rounded-[24px] bg-white shadow-[0_6px_0_rgba(59,36,24,0.15)]"
               style={{
-                width:
-                  "min(calc(100vw - 420px), calc((100dvh - 230px) * 4 / 3))",
-                minWidth: "min(100%, 480px)",
+                width: "min(100%, calc((100dvh - 230px) * 4 / 3))",
                 aspectRatio: "4 / 3",
               }}
               aria-label={`رسمة ${drawer}`}
@@ -502,7 +500,7 @@ export default function DrawHost({
         </div>
 
         {/* الجانب: مين عرفها والتخمينات والنقاط */}
-        <aside className="flex w-[290px] flex-col gap-4">
+        <aside className="flex w-full flex-col gap-4 md:w-[260px] md:flex-none xl:w-[290px]">
           <div className="flex flex-col gap-2 rounded-[22px] bg-white p-4">
             <span className="font-display text-2xl">💬 التخمينات</span>
             {feed.length === 0 && (
