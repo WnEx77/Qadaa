@@ -536,7 +536,7 @@ export function ProverbPlayer({
 /* ———————————— تذكّر اللون ———————————— */
 
 /** منتقي لون باللمس: مربع للتشبّع والسطوع، وشريط للدرجة */
-function ColorPicker({ onPick }: { onPick: (c: Hsb) => void }) {
+export function ColorPicker({ onPick }: { onPick: (c: Hsb) => void }) {
   const [c, setC] = useState<Hsb>(() => ({ h: Math.floor(Math.random() * 360), s: 50, b: 50 }));
   const drag = (el: HTMLElement, e: React.PointerEvent, fn: (x: number, y: number) => void) => {
     const r = el.getBoundingClientRect();

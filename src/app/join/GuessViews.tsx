@@ -16,7 +16,7 @@ const MULTS = [
 ];
 
 /** خانة الرقم مع أزرار ألف ومليون ومليار عشان ما يعد الأصفار */
-function GuessInput({ unit, onSend, secsLeft }: { unit: string; onSend: (v: number) => void; secsLeft: number }) {
+export function GuessInput({ unit, onSend, secsLeft }: { unit: string; onSend: (v: number) => void; secsLeft: number }) {
   const [raw, setRaw] = useState("");
   const [mult, setMult] = useState(1);
   const base = parseNumber(raw);

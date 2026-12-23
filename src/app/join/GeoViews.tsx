@@ -10,7 +10,7 @@ import { Center } from "./PlayerViews";
 type Send = (a: PlayerAction) => void;
 
 /** خريطة الجوال: حرّك بإصبع، كبّر بإصبعين، والمسة تحط الدبوس */
-function PinMap({
+export function PinMap({
   map,
   onPick,
   labels,

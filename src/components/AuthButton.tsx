@@ -140,6 +140,15 @@ export default function AuthButton() {
               🛠️ لوحة الإدارة
             </Link>
           )}
+          {admin && (
+            <Link
+              href="/duel"
+              className="rounded-[14px] px-3 py-2 hover:bg-sand"
+              onClick={() => setOpen(false)}
+            >
+              ⚔️ ١ ضد ١ (تجريبي)
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => {
