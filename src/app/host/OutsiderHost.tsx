@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtClock } from "@/lib/room";
+import { confirmEnd } from "@/components/Dialogs";
 import { isPaused } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -355,7 +357,7 @@ export default function OutsiderHost({
       right={
         <button
           type="button"
-          onClick={endNow}
+          onClick={() => confirmEnd(endNow)()}
           className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
         >
           إنهاء
@@ -437,8 +439,7 @@ export default function OutsiderHost({
           {phase === "ask" && (
             <>
               <span className="self-start rounded-full bg-white px-4 py-1.5 text-xl">
-                ⏱️ {ar(Math.floor(seconds / 60))}:
-                {String(seconds % 60).padStart(2, "0")}
+                ⏱️ {fmtClock(seconds)}
               </span>
               <h1 className="font-display text-6xl leading-tight">
                 {name(ask.from)} <span className="text-shemagh">يسأل</span>{" "}

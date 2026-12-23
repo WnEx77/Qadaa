@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* خط Lalezar يرسم «…» نقطة وحدة: نجيب النقاط الثلاث بس من Rubik */
+@font-face {
+  font-family: "QDots";
+  src: url("/fonts-dots.woff2") format("woff2");
+  unicode-range: U+2026;
+  font-display: block;
+}
+
 @theme {
   --color-saffron: #ffc93c;
   --color-saffron-dark: #c9951a;
@@ -12,8 +20,8 @@
   --color-rose: #ffd9dd;
   --color-sand: #f3e6d1;
 
-  --font-display: "Lalezar", system-ui, sans-serif;
-  --font-sans: "Rubik", system-ui, sans-serif;
+  --font-display: "QDots", "Lalezar", system-ui, sans-serif;
+  --font-sans: "QDots", "Rubik", system-ui, sans-serif;
 }
 
 html,

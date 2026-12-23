@@ -6,6 +6,9 @@ import { type PlayerMeta, type Team, type TeamId, ar } from "@/lib/room";
 import HostShell from "./HostShell";
 
 /** توزيع الفرق: يطلع بعد اختيار لعبة فرق. سحب بالماوس أو اللمس، أو ⇄، أو توزيع عشوائي */
+/** أقصى طول لاسم الفريق */
+const NAME_MAX = 16;
+
 export default function TeamSetup({
   code,
   gameTitle,
@@ -114,14 +117,22 @@ export default function TeamSetup({
                   <input
                     aria-label={`اسم الفريق ${t.name}`}
                     value={t.name}
-                    onChange={(e) => onRename(t.id, e.target.value)}
+                    onChange={(e) => onRename(t.id, e.target.value.replace(/^\s+/, ""))}
+                    onBlur={() => onRename(t.id, t.name.trim().replace(/\s+/g, " ") || (t.id === "a" ? "الصقور" : "النمور"))}
                     className="w-full min-w-0 rounded-xl bg-transparent px-1 outline-none hover:bg-white/40 focus:bg-white/60"
-                    maxLength={16}
+                    maxLength={NAME_MAX}
                   />
                   <span aria-hidden className="text-xl opacity-60">
                     ✏️
                   </span>
                 </label>
+                {t.name.length >= NAME_MAX - 4 && (
+                  <span className="-mt-2 text-[14px] opacity-70">
+                    {t.name.length >= NAME_MAX
+                      ? `وصلت الحد (${ar(NAME_MAX)} حرف)`
+                      : `باقي ${ar(NAME_MAX - t.name.length)} حروف`}
+                  </span>
+                )}
                 {byTeam(t.id).length === 0 && (
                   <span className="rounded-2xl border-[3px] border-dashed border-coffee/30 px-4 py-6 text-center text-[17px] opacity-80">
                     {dragging

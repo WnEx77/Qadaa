@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtClock } from "@/lib/room";
+import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -380,7 +382,7 @@ export default function MafiaHost({
             </span>
             <button
               type="button"
-              onClick={finishGame}
+              onClick={() => confirmEnd(finishGame)()}
               className="rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee transition hover:bg-sand"
             >
               إنهاء
@@ -480,8 +482,7 @@ export default function MafiaHost({
                 <span
                   className={`self-start rounded-[20px] px-5 py-2 font-display text-5xl text-white ${secsLeft <= 15 ? "bg-shemagh" : "bg-coffee"}`}
                 >
-                  ⏱️ {ar(Math.floor(secsLeft / 60))}:
-                  {ar(secsLeft % 60).padStart(2, "٠")}
+                  ⏱️ {fmtClock(secsLeft)}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   <button

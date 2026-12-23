@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmEnd } from "@/components/Dialogs";
 import { isPaused } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -451,7 +452,7 @@ export default function BoardHost({
               })}
             <button
               type="button"
-              onClick={endGame}
+              onClick={() => confirmEnd(endGame)()}
               className="mt-auto flex h-12 items-center justify-center rounded-[16px] border-2 border-[#E8D7BD] text-[16px] font-medium transition hover:bg-paper"
             >
               إنهاء اللعبة

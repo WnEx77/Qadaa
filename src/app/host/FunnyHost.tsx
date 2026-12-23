@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
@@ -209,7 +210,7 @@ export default function FunnyHost({ ctx, code, options, preload }: { ctx: HostCo
       <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
         سؤال {ar(Math.min(index + 1, total))} من {ar(total)}
       </span>
-      <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
+      <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
         إنهاء
       </button>
     </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -393,7 +394,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
             جولة {ar(core.round + 1)} من {ar(lists.length)}
           </span>
-          <button type="button" onClick={() => endGame(core)} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
+          <button type="button" onClick={() => confirmEnd(() => endGame(core))()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
             إنهاء
           </button>
         </span>

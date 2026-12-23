@@ -654,6 +654,12 @@ export const otherTeam = (t: TeamId): TeamId => (t === "a" ? "b" : "a");
 /** أرقام عربية للعرض */
 export const ar = (n: number) => n.toLocaleString("ar-SA");
 
+/** عدّاد دقايق:ثواني بأرقام عربية، معزول عشان ما ينقلب مع النص العربي (١:٥٨ مو ٥٨:١) */
+export const fmtClock = (secs: number) => {
+  const s = Math.max(0, Math.round(secs));
+  return `\u2066${ar(Math.floor(s / 60))}:${ar(s % 60).padStart(2, "٠")}\u2069`;
+};
+
 export const AVATARS = [
   "😎",
   "🤓",

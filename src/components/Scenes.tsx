@@ -162,7 +162,7 @@ function Hex({ x, y, r = 22, fill, letter }: { x: number; y: number; r?: number;
     <g>
       <polygon points={pts} fill={fill} {...line} strokeWidth={3} />
       {letter && (
-        <text x={x} y={y + 8} textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={INK}>
+        <text x={x} y={y + 8} textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={INK}>
           {letter}
         </text>
       )}
@@ -247,7 +247,7 @@ const scenes: Record<string, React.ReactNode> = {
                 rx="5"
                 fill={done ? (r ? C.mint : C.saffron) : C.paper}
               />
-              <text x={192 + c * 42} y={51 + r * 36} textAnchor="middle" fontFamily="Lalezar" fontSize="15" fill={INK}>
+              <text x={192 + c * 42} y={51 + r * 36} textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="15" fill={INK}>
                 {ar((r + 1) * 200 + (c === 2 ? 200 : 0))}
               </text>
             </g>
@@ -306,7 +306,7 @@ const scenes: Record<string, React.ReactNode> = {
       <Finjan x={160} y={176} />
       <g>
         <circle cx="116" cy="118" r="17" fill={C.paper} {...line} strokeWidth={3} />
-        <text x="116" y="128" textAnchor="middle" fontFamily="Lalezar" fontSize="26" fill={C.shemagh}>
+        <text x="116" y="128" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="26" fill={C.shemagh}>
           ؟
         </text>
       </g>
@@ -329,7 +329,7 @@ const scenes: Record<string, React.ReactNode> = {
       {[0, 1, 2, 3, 4].map((i) => (
         <g key={i}>
           <circle cx="282" cy={38 + i * 32} r="12" fill={i === 0 ? C.saffron : C.sand} {...line} strokeWidth={3} />
-          <text x="282" y={44 + i * 32} textAnchor="middle" fontFamily="Lalezar" fontSize="15" fill={INK}>
+          <text x="282" y={44 + i * 32} textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="15" fill={INK}>
             {ar(i + 1)}
           </text>
           <rect x={164 + i * 14} y={30 + i * 32} width={96 - i * 14} height="16" rx="8" fill={[C.shemagh, C.saffron, C.cardamom, "#2F7DD1", "#B07CC6"][i]} />
@@ -381,7 +381,7 @@ const scenes: Record<string, React.ReactNode> = {
         <path d="M164 70 Q164 60 174 60 L250 60 Q260 60 260 70 L260 88 L164 88 Z" fill={C.shemagh} />
         <path d="M186 52 L186 68 M238 52 L238 68" strokeWidth="6" />
       </g>
-      <text x="212" y="146" textAnchor="middle" fontFamily="Lalezar" fontSize="46" fill={INK}>
+      <text x="212" y="146" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="46" fill={INK}>
         {ar(10)}
       </text>
       <D x={36} y={50} w={118} mood="happy" />
@@ -415,7 +415,7 @@ const scenes: Record<string, React.ReactNode> = {
       </D>
       <g transform="rotate(-12 150 120)" {...line} strokeWidth={3}>
         <rect x="134" y="98" width="34" height="44" rx="6" fill={C.saffron} />
-        <text x="151" y="128" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={INK} stroke="none">
+        <text x="151" y="128" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={INK} stroke="none">
           ؟
         </text>
       </g>
@@ -525,7 +525,7 @@ const scenes: Record<string, React.ReactNode> = {
         <path d="M258 132 L268 140 L256 146" />
       </g>
       <D x={104} y={20} w={112} mood="wow" />
-      <text x="160" y="190" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.shemagh}>
+      <text x="160" y="190" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.shemagh}>
         مين فينا؟
       </text>
     </>
@@ -538,7 +538,7 @@ const scenes: Record<string, React.ReactNode> = {
       <g {...line} strokeWidth={3.5}>
         <rect x="160" y="22" width="140" height="78" rx="14" fill={C.paper} transform="rotate(-3 230 61)" />
       </g>
-      <g transform="rotate(-3 230 61)" fontFamily="Lalezar" textAnchor="middle" fill={INK}>
+      <g transform="rotate(-3 230 61)" fontFamily="QDots, Lalezar" textAnchor="middle" fill={INK}>
         <text x="230" y="58" fontSize="34">؟ ١٢٣</text>
         <text x="230" y="86" fontSize="15" fill={C.shemagh}>كم تتوقع؟</text>
       </g>
@@ -553,7 +553,7 @@ const scenes: Record<string, React.ReactNode> = {
       </g>
       <text x="236" y="144" textAnchor="middle" fontSize="26">⭐</text>
       <D x={16} y={34} w={124} mood="think" />
-      <text x="80" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="24" fill={C.shemagh}>
+      <text x="80" y="192" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="24" fill={C.shemagh}>
         خمّنها
       </text>
     </>
@@ -583,7 +583,7 @@ const scenes: Record<string, React.ReactNode> = {
         <circle cx="262" cy="141" r="5" fill={C.paper} />
       </g>
       <D x={18} y={30} w={124} mood="wow" />
-      <text x="80" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.shemagh}>
+      <text x="80" y="192" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.shemagh}>
         وين الصورة؟
       </text>
     </>
@@ -618,7 +618,7 @@ const scenes: Record<string, React.ReactNode> = {
       <circle cx="248" cy="165" r="6" fill={C.paper} stroke={INK} strokeWidth="2.5" />
       <path d="M232 180 L258 180" stroke={C.cardamom} strokeWidth="6" strokeLinecap="round" />
       <D x={22} y={38} w={124} mood="think" />
-      <text x="84" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.shemagh}>
+      <text x="84" y="192" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.shemagh}>
         تذكّر اللون
       </text>
     </>
@@ -639,12 +639,12 @@ const scenes: Record<string, React.ReactNode> = {
         <rect x="228" y="128" width="62" height="66" rx="10" fill={C.paper} />
         <rect x="236" y="140" width="46" height="14" rx="5" fill="#fff" />
       </g>
-      <text x="278" y="151" textAnchor="end" fontFamily="Lalezar" fontSize="11" fill={C.coffee}>
+      <text x="278" y="151" textAnchor="end" fontFamily="QDots, Lalezar" fontSize="11" fill={C.coffee}>
         الأسد الملك
       </text>
       <path d="M242 172 L276 172" stroke={C.cardamom} strokeWidth="8" strokeLinecap="round" />
       <D x={20} y={44} w={122} mood="wow" />
-      <text x="82" y="192" textAnchor="middle" fontFamily="Lalezar" fontSize="24" fill={C.shemagh}>
+      <text x="82" y="192" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="24" fill={C.shemagh}>
         إيموجي
       </text>
     </>
@@ -658,12 +658,12 @@ const scenes: Record<string, React.ReactNode> = {
         <rect x="156" y="24" width="146" height="164" rx="10" fill={C.paper} />
         <circle cx="229" cy="54" r="22" fill={C.shemagh} />
       </g>
-      <text x="229" y="66" textAnchor="middle" fontFamily="Lalezar" fontSize="32" fill={C.paper}>
+      <text x="229" y="66" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="32" fill={C.paper}>
         م
       </text>
       {["محمد", "ماعز", "مفتاح"].map((w, i) => (
         <g key={w}>
-          <text x="290" y={104 + i * 28} textAnchor="end" fontFamily="Lalezar" fontSize="18" fill={C.coffee}>
+          <text x="290" y={104 + i * 28} textAnchor="end" fontFamily="QDots, Lalezar" fontSize="18" fill={C.coffee}>
             {w}
           </text>
           <path d={`M170 ${110 + i * 28} H292`} stroke={INK} strokeWidth="2" opacity="0.25" />
@@ -703,7 +703,7 @@ const scenes: Record<string, React.ReactNode> = {
         <path d="M160 24 H296 Q306 24 306 34 V78 Q306 88 296 88 H200 L184 102 L186 88 H160 Q150 88 150 78 V34 Q150 24 160 24 Z" fill={C.paper} />
         <path d="M176 112 H300 Q310 112 310 122 V160 Q310 170 300 170 H286 L290 186 L270 170 H176 Q166 170 166 160 V122 Q166 112 176 112 Z" fill={C.saffron} />
       </g>
-      <text x="228" y="66" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.coffee}>
+      <text x="228" y="66" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.coffee}>
         هههههه
       </text>
       <text x="238" y="152" textAnchor="middle" fontSize="30">
@@ -720,7 +720,7 @@ const scenes: Record<string, React.ReactNode> = {
       {[0, 1, 2].map((i) => (
         <g key={i} transform={`rotate(${(i - 1) * 6} ${200 + i * 36} 100)`}>
           <rect x={160 + i * 36} y={40 + i * 8} width="80" height="104" rx="10" fill={i === 1 ? C.saffron : C.paper} stroke={INK} strokeWidth="3.5" />
-          <text x={200 + i * 36} y={104 + i * 8} textAnchor="middle" fontFamily="Lalezar" fontSize="34" fill={i === 1 ? C.cardamom : C.shemagh}>
+          <text x={200 + i * 36} y={104 + i * 8} textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="34" fill={i === 1 ? C.cardamom : C.shemagh}>
             {i === 1 ? "✓" : "؟"}
           </text>
         </g>
@@ -741,10 +741,10 @@ const scenes: Record<string, React.ReactNode> = {
         <rect x="140" y="26" width="18" height="112" rx="9" fill="#C98F2A" />
         <rect x="292" y="26" width="18" height="112" rx="9" fill="#C98F2A" />
       </g>
-      <text x="282" y="72" textAnchor="end" fontFamily="Lalezar" fontSize="22" fill={C.coffee}>
+      <text x="282" y="72" textAnchor="end" fontFamily="QDots, Lalezar" fontSize="22" fill={C.coffee}>
         الصبر مفتاح
       </text>
-      <text x="236" y="108" textAnchor="middle" fontFamily="Lalezar" fontSize="30" fill={C.shemagh}>
+      <text x="236" y="108" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="30" fill={C.shemagh}>
         …؟
       </text>
       {/* جرس أحمر */}
@@ -799,7 +799,7 @@ const scenes: Record<string, React.ReactNode> = {
         <circle cx="250" cy="80" r="5" fill={C.saffron} />
         <path d="M176 122 L170 136 M248 122 L254 136" />
       </g>
-      <text x="205" y="88" textAnchor="middle" fontFamily="Lalezar" fontSize="20" fill={C.coffee}>
+      <text x="205" y="88" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="20" fill={C.coffee}>
         مشهد ١
       </text>
       {/* كلاكيت */}
@@ -820,7 +820,7 @@ const scenes: Record<string, React.ReactNode> = {
       <g {...line} strokeWidth={4}>
         <path d="M232 22 L246 48 L276 34 L268 64 L300 72 L272 88 L292 114 L260 110 L256 140 L234 118 L212 138 L208 108 L178 112 L196 88 L172 70 L204 64 L198 34 L224 48 Z" fill={C.saffron} />
       </g>
-      <text x="236" y="94" textAnchor="middle" fontFamily="Lalezar" fontSize="30" fill={C.shemagh}>
+      <text x="236" y="94" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="30" fill={C.shemagh}>
         بوم!
       </text>
       {/* رداء خلف دلّول */}
@@ -868,7 +868,7 @@ const scenes: Record<string, React.ReactNode> = {
         <path d="M210 52 Q186 54 192 74 Q198 90 214 86 M280 52 Q304 54 298 74 Q292 90 276 86" fill="none" />
         <path d="M245 108 L245 128 M224 140 L266 140 L260 128 L230 128 Z" fill={C.goldDark} />
       </g>
-      <text x="245" y="82" textAnchor="middle" fontFamily="Lalezar" fontSize="22" fill={C.coffee}>
+      <text x="245" y="82" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.coffee}>
         ١
       </text>
       <Sparkles pts={[[200, 26, 5], [292, 28, 5], [250, 16, 3]]} color="#fff" />
@@ -938,10 +938,10 @@ const scenes: Record<string, React.ReactNode> = {
         <path d="M190 40 L230 40 Q230 26 242 26 Q254 26 254 40 L294 40 L294 80 Q308 80 308 92 Q308 104 294 104 L294 144 L190 144 L190 104 Q204 104 204 92 Q204 80 190 80 Z" fill={C.saffron} />
         <path d="M242 40 L242 144 M190 92 L294 92" strokeWidth={2.5} opacity="0.5" />
       </g>
-      <text x="216" y="76" textAnchor="middle" fontFamily="Lalezar" fontSize="30" fill={C.coffee}>
+      <text x="216" y="76" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="30" fill={C.coffee}>
         ؟
       </text>
-      <text x="268" y="130" textAnchor="middle" fontFamily="Lalezar" fontSize="30" fill={C.shemagh}>
+      <text x="268" y="130" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="30" fill={C.shemagh}>
         ٣
       </text>
       {/* قطعة طايرة */}
@@ -1139,10 +1139,10 @@ const scenes: Record<string, React.ReactNode> = {
         <rect x="156" y="22" width="148" height="18" rx="9" fill="#E3C38F" />
         <rect x="156" y="144" width="148" height="18" rx="9" fill="#E3C38F" />
       </g>
-      <text x="278" y="80" textAnchor="end" fontFamily="Lalezar" fontSize="38" fill={C.shemagh}>
+      <text x="278" y="80" textAnchor="end" fontFamily="QDots, Lalezar" fontSize="38" fill={C.shemagh}>
         «
       </text>
-      <text x="186" y="136" fontFamily="Lalezar" fontSize="38" fill={C.shemagh}>
+      <text x="186" y="136" fontFamily="QDots, Lalezar" fontSize="38" fill={C.shemagh}>
         »
       </text>
       <rect x="190" y="74" width="80" height="9" rx="4" fill="#D9C4A0" />
@@ -1214,9 +1214,9 @@ const scenes: Record<string, React.ReactNode> = {
     <>
       <rect width="320" height="200" fill={C.shemagh} />
       <g opacity="0.25" fill={C.paper}>
-        <text x="40" y="70" fontFamily="Lalezar" fontSize="44">؟</text>
-        <text x="270" y="170" fontFamily="Lalezar" fontSize="52">؟</text>
-        <text x="250" y="60" fontFamily="Lalezar" fontSize="30">؟</text>
+        <text x="40" y="70" fontFamily="QDots, Lalezar" fontSize="44">؟</text>
+        <text x="270" y="170" fontFamily="QDots, Lalezar" fontSize="52">؟</text>
+        <text x="250" y="60" fontFamily="QDots, Lalezar" fontSize="30">؟</text>
       </g>
       <Dice x={236} y={102} s={1.6} r={-14} pips={5} />
       <Dice x={74} y={150} s={1.2} r={18} pips={3} fill={C.saffron} />

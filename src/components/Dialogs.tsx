@@ -214,3 +214,16 @@ export function DialogHost() {
     </>
   );
 }
+
+/** زر «إنهاء»: يتأكد قبل ما ينهي اللعبة، عشان الضغطة بالغلط ما تضيّعها */
+export function confirmEnd(fn: () => void) {
+  return () => {
+    void ask({
+      title: "ننهي اللعبة؟",
+      body: "بتروحون للنتيجة على طول، وما تقدرون ترجعون.",
+      yes: "إيه، ننهيها",
+      no: "لا، نكمّل",
+      danger: true,
+    }).then((ok) => ok && fn());
+  };
+}

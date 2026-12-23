@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -271,7 +272,7 @@ export default function TabooHost({
           </span>
           <button
             type="button"
-            onClick={finishGame}
+            onClick={() => confirmEnd(finishGame)()}
             className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
           >
             إنهاء

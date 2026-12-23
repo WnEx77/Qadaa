@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmEnd } from "@/components/Dialogs";
 import { gameNow, usePaused } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -274,7 +275,7 @@ export default function FastestHost({
           <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
             {item.category} – سؤال {ar(index + 1)} من {ar(items!.length)}
           </span>
-          <button type="button" onClick={endNow} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
+          <button type="button" onClick={() => confirmEnd(endNow)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
             إنهاء
           </button>
         </span>

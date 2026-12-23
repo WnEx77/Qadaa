@@ -1,5 +1,7 @@
 "use client";
 
+import { fmtClock } from "@/lib/room";
+import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
 import { sfx } from "@/lib/sound";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -209,7 +211,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
       title="💡 تلميحة"
       code={code}
       right={
-        <button type="button" onClick={finishGame} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
+        <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
           إنهاء
         </button>
       }
@@ -304,7 +306,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
                   className={`rounded-full px-4 py-2 font-display text-2xl ${secsLeft <= 10 ? "bg-shemagh text-white" : "bg-sand"}`}
                   aria-label="الوقت الباقي للدور"
                 >
-                  ⏱️ {ar(Math.floor(secsLeft / 60))}:{ar(secsLeft % 60).padStart(2, "٠")}
+                  ⏱️ {fmtClock(secsLeft)}
                 </span>
               )}
               {core.phase === "clue" && (
