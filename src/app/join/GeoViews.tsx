@@ -18,7 +18,7 @@ function PinMap({
 }: {
   map: GeoMap;
   onPick: (p: LatLng) => void;
-  labels: boolean;
+  labels: boolean | "zoom";
   secsLeft: number;
 }) {
   const [pin, setPin] = useState<{ x: number; y: number } | null>(null);
@@ -155,7 +155,7 @@ export function GeoPlayer({ game, myId, send }: { game: GeoState; myId: string; 
           <PinMap
             key={game.rid}
             map={M}
-            labels={game.labels ?? false}
+            labels="zoom"
             secsLeft={game.secsLeft}
             onPick={(p) => {
               setPicked({ rid: game.rid, p });

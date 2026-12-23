@@ -24,8 +24,8 @@ export default function SaudiMap({
   ...handlers
 }: {
   map?: GeoMap;
-  /** أسماء المدن (النقاط تبقى) */
-  labels?: boolean;
+  /** أسماء المدن: true دايم، "zoom" تطلع شوي شوي كل ما كبّرت (النقاط تبقى) */
+  labels?: boolean | "zoom";
   view: View;
   /** عرض الخريطة على الشاشة بالبكسل (تقريباً) لحساب حجم الأسماء */
   pxWidth: number;
@@ -53,7 +53,7 @@ export default function SaudiMap({
       {visibleCities(M, view).map((c) => (
         <g key={c.name} pointerEvents="none">
           <circle cx={c.x} cy={c.y} r={(c.tier === 1 ? 4 : 3) * k} fill="#3b2418" />
-          {labels && <text
+          {labelShown(c, M, view, labels) && <text
             x={c.x}
             y={c.y - 7 * k}
             fontSize={(c.tier === 1 ? 15 : 12.5) * k}
@@ -82,10 +82,21 @@ export function visibleCities(M: GeoMap, view: View) {
 }
 
 /**
+ * اسم المدينة يبان؟ في وضع "zoom": على الخريطة كاملة بدون أسماء،
+ * وكل ما كبّرت تطلع أسماء المدن الكبيرة ثم الأصغر، عشان الخريطة ما تصير كلها أسامي
+ */
+export function labelShown(c: { tier: number }, M: GeoMap, view: View, labels: boolean | "zoom") {
+  if (labels !== "zoom") return labels;
+  const zoom = M.W / view.w;
+  const need = c.tier === 1 ? 1.5 : c.tier === 2 ? M.tierZoom[0] * 1.4 : M.tierZoom[1] * 1.3;
+  return zoom >= need;
+}
+
+/**
  * لمسة قريبة من مدينة (على نقطتها أو اسمها) تنحط على المدينة نفسها،
  * عشان اللي يضغط على اسم «الكويت» ما ينحط دبوسه فوقها بمسافة.
  */
-export function snapToCity(x: number, y: number, M: GeoMap, view: View, k: number, labels: boolean) {
+export function snapToCity(x: number, y: number, M: GeoMap, view: View, k: number, labels: boolean | "zoom") {
   let best: { x: number; y: number } | null = null;
   let bestD = Infinity;
   for (const c of visibleCities(M, view)) {
@@ -93,7 +104,7 @@ export function snapToCity(x: number, y: number, M: GeoMap, view: View, k: numbe
     // الاسم فوق النقطة: مستطيل تقريبي عرضه حسب طول الاسم
     const w = (c.name.length * (c.tier === 1 ? 8 : 7)) / 2;
     const onLabel =
-      labels && Math.abs(x - c.x) / k <= w && (c.y - y) / k >= 2 && (c.y - y) / k <= 22 ? 0 : Infinity;
+      labelShown(c, M, view, labels) && Math.abs(x - c.x) / k <= w && (c.y - y) / k >= 2 && (c.y - y) / k <= 22 ? 0 : Infinity;
     const d = Math.min(onDot <= 12 ? onDot : Infinity, onLabel);
     if (d < bestD) {
       bestD = d;
