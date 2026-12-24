@@ -120,7 +120,7 @@ function Home({ me, onSearch, onBot }: { me: Me; onSearch: () => void; onBot: (l
       <Dallool mood="happy" className="h-[200px] w-[170px]" />
       <h1 className="font-display text-5xl">⚔️ ١ ضد ١</h1>
       <p className="text-lg leading-relaxed">
-        تلعب ضد شخص عشوائي من جوالك. تصوّتون على اللعبة، و{DUEL_GAMES.length.toLocaleString("ar-SA")} ألعاب تختارون منها.
+        تلعب ضد شخص عشوائي من جوالك. تصوّتون على اللعبة، و{DUEL_GAMES.filter((g) => !g.adminOnly).length.toLocaleString("ar-SA")} ألعاب تختارون منها.
       </p>
       <p className="rounded-full bg-white px-4 py-2 text-lg">
         تلعب باسم: {me.emoji} <b>{me.name}</b>
@@ -456,7 +456,8 @@ function Match({
       if (bot) {
         // للتجربة: ‎/duel?g=top10 يخلي دلّول يصوّت لنفس اللعبة
         const forced = new URLSearchParams(window.location.search).get("g");
-        const pick = DUEL_GAMES.find((g) => g.kind === forced)?.kind ?? DUEL_GAMES[Math.floor(Math.random() * DUEL_GAMES.length)].kind;
+        const pool = DUEL_GAMES.filter((g) => !g.adminOnly);
+        const pick = DUEL_GAMES.find((g) => g.kind === forced)?.kind ?? pool[Math.floor(Math.random() * pool.length)].kind;
         botTimer.current = { at: Date.now() + 2000 + Math.random() * 5000, run: () => onActionRef.current(opp.id, { type: "vote", game: pick }) };
       }
     },

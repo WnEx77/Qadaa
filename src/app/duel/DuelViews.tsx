@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Dallool from "@/components/Dallool";
+import { useAccount } from "@/components/SignInGate";
 import QuestionImage from "@/components/QuestionImage";
 import SaudiMap, { Pin, Star, fullView } from "@/components/SaudiMap";
 import Scene from "@/components/Scenes";
@@ -139,6 +140,7 @@ function ReactionBar({ api }: { api: MatchApi }) {
 
 function Vote({ api, secs }: { api: MatchApi; secs: number | null }) {
   const { state: s, me, opp } = api;
+  const { admin } = useAccount();
   if (!s) return null;
   const mine = s.votes[me.id];
   return (
@@ -148,7 +150,7 @@ function Vote({ api, secs }: { api: MatchApi; secs: number | null }) {
         {secs !== null ? `باقي ${ar(secs)} ثانية. ` : ""}لو اخترتوا لعبتين، دلّول يختار وحدة منهم.
       </p>
       <div className="grid grid-cols-2 gap-2">
-        {DUEL_GAMES.map((g) => (
+        {DUEL_GAMES.filter((g) => admin || !g.adminOnly).map((g) => (
           <button
             key={g.kind}
             type="button"

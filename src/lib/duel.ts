@@ -15,14 +15,15 @@ import { type UnoCard, type UnoColor, type UnoLast, UNO_COLORS, UnoTable, botPic
 export type DuelGame = "fastest" | "guess" | "geo" | "emoji" | "color" | "top10" | "uno";
 export type BotLevel = 1 | 2 | 3;
 
-export const DUEL_GAMES: { kind: DuelGame; title: string; scene: string; desc: string }[] = [
+/** adminOnly: لعبة جديدة مخفية، تطلع بالتصويت للإدارة بس */
+export const DUEL_GAMES: { kind: DuelGame; title: string; scene: string; desc: string; adminOnly?: boolean }[] = [
   { kind: "fastest", title: "الأسرع يكسب", scene: "fastest", desc: "سؤال وأربع خيارات، الصح الأسرع ياخذ أكثر" },
   { kind: "guess", title: "خمّنها", scene: "guess", desc: "سؤال جوابه رقم، الأقرب يكسب" },
   { kind: "geo", title: "وين الصورة؟", scene: "geo", desc: "حط دبوس على مكان الصورة" },
   { kind: "emoji", title: "إيموجي", scene: "emoji", desc: "أول واحد يحل اللغز" },
   { kind: "color", title: "تذكّر اللون", scene: "color", desc: "احفظ اللون وطلّعه من الذاكرة" },
   { kind: "top10", title: "توب ١٠", scene: "top10", desc: "قائمة، وكل واحد بدوره، و٣ غلطات" },
-  { kind: "uno", title: "أونو قعدة", scene: "uno", desc: "طابق اللون أو الرقم، وخلّص أوراقك قبله" },
+  { kind: "uno", title: "أونو قعدة", scene: "uno", desc: "طابق اللون أو الرقم، وخلّص أوراقك قبله", adminOnly: true },
 ];
 export const gameTitle = (k: DuelGame | null) => DUEL_GAMES.find((g) => g.kind === k)?.title ?? "";
 
@@ -207,7 +208,7 @@ export function resolveVote(votes: Record<string, DuelGame>): { game: DuelGame; 
   if (picked.length === 1 && count >= 2) return { game: picked[0], note: "اخترتوا نفس اللعبة 🤝" };
   if (picked.length === 2) return { game: pick(picked), note: "كل واحد اختار لعبة، ودلّول اختار من الثنتين 🎲" };
   if (picked.length === 1) return { game: picked[0], note: "انلعبت اللعبة اللي انختارت 👆" };
-  return { game: pick(DUEL_GAMES).kind, note: "محد اختار، فدلّول اختار عشوائي 🎲" };
+  return { game: pick(DUEL_GAMES.filter((g) => !g.adminOnly)).kind, note: "محد اختار، فدلّول اختار عشوائي 🎲" };
 }
 
 /** يجيب محتوى المباراة كله مرة وحدة */
