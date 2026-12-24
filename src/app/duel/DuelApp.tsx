@@ -371,7 +371,9 @@ function Match({
       if (pub.kind === "uno") {
         const ids = s.players.map((p) => p.id);
         const nameOf = (id: string) => s.players.find((p) => p.id === id)?.name ?? "";
-        unoT.current = new UnoTable(ids, Math.floor(Math.random() * 2), UNO_RULES, nameOf);
+        // للتجربة: ‎?h=2 يوزّع ورقتين بس عشان الجولة تخلص بسرعة
+        const h = Math.min(7, Math.max(1, Number(new URLSearchParams(window.location.search).get("h")) || 7));
+        unoT.current = new UnoTable(ids, Math.floor(Math.random() * 2), UNO_RULES, nameOf, 0, h);
         pub = unoPub(unoT.current);
       }
       publish({ ...s, phase: "play", round: r, endsAt: now + ROUND_MS[s.game!], done: [], pub, pts: null });
