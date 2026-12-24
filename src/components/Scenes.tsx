@@ -388,6 +388,36 @@ const scenes: Record<string, React.ReactNode> = {
     </>
   ),
 
+  duel: (
+    <>
+      <rect width="320" height="200" fill={C.shemagh} />
+      <path d="M190 0 L320 0 L320 200 L130 200 Z" fill="#2B6CB0" />
+      <Sparkles pts={[[24, 24, 5], [292, 28, 5], [150, 18, 4], [300, 170, 4], [20, 176, 4]]} color={C.paper} />
+      {/* سيفين متقاطعين */}
+      <g {...line} strokeWidth={3}>
+        <g transform="rotate(35 160 70)">
+          <rect x="156" y="20" width="9" height="70" rx="3" fill="#E6EEF3" />
+          <rect x="146" y="88" width="29" height="8" rx="3" fill={C.saffron} />
+          <rect x="157" y="96" width="7" height="18" rx="3" fill="#8C5A32" />
+        </g>
+        <g transform="rotate(-35 160 70)">
+          <rect x="156" y="20" width="9" height="70" rx="3" fill="#E6EEF3" />
+          <rect x="146" y="88" width="29" height="8" rx="3" fill={C.saffron} />
+          <rect x="157" y="96" width="7" height="18" rx="3" fill="#8C5A32" />
+        </g>
+      </g>
+      <text x="160" y="186" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="34" fill={C.paper} stroke={INK} strokeWidth="5" paintOrder="stroke">
+        {ar(1)} ضد {ar(1)}
+      </text>
+      <D x={8} y={52} w={104} mood="happy" />
+      <g transform="translate(320 0) scale(-1 1)">
+        <D x={8} y={52} w={104} mood="think">
+          <Sunglasses />
+        </D>
+      </g>
+    </>
+  ),
+
   codenames: (
     <>
       <rect width="320" height="200" fill={C.sand} />

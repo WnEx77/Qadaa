@@ -204,6 +204,17 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
   {
+    slug: "duel",
+    scene: "duel",
+    name: "١ ضد ١",
+    emoji: "⚔️",
+    description: "العب من جوالك ضد شخص عشوائي أو ضد دلّول. تصوّتون على لعبة من ست، والأعلى نقاط يكسب.",
+    players: "📱 جوالك بس – يحتاج تسجيل دخول",
+    bg: "bg-shemagh",
+    text: "text-white",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "daily",
     scene: "daily",
     name: "تحدي اليوم",

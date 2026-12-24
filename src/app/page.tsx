@@ -99,7 +99,7 @@ export default async function Home() {
               ) : (
                 <Link
                   key={g.slug}
-                  href={g.slug === "daily" ? "/daily" : "/host"}
+                  href={g.slug === "daily" ? "/daily" : g.slug === "duel" ? "/duel" : "/host"}
                   className={`${cls} transition hover:-translate-y-1 hover:ring-4 hover:ring-coffee`}
                 >
                   {body}
