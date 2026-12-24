@@ -125,3 +125,236 @@ export function botPick(
   }
   return { card, color: pick };
 }
+
+// ───────────────────────────── الطاولة ─────────────────────────────
+
+export type UnoRules = { stacking: boolean; drawUntil: boolean; callOn: boolean };
+export type UnoLast = { by: string; text: string; card: UnoCard | null; seq: number };
+
+const arN = (n: number) => n.toLocaleString("ar-SA");
+
+/**
+ * طاولة جولة وحدة: الكومة والأيادي والدور. تستخدمها الشاشة و١ ضد ١.
+ * كل دالة ترجع true لو تغيّر شي. turnSeq يزيد كل ما انتقل الدور (عشان العدّاد يبدأ من جديد).
+ */
+export class UnoTable {
+  order: string[];
+  dir: 1 | -1 = 1;
+  turn: string;
+  hands: Record<string, UnoCard[]> = {};
+  deck: UnoCard[];
+  discard: UnoCard[];
+  color: UnoColor;
+  pending = 0;
+  drew: string | null = null;
+  drawn: string | null = null;
+  last: UnoLast | null = null;
+  seq: number;
+  exposed: string | null = null;
+  called: string[] = [];
+  winner: string | null = null;
+  turnSeq = 0;
+
+  constructor(
+    order: string[],
+    starter: number,
+    readonly rules: UnoRules,
+    readonly nameOf: (id: string) => string,
+    seq = 0,
+    handSize = 7,
+  ) {
+    this.order = order;
+    this.seq = seq;
+    let deck = shuffle(makeDeck());
+    for (const id of order) this.hands[id] = deck.splice(0, handSize);
+    // أول ورقة على الكومة: رقم (الحركات ترجع تحت)
+    let first = deck.pop()!;
+    while (first.kind !== "num") {
+      deck = [first, ...deck];
+      first = deck.pop()!;
+    }
+    this.deck = deck;
+    this.discard = [first];
+    this.color = first.color!;
+    this.turn = order[starter % order.length];
+  }
+
+  get top(): UnoCard {
+    return this.discard[this.discard.length - 1];
+  }
+
+  private say(by: string, text: string, card: UnoCard | null = null) {
+    this.seq += 1;
+    this.last = { by, text, card, seq: this.seq };
+  }
+
+  /** يسحب من الكومة، ولو خلصت نخلط الأوراق اللي تحت ورقة الكومة */
+  private take(id: string, n: number): UnoCard[] {
+    const got: UnoCard[] = [];
+    for (let i = 0; i < n; i++) {
+      if (!this.deck.length) {
+        const top = this.discard.pop()!;
+        this.deck = shuffle(this.discard);
+        this.discard = [top];
+        if (!this.deck.length) break;
+      }
+      got.push(this.deck.pop()!);
+    }
+    this.hands[id] = [...(this.hands[id] ?? []), ...got];
+    if (this.hands[id].length > 1) this.called = this.called.filter((x) => x !== id);
+    return got;
+  }
+
+  nextId(from: string, steps = 1): string {
+    const n = this.order.length;
+    const i = this.order.indexOf(from);
+    return this.order[(((i + this.dir * steps) % n) + n) % n];
+  }
+
+  private pass(steps = 1) {
+    this.turn = this.nextId(this.turn, steps);
+    this.drew = null;
+    this.drawn = null;
+    this.turnSeq += 1;
+  }
+
+  canPlayCard(id: string, card: UnoCard): boolean {
+    if (this.winner || this.turn !== id) return false;
+    if (this.drew === id && this.drawn !== card.id) return false;
+    return canPlay(card, this.top, this.color, this.pending, this.rules.stacking);
+  }
+
+  /** اللي عليه الدور يسحب (أو يسحب العقوبة المكدّسة). auto = من الوقت: ما يوقف يقرر */
+  draw(id: string, auto = false): boolean {
+    if (this.winner || this.turn !== id) return false;
+    this.closeWindow(id);
+    if (this.pending > 0) {
+      const n = this.pending;
+      this.take(id, n);
+      this.pending = 0;
+      this.say(id, `سحب ${arN(n)} ورقات 😬`);
+      this.pass();
+      return true;
+    }
+    if (this.drew) {
+      if (!auto) return false;
+      this.say(id, "خلّى الورقة اللي سحبها");
+      this.pass();
+      return true;
+    }
+    let got = 0;
+    let playable: UnoCard | null = null;
+    do {
+      const one = this.take(id, 1);
+      if (!one.length) break;
+      got += 1;
+      if (canPlay(one[0], this.top, this.color, 0, this.rules.stacking)) playable = one[0];
+    } while (this.rules.drawUntil && !playable);
+    this.say(id, got === 1 ? "سحب ورقة" : `سحب ${arN(got)} ورقات`);
+    if (playable && !auto) {
+      this.drew = id;
+      this.drawn = playable.id;
+    } else this.pass();
+    return true;
+  }
+
+  keep(id: string): boolean {
+    if (this.winner || this.turn !== id || this.drew !== id) return false;
+    this.say(id, "سحب وخلّى الورقة");
+    this.pass();
+    return true;
+  }
+
+  /** اللي قبله ما قفطه أحد: انتهت فرصتهم */
+  private closeWindow(actor: string) {
+    if (this.exposed && this.exposed !== actor) this.exposed = null;
+  }
+
+  play(id: string, cardId: string, chosen: UnoColor | null | undefined, call: boolean): boolean {
+    const hand = this.hands[id] ?? [];
+    const card = hand.find((c) => c.id === cardId);
+    if (!card || !this.canPlayCard(id, card)) return false;
+    const wild = card.kind === "wild" || card.kind === "wild4";
+    if (wild && (!chosen || !UNO_COLORS.includes(chosen))) return false;
+    this.closeWindow(id);
+    this.hands[id] = hand.filter((c) => c.id !== cardId);
+    this.discard.push(card);
+    this.color = wild ? chosen! : card.color!;
+    let text = `لعب ${cardLabel(card)}`;
+    if (wild) text += ` واختار ${COLOR_NAMES[this.color]}`;
+
+    if (!this.hands[id].length) {
+      this.say(id, `${text} وخلّص! 🎉`, card);
+      this.winner = id;
+      this.drew = null;
+      this.exposed = null;
+      return true;
+    }
+    if (this.hands[id].length === 1 && this.rules.callOn) {
+      if (call) {
+        this.called = [...this.called.filter((x) => x !== id), id];
+        text += " · باقي وحدة! ☝️";
+      } else this.exposed = id;
+    }
+    const two = this.order.length === 2;
+    if (card.kind === "skip") {
+      this.say(id, `${text} · ${this.nameOf(this.nextId(id))} انمنع 🚫`, card);
+      this.pass(2);
+    } else if (card.kind === "rev") {
+      this.dir = this.dir === 1 ? -1 : 1;
+      this.say(id, two ? `${text} · ودوره مرة ثانية 🔄` : `${text} · الدور انعكس 🔄`, card);
+      this.pass(two ? 2 : 1);
+    } else if (card.kind === "draw2" || card.kind === "wild4") {
+      const n = card.kind === "draw2" ? 2 : 4;
+      const victim = this.nextId(id);
+      if (this.rules.stacking) {
+        this.pending += n;
+        this.say(id, `${text} · على ${this.nameOf(victim)} ${arN(this.pending)} ورقات`, card);
+        this.pass();
+      } else {
+        this.take(victim, n);
+        this.say(id, `${text} · ${this.nameOf(victim)} يسحب ${arN(n)} ويتعدّاه الدور`, card);
+        this.pass(2);
+      }
+    } else {
+      this.say(id, text, card);
+      this.pass();
+    }
+    return true;
+  }
+
+  callOne(id: string): boolean {
+    if (this.winner || !this.rules.callOn || (this.hands[id]?.length ?? 0) !== 1) return false;
+    if (!this.called.includes(id)) this.called = [...this.called, id];
+    if (this.exposed === id) {
+      this.exposed = null;
+      this.say(id, "قال «باقي وحدة!» ☝️ قبل لا يقفطونه");
+    }
+    return true;
+  }
+
+  catchOne(from: string, target: string): boolean {
+    if (this.winner || !this.rules.callOn || this.exposed !== target || from === target) return false;
+    this.take(target, 2);
+    this.exposed = null;
+    this.say(from, `قفط ${this.nameOf(target)}! نسي «باقي وحدة» ويسحب ورقتين 😂`);
+    return true;
+  }
+
+  /** خلص وقت الدور */
+  timeout(): void {
+    const who = this.turn;
+    if (this.drew === who) {
+      this.say(who, "خلص وقته وخلّى الورقة ⏱️");
+      this.pass();
+      return;
+    }
+    this.draw(who, true);
+    if (this.last) this.last = { ...this.last, text: `خلص وقته ⏱️ ${this.last.text}` };
+  }
+
+  /** نقاط أوراق كل واحد (للفايز مجموع الباقين) */
+  handPoints(): Record<string, number> {
+    return Object.fromEntries(this.order.map((id) => [id, (this.hands[id] ?? []).reduce((s, c) => s + cardPoints(c), 0)]));
+  }
+}

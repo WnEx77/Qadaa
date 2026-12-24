@@ -9,34 +9,20 @@ import { gameNow } from "@/lib/clock";
 import { type GameOptions, opt } from "@/lib/options";
 import { type PlayerAction, type UnoState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
-import { COLOR_HEX, COLOR_NAMES, UNO_COLORS, type UnoCard as Card, type UnoColor, canPlay, cardLabel, cardPoints, makeDeck, shuffle } from "@/lib/uno";
+import { COLOR_HEX, COLOR_NAMES, UnoTable, shuffle } from "@/lib/uno";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
 const TITLE = "🃏 أونو قعدة";
-const HAND = 7;
 
 type Engine = {
+  t: UnoTable;
   rid: string;
   roundNo: number;
-  order: string[];
   starter: number;
-  dir: 1 | -1;
-  turn: string;
-  hands: Record<string, Card[]>;
-  deck: Card[];
-  discard: Card[];
-  color: UnoColor;
-  pending: number;
-  drew: string | null;
-  drawn: string | null;
-  last: UnoState["last"];
-  seq: number;
-  exposed: string | null;
-  called: string[];
   endsAt: number | null;
+  turnSeq: number;
   phase: UnoState["phase"];
-  winner: string | null;
   handPts: Record<string, number> | null;
   scores: Record<string, number>;
 };
@@ -49,11 +35,13 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
     players: ctx.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
     target: opt("uno", options, "target"),
     secs: opt("uno", options, "seconds"),
-    stacking: opt("uno", options, "stacking") === 1,
-    drawUntil: opt("uno", options, "drawUntil") === 1,
-    callOn: opt("uno", options, "call") === 1,
+    rules: {
+      stacking: opt("uno", options, "stacking") === 1,
+      drawUntil: opt("uno", options, "drawUntil") === 1,
+      callOn: opt("uno", options, "call") === 1,
+    },
   }));
-  const { gameId, players, target, secs, stacking, drawUntil, callOn } = setup;
+  const { gameId, players, target, secs, rules } = setup;
   const eng = useRef<Engine | null>(null);
   const [view, setView] = useState<UnoState | null>(null);
   const [secsLeft, setSecsLeft] = useState<number | null>(null);
@@ -66,12 +54,24 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
     [players],
   );
 
-  /** ننشر الحالة للشاشة والجوالات، ونرسل لكل واحد أوراقه */
+  /** بعد كل تغيير: العدّاد، نهاية الجولة، النشر، وأوراق كل واحد */
   const push = useCallback(() => {
     const e = eng.current;
     if (!e) return;
-    const top = e.discard[e.discard.length - 1];
-    const counts = Object.fromEntries(players.map((p) => [p.id, e.hands[p.id]?.length ?? 0]));
+    const t = e.t;
+    if (t.turnSeq !== e.turnSeq) {
+      e.turnSeq = t.turnSeq;
+      e.endsAt = secs ? gameNow() + secs * 1000 : null;
+    }
+    if (t.winner && e.phase === "play") {
+      const handPts = t.handPoints();
+      const total = Object.values(handPts).reduce((a, b) => a + b, 0);
+      e.scores = { ...e.scores, [t.winner]: (e.scores[t.winner] ?? 0) + total };
+      e.handPts = handPts;
+      e.endsAt = null;
+      e.phase = target === 0 || e.scores[t.winner] >= target ? "over" : "roundover";
+      sfx.win();
+    }
     const reveal = e.phase !== "play";
     setView({
       kind: "uno",
@@ -80,106 +80,51 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
       rid: e.rid,
       roundNo: e.roundNo,
       players,
-      order: e.order,
-      dir: e.dir,
-      turn: e.turn,
-      counts,
-      top,
-      color: e.color,
-      pile: e.deck.length,
-      pending: e.pending,
-      drew: e.drew,
-      last: e.last,
-      exposed: e.exposed,
-      called: e.called,
+      order: t.order,
+      dir: t.dir,
+      turn: t.turn,
+      counts: Object.fromEntries(players.map((p) => [p.id, t.hands[p.id]?.length ?? 0])),
+      top: t.top,
+      color: t.color,
+      pile: t.deck.length,
+      pending: t.pending,
+      drew: t.drew,
+      last: t.last,
+      exposed: t.exposed,
+      called: t.called,
       secsLeft: null,
-      stacking,
+      stacking: rules.stacking,
       target,
       scores: e.scores,
-      winner: e.winner,
+      winner: t.winner,
       handPts: reveal ? e.handPts : null,
-      hands: reveal ? e.hands : null,
+      hands: reveal ? t.hands : null,
     });
-    for (const p of players) sendPrivate(p.id, { kind: "uno-hand", rid: e.rid, hand: e.hands[p.id] ?? [], drawn: e.drew === p.id ? e.drawn : null });
-  }, [players, gameId, stacking, target, sendPrivate]);
-
-  const say = (e: Engine, by: string, text: string, card: Card | null = null) => {
-    e.seq += 1;
-    e.last = { by, text, card, seq: e.seq };
-  };
-
-  /** يسحب من الكومة، ولو خلصت نخلط الأوراق اللي تحت ورقة الكومة */
-  const drawCards = (e: Engine, id: string, n: number): Card[] => {
-    const got: Card[] = [];
-    for (let i = 0; i < n; i++) {
-      if (!e.deck.length) {
-        const top = e.discard.pop()!;
-        e.deck = shuffle(e.discard);
-        e.discard = [top];
-        if (!e.deck.length) break;
-      }
-      got.push(e.deck.pop()!);
-    }
-    e.hands[id] = [...(e.hands[id] ?? []), ...got];
-    if (e.hands[id].length > 1) e.called = e.called.filter((x) => x !== id);
-    return got;
-  };
-
-  const nextId = (e: Engine, from: string, steps = 1) => {
-    const n = e.order.length;
-    const i = e.order.indexOf(from);
-    return e.order[(((i + e.dir * steps) % n) + n) % n];
-  };
-
-  const passTurn = (e: Engine, steps = 1) => {
-    e.turn = nextId(e, e.turn, steps);
-    e.drew = null;
-    e.drawn = null;
-    e.endsAt = secs ? gameNow() + secs * 1000 : null;
-  };
+    for (const p of players) sendPrivate(p.id, { kind: "uno-hand", rid: e.rid, hand: t.hands[p.id] ?? [], drawn: t.drew === p.id ? t.drawn : null });
+  }, [players, gameId, rules, target, secs, sendPrivate]);
 
   const deal = useCallback(
     (prev: Engine | null) => {
-      const order = prev?.order ?? shuffle(players.map((p) => p.id));
+      const order = prev?.t.order ?? shuffle(players.map((p) => p.id));
       const starter = prev ? (prev.starter + 1) % order.length : 0;
-      let deck = shuffle(makeDeck());
-      const hands: Record<string, Card[]> = {};
-      for (const id of order) hands[id] = deck.splice(0, HAND);
-      // أول ورقة على الكومة: رقم (الحركات ترجع تحت)
-      let first = deck.pop()!;
-      while (first.kind !== "num") {
-        deck = [first, ...deck];
-        first = deck.pop()!;
-      }
       const roundNo = (prev?.roundNo ?? 0) + 1;
+      const t = new UnoTable(order, starter, rules, (id) => nameOf(id), prev?.t.seq ?? 0);
       eng.current = {
+        t,
         rid: `${gameId}-r${roundNo}`,
         roundNo,
-        order,
         starter,
-        dir: 1,
-        turn: order[starter],
-        hands,
-        deck,
-        discard: [first],
-        color: first.color!,
-        pending: 0,
-        drew: null,
-        drawn: null,
-        last: null,
-        seq: prev?.seq ?? 0,
-        exposed: null,
-        called: [],
+        // أول دور ياخذ ثلاث ثواني زيادة للافتة
         endsAt: secs ? gameNow() + (secs + 3) * 1000 : null,
+        turnSeq: t.turnSeq,
         phase: "play",
-        winner: null,
         handPts: null,
         scores: prev?.scores ?? Object.fromEntries(players.map((p) => [p.id, 0])),
       };
       sfx.whoosh();
       push();
     },
-    [players, gameId, secs, push],
+    [players, gameId, secs, rules, nameOf, push],
   );
 
   // أول توزيع
@@ -187,152 +132,34 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
     if (!eng.current) deal(null);
   }, [deal]);
 
-  const endRound = (e: Engine, winner: string) => {
-    const handPts: Record<string, number> = {};
-    let total = 0;
-    for (const id of e.order) {
-      handPts[id] = (e.hands[id] ?? []).reduce((s, c) => s + cardPoints(c), 0);
-      total += handPts[id];
-    }
-    e.scores = { ...e.scores, [winner]: (e.scores[winner] ?? 0) + total };
-    e.winner = winner;
-    e.handPts = handPts;
-    e.endsAt = null;
-    e.drew = null;
-    e.exposed = null;
-    const done = target === 0 || e.scores[winner] >= target;
-    e.phase = done ? "over" : "roundover";
-    sfx.win();
-  };
-
-  /** اللي عليه الدور يسحب (أو يسحب العقوبة المكدّسة) */
-  const doDraw = (e: Engine, id: string, auto = false) => {
-    if (e.pending > 0) {
-      const n = e.pending;
-      drawCards(e, id, n);
-      e.pending = 0;
-      say(e, id, `سحب ${ar(n)} ورقات 😬`);
-      sfx.wrong();
-      passTurn(e);
-      return;
-    }
-    if (e.drew) return;
-    const top = e.discard[e.discard.length - 1];
-    let got: Card[] = [];
-    let playable: Card | null = null;
-    do {
-      const one = drawCards(e, id, 1);
-      if (!one.length) break;
-      got = [...got, ...one];
-      if (canPlay(one[0], top, e.color, 0, stacking)) playable = one[0];
-    } while (drawUntil && !playable);
-    say(e, id, got.length === 1 ? "سحب ورقة" : `سحب ${ar(got.length)} ورقات`);
-    sfx.pop();
-    if (playable && !auto) {
-      e.drew = id;
-      e.drawn = playable.id;
-    } else passTurn(e);
-  };
-
-  const doPlay = (e: Engine, id: string, cardId: string, chosen: UnoColor | null | undefined, call: boolean) => {
-    const hand = e.hands[id] ?? [];
-    const card = hand.find((c) => c.id === cardId);
-    if (!card) return;
-    if (e.drew === id && e.drawn !== cardId) return;
-    const top = e.discard[e.discard.length - 1];
-    if (!canPlay(card, top, e.color, e.pending, stacking)) return;
-    const wild = card.kind === "wild" || card.kind === "wild4";
-    if (wild && (!chosen || !UNO_COLORS.includes(chosen))) return;
-    e.hands[id] = hand.filter((c) => c.id !== cardId);
-    e.discard.push(card);
-    e.color = wild ? chosen! : card.color!;
-    // اللي قبله ما قفطه أحد: انتهت فرصتهم
-    if (e.exposed && e.exposed !== id) e.exposed = null;
-    let text = `لعب ${cardLabel(card)}`;
-    if (wild) text += ` واختار ${COLOR_NAMES[e.color]}`;
-    sfx.pop();
-
-    if (!e.hands[id].length) {
-      say(e, id, `${text} وخلّص! 🎉`, card);
-      endRound(e, id);
-      return;
-    }
-    if (e.hands[id].length === 1 && callOn) {
-      if (call) {
-        e.called = [...e.called.filter((x) => x !== id), id];
-        text += " · باقي وحدة! ☝️";
-      } else e.exposed = id;
-    }
-
-    const two = e.order.length === 2;
-    if (card.kind === "skip") {
-      say(e, id, `${text} · ${nameOf(nextId(e, id))} انمنع 🚫`, card);
-      passTurn(e, 2);
-    } else if (card.kind === "rev") {
-      e.dir = e.dir === 1 ? -1 : 1;
-      say(e, id, `${text} · الدور انعكس 🔄`, card);
-      passTurn(e, two ? 2 : 1);
-    } else if (card.kind === "draw2" || card.kind === "wild4") {
-      const n = card.kind === "draw2" ? 2 : 4;
-      if (stacking) {
-        e.pending += n;
-        say(e, id, `${text} · على ${nameOf(nextId(e, id))} ${ar(e.pending)} ورقات`, card);
-        passTurn(e);
-      } else {
-        const victim = nextId(e, id);
-        drawCards(e, victim, n);
-        say(e, id, `${text} · ${nameOf(victim)} يسحب ${ar(n)} ويتعدّاه الدور`, card);
-        passTurn(e, 2);
-      }
-    } else {
-      say(e, id, text, card);
-      passTurn(e);
-    }
-  };
-
   useEffect(() => {
     onAction((a: PlayerAction) => {
       const e = eng.current;
       if (!e || !a.type.startsWith("uno-") || !players.some((p) => p.id === a.from)) return;
       if (!("rid" in a) || a.rid !== e.rid || e.phase !== "play") return;
-      if (a.type === "uno-call") {
-        if (!callOn || (e.hands[a.from]?.length ?? 0) !== 1) return;
-        if (!e.called.includes(a.from)) e.called = [...e.called, a.from];
-        if (e.exposed === a.from) {
-          e.exposed = null;
-          say(e, a.from, "قال «باقي وحدة!» ☝️ قبل لا يقفطونه");
-        }
-        push();
-        return;
-      }
-      if (a.type === "uno-catch") {
-        if (!callOn || e.exposed !== a.target || a.from === a.target) return;
-        drawCards(e, a.target, 2);
-        e.exposed = null;
-        say(e, a.from, `قفط ${nameOf(a.target)}! نسي «باقي وحدة» ويسحب ورقتين 😂`);
-        sfx.buzz();
-        push();
-        return;
-      }
-      if (e.turn !== a.from) return;
-      if (e.exposed && e.exposed !== a.from) e.exposed = null;
-      if (a.type === "uno-play") doPlay(e, a.from, a.card, a.color, !!a.call);
-      else if (a.type === "uno-draw") doDraw(e, a.from);
-      else if (a.type === "uno-keep" && e.drew === a.from) {
-        say(e, a.from, "سحب وخلّى الورقة");
-        passTurn(e);
-      } else return;
-      push();
+      const t = e.t;
+      let ok = false;
+      if (a.type === "uno-call") ok = t.callOne(a.from);
+      else if (a.type === "uno-catch") {
+        ok = t.catchOne(a.from, a.target);
+        if (ok) sfx.buzz();
+      } else if (a.type === "uno-play") {
+        ok = t.play(a.from, a.card, a.color, !!a.call);
+        if (ok) sfx.pop();
+      } else if (a.type === "uno-draw") {
+        const n = t.pending;
+        ok = t.draw(a.from);
+        if (ok) (n ? sfx.wrong : sfx.pop)();
+      } else if (a.type === "uno-keep") ok = t.keep(a.from);
+      if (ok) push();
     });
     return () => onAction(null);
-    // الدوال اللي فوق تقرا من eng.current بس
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onAction, players, push, callOn]);
+  }, [onAction, players, push]);
 
   // وقت الدور: لو خلص يسحب ويروح الدور
   useEffect(() => {
     if (!secs) return;
-    const t = setInterval(() => {
+    const iv = setInterval(() => {
       const e = eng.current;
       if (!e || e.phase !== "play" || e.endsAt === null) {
         setSecsLeft(null);
@@ -341,18 +168,10 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
       const left = Math.max(0, Math.ceil((e.endsAt - gameNow()) / 1000));
       setSecsLeft(left);
       if (left > 0) return;
-      const who = e.turn;
-      if (e.drew === who) {
-        say(e, who, "خلص وقته وخلّى الورقة ⏱️");
-        passTurn(e);
-      } else {
-        doDraw(e, who, true);
-        if (e.last) e.last = { ...e.last, text: `خلص وقته ⏱️ ${e.last.text}` };
-      }
+      e.t.timeout();
       push();
     }, 250);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearInterval(iv);
   }, [secs, push]);
 
   // الوقت يمشي بالحالة المنشورة
@@ -363,16 +182,13 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
   const skipTurn = () => {
     const e = eng.current;
     if (!e || e.phase !== "play") return;
-    const who = e.turn;
-    doDraw(e, who, true);
-    if (e.turn === who) passTurn(e);
-    if (e.last) e.last = { ...e.last, text: `تعدّاه الدور من الشاشة · ${e.last.text}` };
+    e.t.timeout();
+    if (e.t.last) e.t.last = { ...e.t.last, text: e.t.last.text.replace("خلص وقته ⏱️", "تعدّاه الدور من الشاشة ⏭️") };
     push();
   };
 
   const finishGame = () => {
-    const e = eng.current;
-    const sc = e?.scores ?? {};
+    const sc = eng.current?.scores ?? {};
     const ranked = players.map((x) => ({ ...x, team: "a" as const, score: sc[x.id] ?? 0 })).sort((a, b) => b.score - a.score);
     const best = ranked[0];
     finish({
