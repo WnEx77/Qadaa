@@ -492,6 +492,19 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   uno: [
     {
       group: "length",
+      key: "hand",
+      label: "كم ورقة مع كل لاعب؟",
+      hint: "بداية كل جولة",
+      def: 7,
+      choices: [
+        { value: 5, label: "٥ أوراق" },
+        { value: 7, label: "٧ أوراق" },
+        { value: 10, label: "١٠ أوراق" },
+        { value: 15, label: "١٥ ورقة" },
+      ],
+    },
+    {
+      group: "length",
       key: "target",
       label: "متى تخلص اللعبة؟",
       hint: "اللي يخلّص أوراقه ياخذ نقاط أوراق الباقين",

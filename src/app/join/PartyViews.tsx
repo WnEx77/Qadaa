@@ -1,5 +1,6 @@
 "use client";
 
+import { countAr, SECS } from "@/lib/room";
 import { ask } from "@/components/Dialogs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -349,7 +350,7 @@ export function WhoisPlayer({ game, myId, send }: { game: WhoisState; myId: stri
       <Center
         mood={won ? "wow" : "happy"}
         title={won ? `صرت «${game.title}» 😂` : game.winners?.length ? `${game.winners.map(name).join(" و ")}` : "محد صوّت 😅"}
-        body={mine ? `جاك ${mine === 1 ? "صوت واحد" : mine === 2 ? "صوتين" : `${ar(mine)} أصوات`}` : "ما جاك ولا صوت 😇"}
+        body={mine ? `جاك ${countAr(mine, ["صوت واحد", "صوتين", "أصوات", "صوت"])}` : "ما جاك ولا صوت 😇"}
       />
     );
   }
@@ -498,7 +499,7 @@ export function ProverbPlayer({
               : "أنت أول! كمّل المثل بصوت عالي 🗣️"
             : `🔔 ${game.buzz.name} ضغط`
         }
-        body={me && game.secsLeft > 0 && !game.timeUp ? `باقي ${ar(game.secsLeft)} ثواني` : `نقاطك: ${ar(myScore)}`}
+        body={me && game.secsLeft > 0 && !game.timeUp ? `باقي ${countAr(game.secsLeft, SECS)}` : `نقاطك: ${ar(myScore)}`}
       />
     );
   }

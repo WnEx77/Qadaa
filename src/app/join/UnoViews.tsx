@@ -1,16 +1,44 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import UnoCard from "@/components/UnoCard";
-import { type PlayerAction, type PrivateData, type UnoState, ar } from "@/lib/room";
-import { COLOR_HEX, COLOR_NAMES, UNO_COLORS, type UnoCard as Card, type UnoColor, canPlay, sortHand } from "@/lib/uno";
+import UnoCard, { UnoBack } from "@/components/UnoCard";
+import {
+  type PlayerAction,
+  type PrivateData,
+  type UnoState,
+  ar,
+} from "@/lib/room";
+import {
+  COLOR_HEX,
+  COLOR_NAMES,
+  UNO_COLORS,
+  type UnoCard as Card,
+  type UnoColor,
+  canPlay,
+  cardsText,
+  sortHand,
+} from "@/lib/uno";
 import { Center } from "./PlayerViews";
 
 type Send = (a: PlayerAction) => void;
 
 /** أونو قعدة على الجوال: أوراقك، وتلعب بالضغط عليها */
-export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret: PrivateData; myId: string; send: Send }) {
-  const mine = secret?.kind === "uno-hand" && secret.rid === game.rid ? secret : null;
+export function UnoPlayer({
+  game,
+  secret,
+  myId,
+  send,
+  arena,
+}: {
+  game: UnoState;
+  secret: PrivateData;
+  myId: string;
+  send: Send;
+  /** ١ ضد ١: ساحة بالنص فيها ورقة الأرض وأوراق الخصم، بدل الشريط */
+  arena?: { oppId: string; oppName: string };
+}) {
+  const mine =
+    secret?.kind === "uno-hand" && secret.rid === game.rid ? secret : null;
   const hand = mine ? sortHand(mine.hand) : [];
   const myTurn = game.phase === "play" && game.turn === myId;
   const [wildFor, setWildFor] = useState<Card | null>(null);
@@ -41,15 +69,29 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
       <Center
         mood={won ? "wow" : "think"}
         title={won ? "خلّصت أوراقك! 🎉" : `${nameOf(game.winner)} خلّص`}
-        body={won ? `+${ar(Object.values(game.handPts ?? {}).reduce((a, b) => a + b, 0))} نقطة` : `أوراقك كانت بـ${ar(pts)} نقطة · مجموعك ${ar(game.scores[myId] ?? 0)}`}
+        body={
+          won
+            ? `+${ar(Object.values(game.handPts ?? {}).reduce((a, b) => a + b, 0))} نقطة`
+            : `أوراقك كانت بـ${ar(pts)} نقطة · مجموعك ${ar(game.scores[myId] ?? 0)}`
+        }
       />
     );
   }
   if (!mine) return <Center mood="think" title="نوزّع الأوراق… 🃏" />;
 
-  const playable = (c: Card) => myTurn && (!mine.drawn || c.id === mine.drawn) && canPlay(c, game.top, game.color, game.pending, game.stacking);
+  const playable = (c: Card) =>
+    myTurn &&
+    (!mine.drawn || c.id === mine.drawn) &&
+    canPlay(c, game.top, game.color, game.pending, game.stacking);
   const play = (c: Card, color: UnoColor | null = null) => {
-    act({ type: "uno-play", from: myId, rid: game.rid, card: c.id, color, call: arm && hand.length === 2 });
+    act({
+      type: "uno-play",
+      from: myId,
+      rid: game.rid,
+      card: c.id,
+      color,
+      call: arm && hand.length === 2,
+    });
     setArm(false);
     setWildFor(null);
   };
@@ -58,29 +100,77 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
     if (c.kind === "wild" || c.kind === "wild4") setWildFor(c);
     else play(c);
   };
-  const someoneExposed = game.exposed && game.exposed !== myId ? game.exposed : null;
+  const someoneExposed =
+    game.exposed && game.exposed !== myId ? game.exposed : null;
 
   return (
     <div className="flex flex-1 flex-col gap-3">
-      {/* الكومة والدور */}
-      <div className="flex items-center gap-3 rounded-[20px] bg-white px-3 py-2">
-        <div className="rounded-[14px] p-1" style={{ background: COLOR_HEX[game.color] }}>
-          <UnoCard card={game.top} chosen={game.color} w={44} />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-2xl" style={{ color: myTurn ? "#D62839" : undefined }}>
-            {myTurn ? "دورك! 🎯" : `الدور على ${nameOf(game.turn)}`}
+      {arena ? (
+        <div
+          className="flex flex-col items-center gap-2 rounded-[26px] border-4 border-coffee px-3 py-3"
+          style={{
+            background: `radial-gradient(circle at 50% 45%, ${COLOR_HEX[game.color]}55, #2f6b3f 70%)`,
+          }}
+        >
+          <div className="flex items-center gap-2 text-paper">
+            <span className="inline-flex">
+              {Array.from(
+                { length: Math.min(game.counts[arena.oppId] ?? 0, 10) },
+                (_, i) => (
+                  <UnoBack key={i} w={26} className={i ? "-ms-4" : ""} bare />
+                ),
+              )}
+            </span>
+            <span className="text-[15px] font-bold">
+              {arena.oppName}: {cardsText(game.counts[arena.oppId] ?? 0)}
+            </span>
+          </div>
+          <div className="flex items-center gap-4">
+            <UnoBack w={62} />
+            <div
+              className="rounded-[18px] p-1.5"
+              style={{ background: COLOR_HEX[game.color] }}
+            >
+              <UnoCard
+                key={game.top.id}
+                card={game.top}
+                chosen={game.color}
+                w={104}
+                className="pop-in"
+              />
+            </div>
+          </div>
+          <span className="rounded-full bg-coffee/80 px-4 py-1 font-display text-xl text-paper">
+            {myTurn ? "دورك! 🎯" : `دور ${arena.oppName}…`} ·{" "}
+            {COLOR_NAMES[game.color]}
           </span>
-          <span className="text-[15px] opacity-70">
-            اللون {COLOR_NAMES[game.color]}
-            {game.secsLeft !== null && ` · ⏱️ ${ar(game.secsLeft)}`}
-          </span>
         </div>
-      </div>
-
+      ) : (
+        <div className="flex items-center gap-3 rounded-[20px] bg-white px-3 py-2">
+          <div
+            className="rounded-[14px] p-1"
+            style={{ background: COLOR_HEX[game.color] }}
+          >
+            <UnoCard card={game.top} chosen={game.color} w={44} />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span
+              className="font-display text-2xl"
+              style={{ color: myTurn ? "#D62839" : undefined }}
+            >
+              {myTurn ? "دورك! 🎯" : `الدور على ${nameOf(game.turn)}`}
+            </span>
+            <span className="text-[15px] opacity-70">
+              اللون {COLOR_NAMES[game.color]}
+              {game.secsLeft !== null && ` · ⏱️ ${ar(game.secsLeft)}`}
+            </span>
+          </div>
+        </div>
+      )}
       {game.pending > 0 && myTurn && (
         <p className="pop-in rounded-[18px] bg-shemagh px-4 py-2 text-center text-lg font-bold text-white">
-          عليك {ar(game.pending)} ورقات! {game.stacking ? "رد بـ+٢ أو +٤، أو اسحبها" : ""}
+          اسحب {cardsText(game.pending)}!
+          {game.stacking ? " إلا لو رديت بـ+٢ أو +٤" : ""}
         </p>
       )}
       {game.last && (
@@ -102,19 +192,32 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
               aria-label={ok ? "العب هالورقة" : "ما تنلعب الحين"}
               className={`rounded-[12px] transition ${ok ? "-translate-y-1.5 ring-4 ring-saffron" : ""} ${mine.drawn === c.id ? "ring-shemagh" : ""}`}
             >
-              <UnoCard card={c} w={hand.length > 12 ? 52 : 62} dim={myTurn && !ok} />
+              <UnoCard
+                card={c}
+                w={hand.length > 12 ? 52 : 62}
+                dim={myTurn && !ok}
+              />
             </button>
           );
         })}
       </div>
-      <p className="text-center text-[15px] opacity-70">عندك {ar(hand.length)} ورقات</p>
+      <p className="text-center text-[15px] opacity-70">
+        عندك {cardsText(hand.length)}
+      </p>
 
       {/* الأزرار */}
       <div className="mt-auto flex flex-col gap-2">
         {someoneExposed && (
           <button
             type="button"
-            onClick={() => send({ type: "uno-catch", from: myId, rid: game.rid, target: someoneExposed })}
+            onClick={() =>
+              send({
+                type: "uno-catch",
+                from: myId,
+                rid: game.rid,
+                target: someoneExposed,
+              })
+            }
             className="pop-in rounded-[18px] bg-shemagh py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
           >
             قفطته! {nameOf(someoneExposed)} نسي 👀
@@ -123,7 +226,9 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
         {game.exposed === myId && (
           <button
             type="button"
-            onClick={() => send({ type: "uno-call", from: myId, rid: game.rid })}
+            onClick={() =>
+              send({ type: "uno-call", from: myId, rid: game.rid })
+            }
             className="pop-in rounded-[18px] bg-saffron py-3 font-display text-2xl shadow-[0_5px_0_var(--color-saffron-dark)]"
           >
             باقي وحدة! ☝️ (بسرعة قبل يقفطونك)
@@ -136,7 +241,9 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
             aria-pressed={arm}
             className={`rounded-[18px] py-2.5 font-display text-xl transition ${arm ? "bg-coffee text-paper" : "bg-white"}`}
           >
-            {arm ? "☝️ بتقول «باقي وحدة!» مع ورقتك" : "باقي وحدة! ☝️ (اضغطها قبل ما تلعب)"}
+            {arm
+              ? "☝️ بتقول «باقي وحدة!» مع ورقتك"
+              : "باقي وحدة! ☝️ (اضغطها قبل ما تلعب)"}
           </button>
         )}
         {myTurn && !mine.drawn && (
@@ -146,7 +253,9 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
             onClick={() => act({ type: "uno-draw", from: myId, rid: game.rid })}
             className="rounded-[18px] bg-coffee py-3 font-display text-2xl text-paper disabled:opacity-50"
           >
-            {game.pending > 0 ? `اسحب ${ar(game.pending)} ورقات` : "اسحب ورقة 🃏"}
+            {game.pending > 0
+              ? `اسحب ${cardsText(game.pending)}`
+              : "اسحب ورقة 🃏"}
           </button>
         )}
         {myTurn && mine.drawn && (
@@ -159,14 +268,26 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
             خلّها عندي وكمّل ←
           </button>
         )}
-        {myTurn && mine.drawn && <p className="text-center text-[15px]">سحبت ورقة تنلعب، تقدر تلعبها 👆</p>}
+        {myTurn && mine.drawn && (
+          <p className="text-center text-[15px]">
+            سحبت ورقة تنلعب، تقدر تلعبها 👆
+          </p>
+        )}
       </div>
 
       {/* اختيار لون الملوّنة */}
       {wildFor && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-coffee/60 p-4" onClick={() => setWildFor(null)}>
-          <div className="pop-in w-full max-w-[420px] rounded-[26px] bg-paper p-5" onClick={(e) => e.stopPropagation()}>
-            <p className="mb-3 text-center font-display text-3xl">اختر اللون 🎨</p>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-coffee/60 p-4"
+          onClick={() => setWildFor(null)}
+        >
+          <div
+            className="pop-in w-full max-w-[420px] rounded-[26px] bg-paper p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="mb-3 text-center font-display text-3xl">
+              اختر اللون 🎨
+            </p>
             <div className="grid grid-cols-2 gap-3">
               {UNO_COLORS.map((c) => (
                 <button
@@ -177,7 +298,9 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
                   style={{ background: COLOR_HEX[c] }}
                 >
                   {COLOR_NAMES[c]}
-                  <span className="block text-base opacity-90">{ar(hand.filter((h) => h.color === c).length)} عندك</span>
+                  <span className="block text-base opacity-90">
+                    {ar(hand.filter((h) => h.color === c).length)} عندك
+                  </span>
                 </button>
               ))}
             </div>

@@ -12,6 +12,15 @@ export const COLOR_NAMES: Record<UnoColor, string> = { r: "أحمر", y: "أصف
 export const COLOR_HEX: Record<UnoColor, string> = { r: "#D62839", y: "#F5B70A", g: "#3FA34D", b: "#2B6CB0" };
 export const COLOR_DOT: Record<UnoColor, string> = { r: "🟥", y: "🟨", g: "🟩", b: "🟦" };
 
+/** «ورقة وحدة»، «ورقتين»، «٣ أوراق» (٣–١٠)، «١١ ورقة» (١١ وفوق) */
+export function cardsText(n: number): string {
+  const ar = n.toLocaleString("ar-SA");
+  if (n === 1) return "ورقة وحدة";
+  if (n === 2) return "ورقتين";
+  if (n >= 3 && n <= 10) return `${ar} أوراق`;
+  return `${ar} ورقة`;
+}
+
 export function makeDeck(): UnoCard[] {
   const deck: UnoCard[] = [];
   let i = 0;
@@ -131,7 +140,6 @@ export function botPick(
 export type UnoRules = { stacking: boolean; drawUntil: boolean; callOn: boolean };
 export type UnoLast = { by: string; text: string; card: UnoCard | null; seq: number };
 
-const arN = (n: number) => n.toLocaleString("ar-SA");
 
 /**
  * طاولة جولة وحدة: الكومة والأيادي والدور. تستخدمها الشاشة و١ ضد ١.
@@ -232,7 +240,7 @@ export class UnoTable {
       const n = this.pending;
       this.take(id, n);
       this.pending = 0;
-      this.say(id, `سحب ${arN(n)} ورقات 😬`);
+      this.say(id, `سحب ${cardsText(n)} 😬`);
       this.pass();
       return true;
     }
@@ -250,7 +258,7 @@ export class UnoTable {
       got += 1;
       if (canPlay(one[0], this.top, this.color, 0, this.rules.stacking)) playable = one[0];
     } while (this.rules.drawUntil && !playable && !auto);
-    this.say(id, got === 1 ? "سحب ورقة" : `سحب ${arN(got)} ورقات`);
+    this.say(id, got === 1 ? "سحب ورقة" : `سحب ${cardsText(got)}`);
     if (playable && !auto) {
       this.drew = id;
       this.drawn = playable.id;
@@ -309,11 +317,11 @@ export class UnoTable {
       const victim = this.nextId(id);
       if (this.rules.stacking) {
         this.pending += n;
-        this.say(id, `${text} · على ${this.nameOf(victim)} ${arN(this.pending)} ورقات`, card);
+        this.say(id, `${text} · على ${this.nameOf(victim)} يسحب ${cardsText(this.pending)}`, card);
         this.pass();
       } else {
         this.take(victim, n);
-        this.say(id, `${text} · ${this.nameOf(victim)} يسحب ${arN(n)} ويتعدّاه الدور`, card);
+        this.say(id, `${text} · ${this.nameOf(victim)} يسحب ${cardsText(n)} ويتعدّاه الدور`, card);
         this.pass(2);
       }
     } else {

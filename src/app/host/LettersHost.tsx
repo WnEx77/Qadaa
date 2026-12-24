@@ -1,5 +1,6 @@
 "use client";
 
+import { countAr, SECS } from "@/lib/room";
 import { confirmEnd } from "@/components/Dialogs";
 import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -222,7 +223,7 @@ export default function LettersHost({ ctx, code, options, preload }: { ctx: Host
           </div>
           <p className="text-[clamp(22px,2.4vw,34px)]">{cats.join(" · ")}</p>
           <span className={`rounded-full px-6 py-2 font-display text-5xl ${secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(secsLeft)}</span>
-          {stopBy && <p className="pop-in rounded-[20px] bg-saffron px-6 py-2 font-display text-3xl">✋ {nameOf(stopBy)} خلّص! باقي {ar(secsLeft)} ثواني</p>}
+          {stopBy && <p className="pop-in rounded-[20px] bg-saffron px-6 py-2 font-display text-3xl">✋ {nameOf(stopBy)} خلّص! باقي {countAr(secsLeft, SECS)}</p>}
           <div className="flex flex-wrap justify-center gap-2">
             {players.map((p) => (
               <span key={p.id} className={`rounded-2xl px-4 py-1.5 text-lg ${filledIds.includes(p.id) ? "bg-mint" : "bg-white"}`}>

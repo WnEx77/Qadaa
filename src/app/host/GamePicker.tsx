@@ -1,5 +1,6 @@
 "use client";
 
+import { countAr, PLAYERS } from "@/lib/room";
 import { toast } from "@/components/Dialogs";
 import { ask } from "@/components/Dialogs";
 import { useEffect, useState } from "react";
@@ -567,7 +568,7 @@ export default function GamePicker({
             </button>
           )}
           <span>
-            {screenOnly ? "📺 من الشاشة" : `👥 ${ar(players.length)} لاعبين`}
+            {screenOnly ? "📺 من الشاشة" : `👥 ${countAr(players.length, PLAYERS)}`}
           </span>
         </span>
       </footer>
@@ -664,7 +665,7 @@ function SetupView({
         <span className="px-1 font-medium">
           {players === null
             ? "📺 من الشاشة بس"
-            : `${game.who} · ${ar(players)} لاعبين`}
+            : `${game.who} · ${countAr(players, PLAYERS)}`}
         </span>
         {picks.length > 0 && (
           <div className="flex flex-wrap gap-2 px-1">

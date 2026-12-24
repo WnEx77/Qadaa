@@ -1,5 +1,6 @@
 "use client";
 
+import { countAr, PLAYERS } from "@/lib/room";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
@@ -87,7 +88,7 @@ export default function LobbyView({
           ? "امسحوا الباركود وتعالوا!"
           : players.length === 1
             ? `هلا ${players[0].name}! ننتظر الباقين`
-            : `${ar(players.length)} لاعبين! جاهزين؟`;
+            : `${countAr(players.length, PLAYERS)}! جاهزين؟`;
 
   return (
     <HostShell title="" right={<AccountChip />}>

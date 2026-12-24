@@ -1,5 +1,6 @@
 "use client";
 
+import { countAr, SECS } from "@/lib/room";
 import { useEffect, useState } from "react";
 import Dallool from "@/components/Dallool";
 import { useAccount } from "@/components/SignInGate";
@@ -147,7 +148,7 @@ function Vote({ api, secs }: { api: MatchApi; secs: number | null }) {
     <div className="anim-in flex flex-col gap-3">
       <h1 className="text-center font-display text-4xl">وش نلعب؟ 🗳️</h1>
       <p className="text-center opacity-80">
-        {secs !== null ? `باقي ${ar(secs)} ثانية. ` : ""}لو اخترتوا لعبتين، دلّول يختار وحدة منهم.
+        {secs !== null ? `باقي ${countAr(secs, SECS)}. ` : ""}لو اخترتوا لعبتين، دلّول يختار وحدة منهم.
       </p>
       <div className="grid grid-cols-2 gap-2">
         {DUEL_GAMES.filter((g) => admin || !g.adminOnly).map((g) => (
@@ -626,11 +627,6 @@ function Uno({ api, reveal, secs }: { api: MatchApi; reveal: boolean; secs: numb
     if (value) api.act({ type: "answer", round: s.round, value });
   };
   return (
-    <>
-      <p className="text-center text-[15px]">
-        {api.opp.name} عنده {ar(pub.counts[api.opp.id] ?? 0)} ورقات
-      </p>
-      <UnoPlayer game={game} secret={secret} myId={api.me.id} send={send} />
-    </>
+    <UnoPlayer game={game} secret={secret} myId={api.me.id} send={send} arena={{ oppId: api.opp.id, oppName: api.opp.name }} />
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { countAr } from "@/lib/room";
 import { useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import { type PlayerMeta, type Team, type TeamId, ar } from "@/lib/room";
@@ -130,7 +131,7 @@ export default function TeamSetup({
                   <span className="-mt-2 text-[14px] opacity-70">
                     {t.name.length >= NAME_MAX
                       ? `وصلت الحد (${ar(NAME_MAX)} حرف)`
-                      : `باقي ${ar(NAME_MAX - t.name.length)} حروف`}
+                      : `باقي ${countAr(NAME_MAX - t.name.length, ["حرف واحد", "حرفين", "حروف", "حرف"])}`}
                   </span>
                 )}
                 {byTeam(t.id).length === 0 && (

@@ -9,7 +9,7 @@ import { gameNow } from "@/lib/clock";
 import { type GameOptions, opt } from "@/lib/options";
 import { type PlayerAction, type UnoState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
-import { COLOR_HEX, COLOR_NAMES, UnoTable, shuffle } from "@/lib/uno";
+import { COLOR_HEX, COLOR_NAMES, UnoTable, cardsText, shuffle } from "@/lib/uno";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 
@@ -35,13 +35,15 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
     players: ctx.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
     target: opt("uno", options, "target"),
     secs: opt("uno", options, "seconds"),
+    // الكومة ١٠٨ ورقة: لو اللاعبين كثير نقلّل عشان يبقى شي بالكومة
+    hand: Math.min(opt("uno", options, "hand"), Math.floor(90 / Math.max(2, ctx.players.length))),
     rules: {
       stacking: opt("uno", options, "stacking") === 1,
       drawUntil: opt("uno", options, "drawUntil") === 1,
       callOn: opt("uno", options, "call") === 1,
     },
   }));
-  const { gameId, players, target, secs, rules } = setup;
+  const { gameId, players, target, secs, rules, hand } = setup;
   const eng = useRef<Engine | null>(null);
   const [view, setView] = useState<UnoState | null>(null);
   const [secsLeft, setSecsLeft] = useState<number | null>(null);
@@ -108,7 +110,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
       const order = prev?.t.order ?? shuffle(players.map((p) => p.id));
       const starter = prev ? (prev.starter + 1) % order.length : 0;
       const roundNo = (prev?.roundNo ?? 0) + 1;
-      const t = new UnoTable(order, starter, rules, (id) => nameOf(id), prev?.t.seq ?? 0);
+      const t = new UnoTable(order, starter, rules, (id) => nameOf(id), prev?.t.seq ?? 0, hand);
       eng.current = {
         t,
         rid: `${gameId}-r${roundNo}`,
@@ -124,7 +126,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
       sfx.whoosh();
       push();
     },
-    [players, gameId, secs, rules, nameOf, push],
+    [players, gameId, secs, rules, hand, nameOf, push],
   );
 
   // أول توزيع
@@ -238,7 +240,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
               <span className="text-xl font-bold">
                 {p.emoji} {p.name}
               </span>
-              <span className="flex items-center gap-1 text-lg" aria-label={`${ar(n)} ورقات`}>
+              <span className="flex items-center gap-1 text-lg" aria-label={cardsText(n)}>
                 <span className="inline-flex">
                   {Array.from({ length: Math.min(n, 8) }, (_, i) => (
                     <UnoBack key={i} w={18} bare className={`border-2 !shadow-none ${i ? "-ms-3" : ""}`} />
@@ -285,7 +287,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
           </div>
           {s.pending > 0 && (
             <p className="pop-in rounded-[20px] bg-shemagh px-6 py-2 font-display text-4xl text-white">
-              عليه يسحب {ar(s.pending)} ورقات… إلا لو رد بـ+٢ أو +٤ 😈
+              عليه يسحب {cardsText(s.pending)}… إلا لو رد بـ+٢ أو +٤ 😈
             </p>
           )}
           {s.drew && <p className="text-2xl">سحب ورقة تنلعب… يلعبها ولا يخليها؟ 🤔</p>}

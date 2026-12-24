@@ -703,6 +703,15 @@ export const otherTeam = (t: TeamId): TeamId => (t === "a" ? "b" : "a");
 /** أرقام عربية للعرض */
 export const ar = (n: number) => n.toLocaleString("ar-SA");
 
+/**
+ * العدد مع المعدود صح: ١ «ثانية وحدة»، ٢ «ثانيتين»، ٣–١٠ «٥ ثواني»، ١١ وفوق «١٥ ثانية»
+ * w = [المفرد مع العدد ١، المثنى، الجمع (٣–١٠)، المفرد بعد ١٠]
+ */
+export const countAr = (n: number, w: [string, string, string, string]) =>
+  n === 1 ? w[0] : n === 2 ? w[1] : n >= 3 && n <= 10 ? `${ar(n)} ${w[2]}` : `${ar(n)} ${w[3]}`;
+export const SECS: [string, string, string, string] = ["ثانية وحدة", "ثانيتين", "ثواني", "ثانية"];
+export const PLAYERS: [string, string, string, string] = ["لاعب واحد", "لاعبين", "لاعبين", "لاعب"];
+
 /** عدّاد دقايق:ثواني بأرقام عربية، معزول عشان ما ينقلب مع النص العربي (١:٥٨ مو ٥٨:١) */
 export const fmtClock = (secs: number) => {
   const s = Math.max(0, Math.round(secs));
