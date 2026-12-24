@@ -174,6 +174,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "trap",
+    scene: "trap",
+    name: "الفخ",
+    emoji: "🪤",
+    description: "كل واحد يختار فئة بدوره، والكل يكتب جواب غلط مقنع. اللي يطيح بفخك تاخذ نقاطه، واللي يلقط الصح ياخذ أكثر.",
+    players: "🧍 ٣ أو أكثر",
+    bg: "bg-sky",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "lies",
     scene: "lies",
     name: "كذبة ولا حقيقة",

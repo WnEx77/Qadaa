@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type EmojiState, type FunnyState, type LettersState, type LiesState, type PlayerAction, type PrivateData, type WaveState, ar } from "@/lib/room";
+import { type EmojiState, type FunnyState, type LettersState, type LiesState, type PlayerAction, type PrivateData, type TrapState, type WaveState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import { Center } from "./PlayerViews";
 
@@ -261,7 +261,9 @@ export function LettersPlayer({ game, myId, send }: { game: LettersState; myId: 
   );
 }
 
-export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string; send: Send }) {
+export function LiesPlayer({ game, myId, send, trap = false }: { game: LiesState; myId: string; send: Send; trap?: boolean }) {
+  const lie = trap ? "فخ" : "كذبة";
+  const yourLie = trap ? "فخك" : "كذبتك";
   const [mine, setMine] = useState<{ rid: string; text: string } | null>(null);
   const [picked, setPicked] = useState<{ rid: string; id: string } | null>(null);
   const me = game.players.find((p) => p.id === myId);
@@ -279,14 +281,14 @@ export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string
       <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between text-[15px]">
           <span>
-            سؤال {ar(game.index + 1)} من {ar(game.total)} · {game.question.category}
+            {trap ? "جولة" : "سؤال"} {ar(game.index + 1)} من {ar(game.total)} · {game.question.category}
           </span>
           <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
         </div>
         <p className="rounded-[20px] bg-white p-4 text-center text-xl font-medium leading-relaxed">{q}</p>
         {done ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-            <p className="font-display text-4xl">كذبتك جاهزة 😏</p>
+            <p className="font-display text-4xl">{yourLie} جاهز{trap ? "" : "ة"} 😏</p>
             {myLie && <p className="text-2xl">«{myLie}»</p>}
             <p>
               كتبوا {ar(game.submittedIds.length)} من {ar(game.players.length)}…
@@ -294,10 +296,10 @@ export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string
           </div>
         ) : (
           <>
-            {hit && <p className="pop-in rounded-[16px] bg-saffron p-3 text-center text-lg font-bold">كتبت الجواب الصح! 😅 اكتب كذبة ثانية عشان ما تكشفه</p>}
+            {hit && <p className="pop-in rounded-[16px] bg-saffron p-3 text-center text-lg font-bold">كتبت الجواب الصح! 😅 اكتب {lie} ثاني{trap ? "" : "ة"} عشان ما تكشفه</p>}
             <SendBox
               key={`${game.rid}-${hit}`}
-              placeholder="اكتب كذبة مقنعة"
+              placeholder={trap ? "اكتب جواب غلط مقنع" : "اكتب كذبة مقنعة"}
               button="ثبّت"
               max={50}
               onSend={(text) => {
@@ -305,7 +307,7 @@ export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string
                 send({ type: "lies-write", from: myId, rid: game.rid, text });
               }}
             />
-            <p className="text-center opacity-70">نقاطك تزيد مع كل واحد يصدّق كذبتك</p>
+            <p className="text-center opacity-70">نقاطك تزيد مع كل واحد يطيح بـ{yourLie}</p>
           </>
         )}
       </div>
@@ -353,16 +355,62 @@ export function LiesPlayer({ game, myId, send }: { game: LiesState; myId: string
   const truth = game.options?.find((o) => o.id === game.truthId);
   return (
     <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
-      <p className="text-lg opacity-70">الحقيقة</p>
+      <p className="text-lg opacity-70">{trap ? "الجواب الصح" : "الحقيقة"}</p>
       <p className="font-display text-4xl">✅ {truth?.text}</p>
       <p className="text-xl">{!myVote ? "ما صوّتت 😴" : right ? "لقطتها! 👏" : "انضحك عليك 😅"}</p>
-      {myOpt && <p className="text-xl">{fooled ? `صدّق كذبتك ${ar(fooled)} 😏` : "محد صدّق كذبتك"}</p>}
+      {myOpt && <p className="text-xl">{fooled ? `طاح بـ${yourLie} ${ar(fooled)} 😏` : `محد طاح بـ${yourLie}`}</p>}
       <p className="font-display text-6xl" dir="ltr">
         +{ar(game.points?.[myId] ?? 0)}
       </p>
       <p className="opacity-70">مجموعك: {ar(myScore)}</p>
     </div>
   );
+}
+
+/** الفخ بالجوال: اللي دوره يختار الفئة، والباقي نفس «كذبة ولا حقيقة» */
+export function TrapPlayer({ game, myId, send }: { game: TrapState; myId: string; send: Send }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const me = game.players.find((p) => p.id === myId);
+  if (!me) return <Center mood="think" title="اللعبة بدأت 🪤" body="تابع من التلفزيون، وتلعب الجاية." />;
+  if (game.phase === "pick") {
+    const chooser = game.players.find((p) => p.id === game.chooser);
+    if (game.chooser !== myId)
+      return <Center mood="think" title={`${chooser?.emoji ?? ""} ${chooser?.name ?? ""} يختار الفئة`} body="جهّز نفسك، بتكتب فخ يطيّح فيه الباقين 😏" />;
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xl font-bold">دورك تختار الفئة 🎯</span>
+          <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+        </div>
+        <div className="flex flex-col gap-2">
+          {(game.choices ?? []).map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              disabled={picked === game.rid}
+              onClick={() => {
+                setPicked(game.rid);
+                send({ type: "trap-pick", from: myId, rid: game.rid, category: c.id });
+                sfx.pop();
+              }}
+              className="rounded-[18px] bg-white px-4 py-4 text-start text-2xl font-medium disabled:opacity-50"
+            >
+              {c.emoji} {c.name}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (game.phase === "ready" || (!game.question && game.phase !== "over"))
+    return <Center mood="think" title="عيونك على التلفزيون 👀" body="السؤال جاي. اكتب جواب غلط مقنع!" />;
+  const asLies: LiesState = {
+    ...game,
+    kind: "lies",
+    phase: game.phase,
+    question: game.question ? { text: game.question.text, category: game.question.category } : null,
+  };
+  return <LiesPlayer game={asLies} myId={myId} send={send} trap />;
 }
 
 /** المقياس بالجوال: مؤشر يتحرك بين الطرفين (من ٠ إلى ١٠٠) */

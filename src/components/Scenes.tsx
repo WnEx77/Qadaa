@@ -768,6 +768,25 @@ const scenes: Record<string, React.ReactNode> = {
       <D x={18} y={44} w={122} mood="happy" />
     </>
   ),
+  trap: (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      <rect y="160" width="320" height="40" fill={C.sand} />
+      {/* فخ: صندوق مقلوب مسنود بعصا، وتحته ورقة جواب */}
+      <g {...line} strokeWidth={3.5}>
+        <path d="M188 64 L292 50 L300 104 L196 118 Z" fill={C.cardamom} />
+        <path d="M196 118 L300 104" stroke={C.goldDark} strokeWidth={5} />
+        <path d="M206 116 L222 166" strokeWidth={5} />
+        <path d="M222 166 Q250 150 286 168" fill="none" strokeDasharray="6 6" strokeWidth={2.5} />
+        <rect x="236" y="140" width="50" height="30" rx="6" fill="#fff" transform="rotate(-6 260 155)" />
+      </g>
+      <text x="262" y="163" textAnchor="middle" fontSize="18" fontWeight="900" fill={INK} transform="rotate(-6 260 155)">
+        ؟
+      </text>
+      <D x={30} y={44} w={124} mood="happy" />
+      <Sparkles pts={[[180, 30, 4], [300, 24, 3]]} color="#fff" />
+    </>
+  ),
   lies: (
     <>
       <rect width="320" height="200" fill={C.mint} />

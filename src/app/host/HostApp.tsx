@@ -47,6 +47,7 @@ import ProverbHost from "./ProverbHost";
 import EmojiHost from "./EmojiHost";
 import LettersHost from "./LettersHost";
 import LiesHost from "./LiesHost";
+import TrapHost from "./TrapHost";
 import WaveHost from "./WaveHost";
 import FunnyHost from "./FunnyHost";
 import TeamSetup from "./TeamSetup";
@@ -611,6 +612,9 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "wave") {
     return wrap(<WaveHost ctx={ctx} code={code} options={choice.options} />);
+  }
+  if (status === "playing" && choice?.kind === "trap") {
+    return wrap(<TrapHost ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "lies") {
     return wrap(<LiesHost ctx={ctx} code={code} options={choice.options} />);

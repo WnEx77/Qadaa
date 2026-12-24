@@ -18,4 +18,4 @@ export const SLUG_TO_KIND: Record<string, string> = { "challenge-board": "board"
 export const kindOfSlug = (slug: string) => SLUG_TO_KIND[slug] ?? slug;
 
 /** كل أنواع الألعاب اللي السيرفر يقبلها في الإحصائيات */
-export const KINDS = ["fastest", "board", "outsider", "taboo", "top10", "codenames", "hive", "mafia", "draw", "whois", "proverb", "color", "geo", "guess", "emoji", "letters", "lies", "wave", "funny", "uno"];
+export const KINDS = ["fastest", "board", "outsider", "taboo", "top10", "codenames", "hive", "mafia", "draw", "whois", "proverb", "color", "geo", "guess", "emoji", "letters", "lies", "wave", "funny", "uno", "trap"];

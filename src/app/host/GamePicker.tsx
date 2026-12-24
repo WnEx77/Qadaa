@@ -43,6 +43,7 @@ export type GameChoice = (
   | { kind: "wave" }
   | { kind: "funny" }
   | { kind: "uno" }
+  | { kind: "trap" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -189,6 +190,15 @@ const GAMES: {
     who: "🧍 كل واحد لحاله – ٢ أو أكثر",
     min: 2,
     bg: "bg-rose",
+  },
+  {
+    kind: "trap",
+    scene: "trap",
+    title: "الفخ",
+    desc: "كل جولة واحد يختار الفئة. يطلع سؤال، وكل واحد يكتب جواب غلط يقنع فيه الباقين، وبعدين الكل يدوّر الصح بين الفخوخ.",
+    who: "🧍 كل واحد لحاله – ٣ أو أكثر",
+    min: 3,
+    bg: "bg-sky",
   },
   {
     kind: "uno",

@@ -459,6 +459,16 @@ export type LiesState = {
   scores: Record<string, number>;
 };
 
+/** الفخ: كل جولة واحد يختار الفئة، يطلع سؤال، وكل واحد يكتب جواب غلط مقنع (فخ)، وبعدين الكل يدوّر الصح */
+export type TrapState = Omit<LiesState, "kind" | "phase" | "question"> & {
+  kind: "trap";
+  phase: "pick" | "ready" | "write" | "vote" | "reveal" | "over";
+  question: { text: string; category: string; image: string | null } | null;
+  /** اللي يختار الفئة هالجولة، والفئات اللي قدامه */
+  chooser: string | null;
+  choices: { id: string; name: string; emoji: string }[] | null;
+};
+
 /** على نفس الموجة: ملمّح يشوف نقطة على مقياس بين طرفين، ويعطي تلميح، والباقين يخمّنون مكانها */
 export type WaveState = {
   kind: "wave";
@@ -561,6 +571,7 @@ export type PrivateData =
 
 export type GameState =
   | FastestState
+  | TrapState
   | BoardState
   | OutsiderState
   | TabooState
@@ -649,6 +660,7 @@ export type PlayerAction =
   | { type: "letters-stop"; from: string; rid: string }
   | { type: "lies-write"; from: string; rid: string; text: string }
   | { type: "lies-vote"; from: string; rid: string; option: string }
+  | { type: "trap-pick"; from: string; rid: string; category: string }
   | { type: "wave-clue"; from: string; rid: string; text: string }
   | { type: "wave-guess"; from: string; rid: string; value: number }
   | { type: "funny-write"; from: string; rid: string; text: string }
@@ -678,6 +690,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   emoji: "😎 إيموجي",
   letters: "✍️ اسم حيوان جماد",
   lies: "🤥 كذبة ولا حقيقة",
+  trap: "🪤 الفخ",
   wave: "📡 على نفس الموجة",
   funny: "😂 ضحّكنا",
   uno: "🃏 أونو قعدة",

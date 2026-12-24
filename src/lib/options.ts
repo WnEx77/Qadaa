@@ -454,6 +454,22 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(60, 90, 120),
     },
   ],
+  trap: [
+    {
+      group: "length",
+      key: "count",
+      label: "كم جولة؟",
+      def: 8,
+      choices: nums("جولة", "جولتين", "جولات", 5, 8, 10, 15),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كتابة الفخ",
+      def: 45,
+      choices: secs(30, 45, 60, 90),
+    },
+  ],
   lies: [
     {
       group: "length",
