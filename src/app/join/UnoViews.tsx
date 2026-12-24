@@ -109,15 +109,23 @@ export function UnoPlayer({
         <div
           className="flex flex-col items-center gap-2 rounded-[26px] border-4 border-coffee px-3 py-3"
           style={{
-            background: `radial-gradient(circle at 50% 45%, ${COLOR_HEX[game.color]}55, #2f6b3f 70%)`,
+            background: `radial-gradient(circle at 50% 45%, ${COLOR_HEX[game.color]}66, #3B2418 75%)`,
           }}
         >
           <div className="flex items-center gap-2 text-paper">
             <span className="inline-flex">
               {Array.from(
                 { length: Math.min(game.counts[arena.oppId] ?? 0, 10) },
-                (_, i) => (
-                  <UnoBack key={i} w={26} className={i ? "-ms-4" : ""} bare />
+                (_, i, all) => (
+                  <span
+                    key={i}
+                    className={i ? "-ms-3" : ""}
+                    style={{
+                      transform: `rotate(${(i - (all.length - 1) / 2) * 7}deg)`,
+                    }}
+                  >
+                    <UnoBack w={24} className="!border-2 !border-paper/70" />
+                  </span>
                 ),
               )}
             </span>
