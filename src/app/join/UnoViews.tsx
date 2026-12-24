@@ -83,7 +83,7 @@ export function UnoPlayer({ game, secret, myId, send }: { game: UnoState; secret
           عليك {ar(game.pending)} ورقات! {game.stacking ? "رد بـ+٢ أو +٤، أو اسحبها" : ""}
         </p>
       )}
-      {game.last && !myTurn && (
+      {game.last && (
         <p key={game.last.seq} className="pop-in text-center text-[15px]">
           {nameOf(game.last.by)} {game.last.text}
         </p>
