@@ -1298,6 +1298,157 @@ const scenes: Record<string, React.ReactNode> = {
       <D x={84} y={50} w={116} mood="happy" />
     </>
   ),
+  space: (
+    <>
+      <rect width="320" height="200" fill="#1E2A4A" />
+      <Sparkles pts={[[24, 30, 3], [70, 18, 2], [150, 26, 3], [300, 20, 3], [280, 90, 2], [20, 120, 2], [200, 180, 2]]} color="#FFF6E9" />
+      {/* زحل */}
+      <g transform="translate(240 62)" {...line} strokeWidth={3.5}>
+        <circle r="30" fill={C.saffron} />
+        <path d="M-30 -6 Q0 4 30 -6" fill="none" stroke={C.goldDark} strokeWidth={4} />
+        <ellipse rx="52" ry="12" fill="none" stroke="#F3E6D1" strokeWidth={6} transform="rotate(-14)" />
+        <ellipse rx="52" ry="12" fill="none" transform="rotate(-14)" strokeWidth={2} />
+      </g>
+      {/* القمر */}
+      <g {...line} strokeWidth={3}>
+        <circle cx="282" cy="160" r="16" fill="#E8E2D6" />
+        <circle cx="277" cy="155" r="4" fill="#CFC6B6" strokeWidth={2} />
+      </g>
+      {/* صاروخ */}
+      <g transform="translate(200 150) rotate(35)" {...line} strokeWidth={3}>
+        <path d="M0 -28 Q12 -14 10 12 L-10 12 Q-12 -14 0 -28 Z" fill="#fff" />
+        <circle cy="-6" r="5" fill={C.sky} />
+        <path d="M-10 4 L-18 16 L-10 14 Z M10 4 L18 16 L10 14 Z" fill={C.shemagh} />
+        <path d="M-6 14 Q0 30 6 14" fill={C.saffron} />
+      </g>
+      <D x={36} y={50} w={120} mood="wow" />
+    </>
+  ),
+  movies: (
+    <>
+      <rect width="320" height="200" fill={C.shemagh} />
+      <path d="M0 0 Q30 60 0 120 Z M320 0 Q290 60 320 120 Z" fill="#A81E2C" />
+      {/* شاشة السينما */}
+      <rect x="168" y="26" width="132" height="82" rx="6" fill="#FFF6E9" {...line} />
+      <path d="M200 82 L222 50 L240 72 L252 60 L270 82 Z" fill={C.mint} {...line} strokeWidth={3} />
+      <circle cx="276" cy="46" r="8" fill={C.saffron} {...line} strokeWidth={3} />
+      {/* كيس فشار */}
+      <g transform="translate(236 140)" {...line} strokeWidth={3.5}>
+        <circle cx="-12" cy="-18" r="10" fill="#FFF6E9" />
+        <circle cx="4" cy="-22" r="11" fill="#FFF6E9" />
+        <circle cx="16" cy="-14" r="9" fill="#FFF6E9" />
+        <path d="M-22 -12 L22 -12 L16 44 L-16 44 Z" fill="#fff" />
+        <path d="M-12 -12 L-8 44 M4 -12 L4 44 M14 -12 L10 44" stroke={C.shemagh} strokeWidth={5} />
+      </g>
+      <D x={34} y={46} w={124} mood="happy">
+        <Sunglasses />
+      </D>
+    </>
+  ),
+  anime: (
+    <>
+      <rect width="320" height="200" fill="#FFE2EC" />
+      {/* خطوط سرعة */}
+      <g stroke="#F7B4C9" strokeWidth="6" strokeLinecap="round">
+        <path d="M180 30 L310 20 M190 60 L316 56 M184 150 L312 160 M196 180 L300 192" />
+      </g>
+      {/* شمس يابانية */}
+      <circle cx="252" cy="96" r="44" fill={C.shemagh} {...line} />
+      {/* نجمة ونقاط */}
+      <path d="M210 30 L214 40 L224 42 L216 48 L218 58 L210 52 L202 58 L204 48 L196 42 L206 40 Z" fill={C.saffron} {...line} strokeWidth={2.5} />
+      <D x={40} y={48} w={124} mood="wow" />
+      <Sparkles pts={[[30, 30, 4], [296, 150, 4], [170, 180, 3]]} color="#fff" />
+    </>
+  ),
+  ucl: (
+    <>
+      <rect width="320" height="200" fill="#16224A" />
+      {/* نجوم دوري الأبطال */}
+      <g fill="#fff">
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          const a = (i / 8) * Math.PI * 2;
+          const x = 248 + Math.cos(a) * 52;
+          const y = 92 + Math.sin(a) * 52;
+          return <path key={i} transform={`translate(${x} ${y}) scale(0.7)`} d="M0 -12 L3.5 -4 L12 -4 L5 2 L8 11 L0 5 L-8 11 L-5 2 L-12 -4 L-3.5 -4 Z" />;
+        })}
+      </g>
+      {/* الكأس أبو أذنين */}
+      <g transform="translate(248 96)" {...line} strokeWidth={3.5}>
+        <path d="M-16 -30 Q-18 10 0 18 Q18 10 16 -30 Z" fill="#E8E2D6" />
+        <path d="M-16 -24 Q-40 -30 -34 -4 Q-30 10 -12 8" fill="none" stroke="#E8E2D6" strokeWidth={8} />
+        <path d="M-16 -24 Q-40 -30 -34 -4 Q-30 10 -12 8" fill="none" />
+        <path d="M16 -24 Q40 -30 34 -4 Q30 10 12 8" fill="none" stroke="#E8E2D6" strokeWidth={8} />
+        <path d="M16 -24 Q40 -30 34 -4 Q30 10 12 8" fill="none" />
+        <path d="M-4 18 L-6 32 L6 32 L4 18 M-14 32 L14 32 L12 40 L-12 40 Z" fill="#E8E2D6" />
+      </g>
+      <D x={30} y={48} w={124} mood="happy" />
+    </>
+  ),
+  "world-cup": (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <rect y="150" width="320" height="50" fill="#5DBB63" />
+      {/* كأس العالم الذهبية */}
+      <g transform="translate(250 96)" {...line} strokeWidth={3.5}>
+        <path d="M-6 20 Q-26 -4 -14 -30 Q-4 -44 0 -48 Q4 -44 14 -30 Q26 -4 6 20 Z" fill={C.gold} />
+        <circle cy="-40" r="16" fill={C.saffron} />
+        <path d="M-10 -44 Q0 -36 10 -44" fill="none" stroke={C.goldDark} />
+        <path d="M-14 20 L14 20 L18 44 L-18 44 Z" fill={C.goldDark} />
+        <path d="M-18 34 L18 34" stroke={C.cardamom} strokeWidth={5} />
+      </g>
+      <D x={36} y={44} w={124} mood="wow" />
+      <g transform="translate(176 168)" {...line} strokeWidth={3}>
+        <circle r="14" fill="#fff" />
+        <path d="M0 -5 L5 -1 L3 5 L-3 5 L-5 -1 Z" fill={INK} />
+      </g>
+      <Sparkles pts={[[210, 30, 5], [300, 40, 4], [290, 140, 3]]} color="#fff" />
+    </>
+  ),
+  legends: (
+    <>
+      <rect width="320" height="200" fill={C.sand} />
+      {/* لوحة الشرف */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="186" y="28" width="112" height="140" rx="10" fill={C.paper} />
+        <path d="M186 60 L298 60" />
+        <path d="M206 84 L278 84 M206 108 L268 108 M206 132 L274 132" stroke="#C9B79A" strokeWidth={8} />
+      </g>
+      <path d="M242 36 L246 46 L256 48 L248 54 L250 64 L242 58 L234 64 L236 54 L228 48 L238 46 Z" fill={C.saffron} {...line} strokeWidth={2.5} />
+      {/* قميص رقم ١٠ */}
+      <g transform="translate(150 150)" {...line} strokeWidth={3}>
+        <path d="M-18 -16 L-8 -22 Q0 -16 8 -22 L18 -16 L24 -4 L16 0 L14 24 L-14 24 L-16 0 L-24 -4 Z" fill={C.shemagh} />
+        <text y="12" textAnchor="middle" fontSize="16" fontWeight="900" fill="#fff" stroke="none">١٠</text>
+      </g>
+      <D x={22} y={44} w={120} mood="happy">
+        <ReadingGlasses />
+      </D>
+    </>
+  ),
+  "flag-pics": (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      {/* أعلام صغيرة مثل بطاقات */}
+      <g {...line} strokeWidth={3}>
+        <g transform="translate(196 34) rotate(-8)">
+          <rect width="60" height="40" fill="#fff" />
+          <circle cx="30" cy="20" r="10" fill={C.shemagh} strokeWidth={0} />
+          <rect width="60" height="40" fill="none" />
+        </g>
+        <g transform="translate(244 70) rotate(7)">
+          <rect width="60" height="40" fill={C.cardamom} />
+          <rect y="0" width="20" height="40" fill={C.shemagh} />
+          <rect width="60" height="40" fill="none" />
+        </g>
+        <g transform="translate(200 116) rotate(-4)">
+          <rect width="60" height="40" fill="#2D7FD3" />
+          <rect y="13" width="60" height="14" fill="#fff" />
+          <rect width="60" height="40" fill="none" />
+        </g>
+      </g>
+      <text x="300" y="186" textAnchor="end" fontSize="40" fontWeight="900" fill={INK}>؟</text>
+      <D x={30} y={48} w={124} mood="think" />
+    </>
+  ),
   animals: (
     <>
       <rect width="320" height="200" fill="#FFE2A8" />
