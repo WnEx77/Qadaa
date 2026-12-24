@@ -241,7 +241,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
               <span className="flex items-center gap-1 text-lg" aria-label={`${ar(n)} ورقات`}>
                 <span className="inline-flex">
                   {Array.from({ length: Math.min(n, 8) }, (_, i) => (
-                    <UnoBack key={i} w={16} className={i ? "-ms-2.5" : ""} />
+                    <UnoBack key={i} w={18} bare className={`border-2 !shadow-none ${i ? "-ms-3" : ""}`} />
                   ))}
                 </span>
                 <b className="font-display text-2xl">{ar(n)}</b>

@@ -38,9 +38,14 @@ export default function UnoCard({
   className?: string;
 }) {
   const wild = card.kind === "wild" || card.kind === "wild4";
-  const bg = wild ? (chosen ? COLOR_HEX[chosen] : "#3B2418") : COLOR_HEX[card.color ?? "r"];
+  const bg = wild
+    ? chosen
+      ? COLOR_HEX[chosen]
+      : "#3B2418"
+    : COLOR_HEX[card.color ?? "r"];
   const f = face(card);
-  const small = card.kind === "draw2" || card.kind === "wild4" ? w * 0.36 : w * 0.5;
+  const small =
+    card.kind === "draw2" || card.kind === "wild4" ? w * 0.36 : w * 0.5;
   return (
     <div
       className={`relative shrink-0 select-none rounded-[14%] border-[3px] border-coffee shadow-[0_4px_0_rgba(59,36,24,.35)] transition ${dim ? "opacity-40 saturate-50" : ""} ${className}`}
@@ -57,18 +62,31 @@ export default function UnoCard({
       )}
       {f && (
         <span
+          dir="ltr"
           className="absolute inset-0 flex items-center justify-center font-display leading-none text-white"
-          style={{ fontSize: wild ? w * 0.34 : small, WebkitTextStroke: `${Math.max(1, w / 40)}px #3B2418`, paintOrder: "stroke" }}
+          style={{
+            fontSize: wild ? w * 0.34 : small,
+            WebkitTextStroke: `${Math.max(1, w / 40)}px #3B2418`,
+            paintOrder: "stroke",
+          }}
         >
           {f}
         </span>
       )}
       {f && (
         <>
-          <span className="absolute right-[11%] top-[7%] font-display leading-none text-white" style={{ fontSize: w * 0.17 }}>
+          <span
+            dir="ltr"
+            className="absolute right-[11%] top-[7%] font-display leading-none text-white"
+            style={{ fontSize: w * 0.17 }}
+          >
             {f}
           </span>
-          <span className="absolute bottom-[7%] left-[11%] rotate-180 font-display leading-none text-white" style={{ fontSize: w * 0.17 }}>
+          <span
+            dir="ltr"
+            className="absolute bottom-[7%] left-[11%] rotate-180 font-display leading-none text-white"
+            style={{ fontSize: w * 0.17 }}
+          >
             {f}
           </span>
         </>
@@ -78,19 +96,31 @@ export default function UnoCard({
 }
 
 /** ظهر الورقة: للكومة والأوراق اللي بيد الباقين */
-export function UnoBack({ w = 90, className = "" }: { w?: number; className?: string }) {
+export function UnoBack({
+  w = 90,
+  className = "",
+  bare,
+}: {
+  w?: number;
+  className?: string;
+  bare?: boolean;
+}) {
   return (
     <div
       className={`relative shrink-0 rounded-[14%] border-[3px] border-coffee bg-coffee shadow-[0_4px_0_rgba(59,36,24,.35)] ${className}`}
       style={{ width: w, height: w * 1.45 }}
     >
-      <div className="absolute inset-[7%] rounded-[10%] border-2 border-dashed border-saffron/80" />
-      <span
-        className="absolute inset-0 flex -rotate-12 items-center justify-center font-display leading-none text-saffron"
-        style={{ fontSize: w * 0.26 }}
-      >
-        أونو
-      </span>
+      {!bare && (
+        <div className="absolute inset-[7%] rounded-[10%] border-2 border-dashed border-saffron/80" />
+      )}
+      {!bare && (
+        <span
+          className="absolute inset-0 flex -rotate-12 items-center justify-center font-display leading-none text-saffron"
+          style={{ fontSize: w * 0.26 }}
+        >
+          أونو
+        </span>
+      )}
     </div>
   );
 }
