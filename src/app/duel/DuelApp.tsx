@@ -27,7 +27,11 @@ import {
   scoreRound,
   top10Slot,
   DUEL_GAMES,
+  UNO_RULES,
+  botUno,
+  unoPub,
 } from "@/lib/duel";
+import { type UnoColor, UnoTable } from "@/lib/uno";
 import { AVATARS, supabase } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import DuelMatch from "./DuelViews";
@@ -57,6 +61,8 @@ function useMe(): Me | null {
   const name = (user.displayName || user.email?.split("@")[0] || "لاعب").slice(0, 18);
   return { id: `${user.uid.slice(0, 12)}-${TAB}`, name, emoji };
 }
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 export default function DuelApp() {
   const me = useMe();
@@ -276,6 +282,8 @@ function Match({
   const answers = useRef<Record<string, unknown>>({});
   const roundStart = useRef(0);
   const botTimer = useRef<{ at: number; run: () => void } | null>(null);
+  /** أونو: الطاولة عند المدير بس */
+  const unoT = useRef<UnoTable | null>(null);
   const [reactions, setReactions] = useState<MatchApi["reactions"]>([]);
   const [flash, setFlash] = useState<MatchApi["flash"]>(null);
   useEffect(() => {
@@ -323,6 +331,29 @@ function Match({
     [bot, opp.id],
   );
 
+  /** أونو: لو الدور على دلّول (أو خصمه نسي «باقي وحدة») يتحرك بعد شوي */
+  const scheduleBotUno = useCallback(
+    (r: number) => {
+      const t = unoT.current;
+      if (!bot || !t || t.winner) return;
+      const humanExposed = t.exposed === me.id;
+      if (t.turn !== opp.id && !humanExposed) return;
+      const delay = 1000 * (humanExposed && t.turn !== opp.id ? rand(1.2, 3.5) : bot === 1 ? rand(1.5, 4) : rand(1.2, 3));
+      botTimer.current = {
+        at: Date.now() + delay,
+        run: () => {
+          const tt = unoT.current;
+          if (!tt || tt.winner) return;
+          if (tt.turn !== opp.id && tt.exposed !== me.id) return;
+          const move = botUno(bot, tt, opp.id, me.id);
+          if (tt.turn !== opp.id && move.act !== "catch") return;
+          onActionRef.current(opp.id, { type: "answer", round: r, value: move });
+        },
+      };
+    },
+    [bot, opp.id, me.id],
+  );
+
   const startRound = useCallback(
     (r: number) => {
       const s = st.current;
@@ -337,14 +368,21 @@ function Match({
         // الدور يبدأ مرة عند هذا ومرة عند الثاني
         pub = { ...pub, turn: s.players[r % 2].id, strikes: Object.fromEntries(s.players.map((p) => [p.id, 0])) };
       }
+      if (pub.kind === "uno") {
+        const ids = s.players.map((p) => p.id);
+        const nameOf = (id: string) => s.players.find((p) => p.id === id)?.name ?? "";
+        unoT.current = new UnoTable(ids, Math.floor(Math.random() * 2), UNO_RULES, nameOf);
+        pub = unoPub(unoT.current);
+      }
       publish({ ...s, phase: "play", round: r, endsAt: now + ROUND_MS[s.game!], done: [], pub, pts: null });
       sfx.whoosh?.();
       botTimer.current = null;
-      if (bot && s.game !== "top10") {
+      if (bot && s.game !== "top10" && s.game !== "uno") {
         const plan = botPlan(bot, item);
         if (plan) botTimer.current = { at: now + plan.afterMs, run: () => onActionRef.current(opp.id, { type: "answer", round: r, value: plan.value }) };
       }
       if (bot && pub.kind === "top10" && pub.turn === opp.id) scheduleBotTop10(r);
+      if (bot && pub.kind === "uno") scheduleBotUno(r);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [publish, bot, opp.id],
@@ -468,6 +506,31 @@ function Match({
         return;
       }
 
+      if (pub.kind === "uno") {
+        const t = unoT.current;
+        if (!t) return;
+        const v = (a.value ?? {}) as { act?: string; card?: string; color?: UnoColor | null; call?: boolean; target?: string };
+        const turnBefore = t.turnSeq;
+        let ok = false;
+        if (v.act === "play" && v.card) ok = t.play(from, v.card, v.color ?? null, !!v.call);
+        else if (v.act === "draw") ok = t.draw(from);
+        else if (v.act === "keep") ok = t.keep(from);
+        else if (v.act === "call") ok = t.callOne(from);
+        else if (v.act === "catch" && v.target) ok = t.catchOne(from, v.target);
+        if (!ok) return;
+        sfx.pop?.();
+        const next = { ...s, pub: unoPub(t), endsAt: t.turnSeq !== turnBefore ? now + ROUND_MS.uno : s.endsAt };
+        if (t.winner) {
+          st.current = next;
+          endRound();
+          return;
+        }
+        publish(next);
+        botTimer.current = null;
+        scheduleBotUno(s.round);
+        return;
+      }
+
       if (pub.kind === "top10") {
         if (pub.turn !== from) return;
         const text = String(a.value ?? "").trim().slice(0, 40);
@@ -509,7 +572,7 @@ function Match({
       else publish(next);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [publish, finishVote, startVote, endRound, passTurn, sendFlash, bot, opp.id],
+    [publish, finishVote, startVote, endRound, passTurn, sendFlash, bot, opp.id, scheduleBotUno],
   );
   useEffect(() => {
     onActionRef.current = onAction;
@@ -539,7 +602,15 @@ function Match({
       else if (s.phase === "intro") {
         if (items.current) startRound(0);
       } else if (s.phase === "play") {
-        if (s.pub?.kind === "top10" && s.pub.turn) {
+        if (s.pub?.kind === "uno") {
+          const t = unoT.current;
+          if (t && !t.winner) {
+            t.timeout();
+            publish({ ...s, pub: unoPub(t), endsAt: now + ROUND_MS.uno });
+            botTimer.current = null;
+            scheduleBotUno(s.round);
+          } else endRound();
+        } else if (s.pub?.kind === "top10" && s.pub.turn) {
           // خلص وقت الدور: غلطة
           const pub = s.pub;
           const id = pub.turn!;
@@ -554,7 +625,7 @@ function Match({
       }
     }, 200);
     return () => clearInterval(t);
-  }, [leader, finishVote, startRound, endRound, passTurn, publish]);
+  }, [leader, finishVote, startRound, endRound, passTurn, publish, scheduleBotUno]);
 
   useEffect(() => {
     opponentLeftRef.current = opponentLeft;

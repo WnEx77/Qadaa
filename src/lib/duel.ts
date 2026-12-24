@@ -10,8 +10,9 @@ import { type LatLng, type MapId, distanceKm, geoScore, loadGeoPlaces, mapOf } f
 import { guessScore, loadGuessQuestions } from "./guess";
 import { fetchCategories, fetchQuestions, markSeen, shuffledOptions } from "./questions";
 import { matchGuess, pickLists, slotPoints } from "./top10";
+import { type UnoCard, type UnoColor, type UnoLast, UNO_COLORS, UnoTable, botPick } from "./uno";
 
-export type DuelGame = "fastest" | "guess" | "geo" | "emoji" | "color" | "top10";
+export type DuelGame = "fastest" | "guess" | "geo" | "emoji" | "color" | "top10" | "uno";
 export type BotLevel = 1 | 2 | 3;
 
 export const DUEL_GAMES: { kind: DuelGame; title: string; scene: string; desc: string }[] = [
@@ -21,6 +22,7 @@ export const DUEL_GAMES: { kind: DuelGame; title: string; scene: string; desc: s
   { kind: "emoji", title: "إيموجي", scene: "emoji", desc: "أول واحد يحل اللغز" },
   { kind: "color", title: "تذكّر اللون", scene: "color", desc: "احفظ اللون وطلّعه من الذاكرة" },
   { kind: "top10", title: "توب ١٠", scene: "top10", desc: "قائمة، وكل واحد بدوره، و٣ غلطات" },
+  { kind: "uno", title: "أونو قعدة", scene: "uno", desc: "طابق اللون أو الرقم، وخلّص أوراقك قبله" },
 ];
 export const gameTitle = (k: DuelGame | null) => DUEL_GAMES.find((g) => g.kind === k)?.title ?? "";
 
@@ -37,7 +39,7 @@ export const REVEAL_MS = 5_500;
 /** تذكّر اللون: كم ثانية يبين اللون */
 export const COLOR_SHOW_MS = 3_000;
 
-export const ROUNDS: Record<DuelGame, number> = { fastest: 5, guess: 5, geo: 5, emoji: 5, color: 5, top10: 3 };
+export const ROUNDS: Record<DuelGame, number> = { fastest: 5, guess: 5, geo: 5, emoji: 5, color: 5, top10: 3, uno: 1 };
 /** وقت الجولة (توب ١٠: وقت الدور) */
 export const ROUND_MS: Record<DuelGame, number> = {
   fastest: 15_000,
@@ -46,7 +48,10 @@ export const ROUND_MS: Record<DuelGame, number> = {
   emoji: 30_000,
   color: COLOR_SHOW_MS + 20_000,
   top10: 20_000,
+  uno: 15_000,
 };
+/** أونو قعدة بـ١ ضد ١: كل القوانين شغّالة */
+export const UNO_RULES = { stacking: true, drawUntil: true, callOn: true };
 /** توب ١٠: كم غلطة لكل لاعب */
 export const TOP10_STRIKES = 3;
 
@@ -109,6 +114,24 @@ export type RoundPub =
       last: { id: string; text: string; ok: boolean | "dup" } | null;
       /** كل الأجوبة، بالكشف بس */
       all?: string[];
+    }
+  | {
+      kind: "uno";
+      top: UnoCard;
+      color: UnoColor;
+      turn: string | null;
+      pending: number;
+      counts: Record<string, number>;
+      /** أوراق الاثنين: كل جهاز يعرض أوراقه بس */
+      hands: Record<string, UnoCard[]>;
+      drew: string | null;
+      drawn: string | null;
+      last: UnoLast | null;
+      exposed: string | null;
+      called: string[];
+      pile: number;
+      winner?: string | null;
+      handPts?: Record<string, number>;
     };
 
 /** اللي يعرفه المدير بس */
@@ -118,7 +141,8 @@ export type RoundSecret =
   | { kind: "geo"; answer: LatLng & { place: string } }
   | { kind: "emoji"; answers: string[] }
   | { kind: "color" }
-  | { kind: "top10"; answers: string[][] };
+  | { kind: "top10"; answers: string[][] }
+  | { kind: "uno" };
 
 export type RoundItem = { id: string; pub: RoundPub; secret: RoundSecret };
 
@@ -240,6 +264,11 @@ export async function loadRounds(game: DuelGame): Promise<RoundItem[]> {
       secret: { kind: "color" },
     }));
   }
+  if (game === "uno") {
+    // الطاولة تنبني مع بداية الجولة (تحتاج اللاعبين)
+    const t = new UnoTable(["a", "b"], 0, UNO_RULES, () => "");
+    return [{ id: "uno", pub: unoPub(t), secret: { kind: "uno" } }];
+  }
   return pickLists(n).map((l) => ({
     id: l.id,
     pub: {
@@ -313,7 +342,53 @@ export function scoreRound(pub: RoundPub, secret: RoundSecret, answers: Record<s
     }
     return { pts, pub: { ...pub, turn: null, all: secret.answers.map((a) => a[0]) } };
   }
+  if (pub.kind === "uno") {
+    const handPts: Record<string, number> = {};
+    for (const id of ids) handPts[id] = (pub.hands[id] ?? []).reduce((a, c) => a + (c.kind === "num" ? (c.n ?? 0) : c.kind === "wild" || c.kind === "wild4" ? 50 : 20), 0);
+    const total = Object.values(handPts).reduce((a, b) => a + b, 0);
+    // الفايز ياخذ نقاط أوراق خصمه، ولو محد خلّص (مستحيل تقريباً) اللي أوراقه أقل
+    const winner = pub.winner ?? [...ids].sort((a, b) => handPts[a] - handPts[b])[0];
+    pts[winner] = total;
+    return { pts, pub: { ...pub, turn: null, winner, handPts } };
+  }
   return { pts, pub };
+}
+
+/** حالة الطاولة للإرسال */
+export function unoPub(t: UnoTable): RoundPub {
+  return {
+    kind: "uno",
+    top: t.top,
+    color: t.color,
+    turn: t.winner ? null : t.turn,
+    pending: t.pending,
+    counts: Object.fromEntries(t.order.map((id) => [id, t.hands[id]?.length ?? 0])),
+    hands: structuredClone(t.hands),
+    drew: t.drew,
+    drawn: t.drawn,
+    last: t.last,
+    exposed: t.exposed,
+    called: [...t.called],
+    pile: t.deck.length,
+    winner: t.winner,
+  };
+}
+
+/** حركة دلّول بأونو: يقفط، يلعب، يسحب، أو يخلّي الورقة اللي سحبها */
+export function botUno(level: BotLevel, t: UnoTable, botId: string, humanId: string): Record<string, unknown> {
+  if (t.exposed === humanId && Math.random() < byLevel(level, 0.3, 0.65, 0.95)) return { act: "catch", target: humanId };
+  const hand = t.hands[botId] ?? [];
+  const bestColor = (skip: string) =>
+    level === 1 ? UNO_COLORS[Math.floor(Math.random() * 4)] : [...UNO_COLORS].sort((a, b) => hand.filter((h) => h.id !== skip && h.color === b).length - hand.filter((h) => h.id !== skip && h.color === a).length)[0];
+  const willCall = () => hand.length === 2 && Math.random() < byLevel(level, 0.6, 0.85, 1);
+  if (t.drew === botId && t.drawn) {
+    if (level === 1 && Math.random() < 0.3) return { act: "keep" };
+    const card = hand.find((c) => c.id === t.drawn);
+    return { act: "play", card: t.drawn, color: card && (card.kind === "wild" || card.kind === "wild4") ? bestColor(card.id) : null, call: willCall() };
+  }
+  const pick = botPick(hand, t.top, t.color, t.pending, t.rules.stacking, level, t.hands[humanId]?.length ?? 7);
+  if (!pick) return { act: "draw" };
+  return { act: "play", card: pick.card.id, color: pick.color, call: willCall() };
 }
 
 /** إيموجي: هل الجواب صح؟ */

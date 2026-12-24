@@ -27,6 +27,9 @@ import { GuessInput } from "../join/GuessViews";
 import { SendBox } from "../join/NewViews";
 import { ColorPicker } from "../join/PartyViews";
 import type { MatchApi } from "./DuelApp";
+import UnoCard from "@/components/UnoCard";
+import type { PlayerAction, UnoState } from "@/lib/room";
+import { UnoPlayer } from "../join/UnoViews";
 
 const ME_COLOR = "#d62839";
 const OPP_COLOR = "#2b6cb0";
@@ -309,6 +312,7 @@ function Round({ api, secs, now }: { api: MatchApi; secs: number; now: number })
       {pub.kind === "emoji" && <Emoji api={api} reveal={reveal} />}
       {pub.kind === "color" && <Color api={api} reveal={reveal} iDone={iDone} now={now} />}
       {pub.kind === "top10" && <Top10 api={api} reveal={reveal} />}
+      {pub.kind === "uno" && <Uno api={api} reveal={reveal} secs={secs} />}
     </div>
   );
 }
@@ -545,6 +549,86 @@ function Top10({ api, reveal }: { api: MatchApi; reveal: boolean }) {
       )}
       {!reveal && (myTurn ? <SendBox key={`${s.round}-${pub.slots.filter(Boolean).length}-${pub.strikes[api.me.id] ?? 0}`} placeholder="جوابك…" button="أرسل" max={40} onSend={(t) => api.act({ type: "answer", round: s.round, value: t })} /> : null)}
       {reveal && <PtsLine api={api} />}
+    </>
+  );
+}
+
+
+/** أونو بـ١ ضد ١: نفس واجهة الجوال، والأفعال تروح للمدير */
+function Uno({ api, reveal, secs }: { api: MatchApi; reveal: boolean; secs: number }) {
+  const s = api.state!;
+  const pub = s.pub!;
+  if (pub.kind !== "uno") return null;
+  const rid = `duel-${s.seq > 0 ? s.round : 0}`;
+  if (reveal) {
+    return (
+      <div className="flex flex-col gap-3 text-center">
+        <p className="font-display text-3xl">{pub.winner === api.me.id ? "خلّصت أوراقك! 🎉" : `${api.opp.name} خلّص أوراقه`}</p>
+        {[api.me, api.opp].map((p) => (
+          <div key={p.id} className="flex flex-col items-center gap-1 rounded-[18px] bg-white p-2">
+            <span className="text-lg">
+              {p.id === api.me.id ? "أنت" : p.name}: أوراقك بـ{ar(pub.handPts?.[p.id] ?? 0)} نقطة
+            </span>
+            <span className="flex flex-wrap justify-center gap-1">
+              {(pub.hands[p.id] ?? []).map((c) => (
+                <UnoCard key={c.id} card={c} w={30} />
+              ))}
+            </span>
+          </div>
+        ))}
+        <PtsLine api={api} />
+      </div>
+    );
+  }
+  const game: UnoState = {
+    kind: "uno",
+    phase: "play",
+    gameId: "duel",
+    rid,
+    roundNo: 1,
+    players: s.players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
+    order: s.players.map((p) => p.id),
+    dir: 1,
+    turn: pub.turn ?? "",
+    counts: pub.counts,
+    top: pub.top,
+    color: pub.color,
+    pile: pub.pile,
+    pending: pub.pending,
+    drew: pub.drew,
+    last: pub.last,
+    exposed: pub.exposed,
+    called: pub.called,
+    secsLeft: secs,
+    stacking: true,
+    target: 0,
+    scores: s.scores,
+    winner: pub.winner ?? null,
+    handPts: null,
+    hands: null,
+  };
+  const secret = { kind: "uno-hand" as const, rid, hand: pub.hands[api.me.id] ?? [], drawn: pub.drew === api.me.id ? pub.drawn : null };
+  const send = (a: PlayerAction) => {
+    const value =
+      a.type === "uno-play"
+        ? { act: "play", card: a.card, color: a.color ?? null, call: !!a.call }
+        : a.type === "uno-draw"
+          ? { act: "draw" }
+          : a.type === "uno-keep"
+            ? { act: "keep" }
+            : a.type === "uno-call"
+              ? { act: "call" }
+              : a.type === "uno-catch"
+                ? { act: "catch", target: a.target }
+                : null;
+    if (value) api.act({ type: "answer", round: s.round, value });
+  };
+  return (
+    <>
+      <p className="text-center text-[15px]">
+        {api.opp.name} عنده {ar(pub.counts[api.opp.id] ?? 0)} ورقات
+      </p>
+      <UnoPlayer game={game} secret={secret} myId={api.me.id} send={send} />
     </>
   );
 }
