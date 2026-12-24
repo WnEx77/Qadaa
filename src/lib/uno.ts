@@ -249,7 +249,7 @@ export class UnoTable {
       if (!one.length) break;
       got += 1;
       if (canPlay(one[0], this.top, this.color, 0, this.rules.stacking)) playable = one[0];
-    } while (this.rules.drawUntil && !playable);
+    } while (this.rules.drawUntil && !playable && !auto);
     this.say(id, got === 1 ? "سحب ورقة" : `سحب ${arN(got)} ورقات`);
     if (playable && !auto) {
       this.drew = id;
