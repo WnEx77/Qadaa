@@ -1,5 +1,6 @@
 "use client";
 
+import { UnoPlayer } from "./UnoViews";
 import { ask } from "@/components/Dialogs";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
@@ -850,6 +851,10 @@ export default function JoinRoom() {
           room?.status === "playing" &&
           g?.kind === "wave" &&
           myId && <WavePlayer game={g} secret={secret} myId={myId} send={send} />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "uno" &&
+          myId && <UnoPlayer game={g} secret={secret} myId={myId} send={send} />}
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "proverb" &&

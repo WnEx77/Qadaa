@@ -204,6 +204,16 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
   {
+    slug: "uno",
+    scene: "uno",
+    name: "أونو قعدة",
+    emoji: "🃏",
+    description: "أوراقك بجوالك والكومة على التلفزيون. طابق اللون أو الرقم، وأول واحد يخلّص أوراقه يكسب.",
+    players: "🧍 ٢ لين ١٠",
+    bg: "bg-rose",
+    tilt: "rotate-1",
+  },
+  {
     slug: "duel",
     scene: "duel",
     name: "١ ضد ١",

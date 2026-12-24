@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { UnoCard, UnoColor } from "./uno";
 
 /**
  * مفاتيح Supabase العامة. المفتاح «publishable» مصمم ينكشف في المتصفح،
@@ -375,6 +376,44 @@ export type EmojiState = {
   scores: Record<string, number>;
 };
 
+/** أونو قعدة: الأوراق بالجوالات والكومة على التلفزيون */
+export type UnoState = {
+  kind: "uno";
+  /** play: اللعب شغّال، roundover: أحد خلّص أوراقه، over: أحد وصل الهدف */
+  phase: "play" | "roundover" | "over";
+  gameId: string;
+  /** رقم فريد لكل جولة (توزيع جديد) */
+  rid: string;
+  roundNo: number;
+  players: { id: string; name: string; emoji: string }[];
+  /** ترتيب اللعب، و dir = ١ مع الترتيب أو −١ عكسه */
+  order: string[];
+  dir: 1 | -1;
+  turn: string;
+  counts: Record<string, number>;
+  top: UnoCard;
+  color: UnoColor;
+  pile: number;
+  /** كم ورقة لازم يسحبها اللي عليه الدور (من +٢ و+٤ المكدّسة) */
+  pending: number;
+  /** اللي عليه الدور سحب ورقة تنلعب، ويقرر يلعبها أو يخليها */
+  drew: string | null;
+  /** آخر حركة: للشاشة والجوالات */
+  last: { by: string; text: string; card: UnoCard | null; seq: number } | null;
+  /** لاعب عنده ورقة وحدة وما قال «باقي وحدة!»: الباقين يقدرون يقفطونه */
+  exposed: string | null;
+  /** قالوا «باقي وحدة!» */
+  called: string[];
+  secsLeft: number | null;
+  stacking: boolean;
+  target: number;
+  scores: Record<string, number>;
+  /** نهاية الجولة: الفايز، ونقاط أوراق كل واحد، والأوراق اللي بقت */
+  winner: string | null;
+  handPts: Record<string, number> | null;
+  hands: Record<string, UnoCard[]> | null;
+};
+
 /** اسم حيوان جماد: حرف على التلفزيون، وكل واحد يعبّي الخانات بجواله */
 export type LettersState = {
   kind: "letters";
@@ -510,6 +549,7 @@ export type PrivateData =
       checks: { round: number; name: string; isMafia: boolean }[];
     }
   | { kind: "wave-target"; round: string; target: number }
+  | { kind: "uno-hand"; rid: string; hand: UnoCard[]; drawn: string | null }
   | { kind: "color-target"; round: string; target: { h: number; s: number; b: number } }
   | {
       kind: "draw-word";
@@ -538,7 +578,8 @@ export type GameState =
   | LettersState
   | LiesState
   | WaveState
-  | FunnyState;
+  | FunnyState
+  | UnoState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -611,7 +652,12 @@ export type PlayerAction =
   | { type: "wave-clue"; from: string; rid: string; text: string }
   | { type: "wave-guess"; from: string; rid: string; value: number }
   | { type: "funny-write"; from: string; rid: string; text: string }
-  | { type: "funny-vote"; from: string; rid: string; option: string };
+  | { type: "funny-vote"; from: string; rid: string; option: string }
+  | { type: "uno-play"; from: string; rid: string; card: string; color?: UnoColor | null; call?: boolean }
+  | { type: "uno-draw"; from: string; rid: string }
+  | { type: "uno-keep"; from: string; rid: string }
+  | { type: "uno-call"; from: string; rid: string }
+  | { type: "uno-catch"; from: string; rid: string; target: string };
 
 /** أسماء الألعاب للعرض والمشاركة */
 export const GAME_TITLES: Record<GameState["kind"], string> = {
@@ -634,6 +680,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   lies: "🤥 كذبة ولا حقيقة",
   wave: "📡 على نفس الموجة",
   funny: "😂 ضحّكنا",
+  uno: "🃏 أونو قعدة",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */

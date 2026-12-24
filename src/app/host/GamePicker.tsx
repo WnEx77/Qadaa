@@ -41,6 +41,7 @@ export type GameChoice = (
   | { kind: "lies" }
   | { kind: "wave" }
   | { kind: "funny" }
+  | { kind: "uno" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -185,6 +186,15 @@ const GAMES: {
     title: "إيموجي",
     desc: "لغز بالإيموجي على التلفزيون: فيلم أو مثل أو مدينة. اكتب الجواب بجوالك، والأسرع ياخذ أكثر.",
     who: "🧍 كل واحد لحاله – ٢ أو أكثر",
+    min: 2,
+    bg: "bg-rose",
+  },
+  {
+    kind: "uno",
+    scene: "uno",
+    title: "أونو قعدة",
+    desc: "أوراقك بجوالك والكومة على التلفزيون. طابق اللون أو الرقم، وأول واحد يخلّص أوراقه يكسب. ولا تنسى «باقي وحدة!».",
+    who: "🧍 كل واحد لحاله – ٢ لين ١٠",
     min: 2,
     bg: "bg-rose",
   },

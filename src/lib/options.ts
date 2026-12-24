@@ -489,6 +489,55 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(20, 30, 45),
     },
   ],
+  uno: [
+    {
+      group: "length",
+      key: "target",
+      label: "متى تخلص اللعبة؟",
+      hint: "اللي يخلّص أوراقه ياخذ نقاط أوراق الباقين",
+      def: 200,
+      choices: [
+        { value: 0, label: "جولة وحدة" },
+        { value: 100, label: "أول واحد يوصل ١٠٠" },
+        { value: 200, label: "أول واحد يوصل ٢٠٠" },
+        { value: 300, label: "أول واحد يوصل ٣٠٠" },
+      ],
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل دور",
+      hint: "لو خلص الوقت يسحب ورقة والدور يروح",
+      def: 20,
+      choices: [{ value: 0, label: "بدون وقت" }, ...secs(15, 20, 30)],
+    },
+    {
+      group: "rules",
+      key: "stacking",
+      label: "تكديس +٢ و+٤",
+      hint: "تقدر ترد على +٢ بـ+٢ أو +٤، والسحب يتجمّع على اللي بعدك",
+      def: 1,
+      choices: onOff("✅ مسموح", "🚫 ممنوع"),
+    },
+    {
+      group: "rules",
+      key: "drawUntil",
+      label: "السحب",
+      def: 1,
+      choices: [
+        { value: 1, label: "اسحب لين تلقى ورقة تنلعب" },
+        { value: 0, label: "ورقة وحدة بس" },
+      ],
+    },
+    {
+      group: "rules",
+      key: "call",
+      label: "زر «باقي وحدة!»",
+      hint: "لو بقت لك ورقة وحدة وما ضغطته، أي أحد يقفطك وتسحب ورقتين",
+      def: 1,
+      choices: onOff("✅ موجود", "🚫 بدونه"),
+    },
+  ],
   funny: [
     {
       group: "length",

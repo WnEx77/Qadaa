@@ -418,6 +418,32 @@ const scenes: Record<string, React.ReactNode> = {
     </>
   ),
 
+  uno: (
+    <>
+      <rect width="320" height="200" fill={C.rose} />
+      <Sparkles pts={[[24, 26, 5], [300, 30, 5], [170, 16, 4], [296, 176, 4]]} color={C.paper} />
+      {/* الكومة */}
+      <g {...line} strokeWidth={3}>
+        <rect x="150" y="70" width="52" height="76" rx="8" fill={INK} transform="rotate(-8 176 108)" />
+        <rect x="156" y="66" width="52" height="76" rx="8" fill={INK} transform="rotate(4 182 104)" />
+        <text x="182" y="112" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="15" fill={C.saffron} stroke="none" transform="rotate(4 182 104)">
+          أونو
+        </text>
+      </g>
+      {/* أوراق مفرودة */}
+      {([["#D62839", -24, "٧"], ["#F5B70A", -8, "+٢"], ["#3FA34D", 8, "⇄"], ["#2B6CB0", 24, "٣"]] as const).map(([fill, rot, t], i) => (
+        <g key={i} transform={`rotate(${rot} 262 190)`}>
+          <rect x="238" y="62" width="48" height="70" rx="8" fill={fill} {...line} strokeWidth={3} />
+          <rect x="243" y="67" width="38" height="60" rx="6" fill="none" stroke={C.paper} strokeWidth="2" strokeDasharray="4 3" />
+          <text x="262" y="106" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={C.paper} stroke={INK} strokeWidth="3" paintOrder="stroke">
+            {t}
+          </text>
+        </g>
+      ))}
+      <D x={20} y={48} w={120} mood="happy" />
+    </>
+  ),
+
   codenames: (
     <>
       <rect width="320" height="200" fill={C.sand} />
