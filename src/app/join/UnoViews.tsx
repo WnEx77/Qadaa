@@ -116,12 +116,12 @@ export function UnoPlayer({
             <span className="inline-flex">
               {Array.from(
                 { length: Math.min(game.counts[arena.oppId] ?? 0, 10) },
-                (_, i, all) => (
+                (_, i) => (
                   <span
                     key={i}
                     className={i ? "-ms-3" : ""}
                     style={{
-                      transform: `rotate(${(i - (all.length - 1) / 2) * 7}deg)`,
+                      transform: `rotate(${(i - (Math.min(game.counts[arena.oppId] ?? 0, 10) - 1) / 2) * 7}deg)`,
                     }}
                   >
                     <UnoBack w={24} className="!border-2 !border-paper/70" />
