@@ -5,6 +5,7 @@ import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import { inBounds, mapOf } from "@/lib/geo";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
 import { type NewQuestion, validateQuestion } from "@/lib/qvalidate";
+import { placeThumbs, searchPlaces } from "@/lib/places";
 import { BULK, type BulkSet, cleanRow, toSheetRow, uniqueKey } from "@/lib/bulk";
 
 type Body = Record<string, unknown> & { action?: string };
@@ -214,6 +215,23 @@ export const POST = handler(async (req) => {
         errors: errors.slice(0, 200),
         errorCount: errors.length,
       };
+    }
+    /* ——— أماكن من قوقل (لفئة «معالم الرياض») ——— */
+    case "places-search": {
+      const q = String(body.q ?? "").trim().slice(0, 120);
+      if (q.length < 2) throw new HttpError(400, "اكتب وش تدوّر");
+      const places = await searchPlaces(q);
+      const { data } = await db.from("questions").select("image_url").like("image_url", "gplace:%");
+      const used = new Set((data ?? []).map((r) => String(r.image_url).replace(/^gplace:|#\d+$/g, "")));
+      const nums = (await db.from("questions").select("question").eq("category", "riyadh-landmarks")).data ?? [];
+      const toLatin = (t: string) => t.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+      const next = Math.max(0, ...nums.map((r) => Number(toLatin(String(r.question)).match(/رقم (\d+)/)?.[1] ?? 0))) + 1;
+      return { places: places.map((p) => ({ ...p, used: used.has(p.id) })), next };
+    }
+    case "place-photos": {
+      const id = String(body.id ?? "");
+      if (!/^[A-Za-z0-9_-]{10,300}$/.test(id)) throw new HttpError(400, "رقم مكان غلط");
+      return { photos: await placeThumbs(id) };
     }
     case "q-update": {
       const id = uuid(body.id);

@@ -12,6 +12,7 @@ import { HardTab, ReportsTab } from "./AdminHealth";
 import PayTab from "./AdminPay";
 import GamesTab from "./AdminGames";
 import GuessTab from "./AdminGuess";
+import PlacesTab from "./AdminPlaces";
 import GeoTab from "./AdminGeo";
 import WordsTab from "./AdminWords";
 import PlayTab from "./AdminPlay";
@@ -92,7 +93,8 @@ type Tab =
   | "geo"
   | "words"
   | "guess"
-  | "play";
+  | "play"
+  | "places";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
   { id: "play", label: "🟢 اللعب الحين" },
@@ -107,6 +109,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "words", label: "🔤 الكلمات" },
   { id: "geo", label: "🗺️ وين الصورة؟" },
   { id: "guess", label: "🔢 خمّنها" },
+  { id: "places", label: "📍 أماكن الرياض" },
   { id: "pay", label: "💳 الدفع" },
 ];
 
@@ -218,6 +221,7 @@ export default function AdminApp() {
         {tab === "pay" && <PayTab />}
         {tab === "games" && <GamesTab />}
         {tab === "guess" && <GuessTab />}
+        {tab === "places" && <PlacesTab />}
         {tab === "banner" && <BannerEditor />}
         {tab === "words" && <WordsTab />}
         {tab === "geo" && <GeoTab />}

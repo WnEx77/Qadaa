@@ -64,6 +64,7 @@ export function validateQuestion(
   const norm = (s: string) => s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
   const all = [q.answer, ...wrongs].map(norm);
   if (new Set(all).size !== 4) return { ok: false, error: "فيه خيارين متشابهين" };
-  if (q.image_url && !/^https:\/\//.test(q.image_url)) return { ok: false, error: "رابط الصورة لازم يبدأ بـ https://" };
+  if (q.image_url && !/^https:\/\//.test(q.image_url) && !/^gplace:[A-Za-z0-9_-]{10,300}(#\d{1,2})?$/.test(q.image_url))
+    return { ok: false, error: "رابط الصورة لازم يبدأ بـ https://" };
   return { ok: true, q };
 }
