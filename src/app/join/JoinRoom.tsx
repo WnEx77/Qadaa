@@ -448,7 +448,7 @@ export default function JoinRoom() {
               value={name}
               maxLength={16}
               onChange={(e) => setName(e.target.value)}
-              placeholder="مثلاً: نواف"
+              placeholder="مثلاً: هيثم"
               className="h-14 rounded-2xl bg-white px-4 text-xl outline-none focus:ring-[3px] focus:ring-coffee"
             />
           </label>
