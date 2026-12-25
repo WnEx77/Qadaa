@@ -1,6 +1,7 @@
 "use client";
 
 import { UnoPlayer } from "./UnoViews";
+import { BalootPlayer } from "./BalootViews";
 import { ask } from "@/components/Dialogs";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
@@ -859,6 +860,10 @@ export default function JoinRoom() {
           room?.status === "playing" &&
           g?.kind === "wave" &&
           myId && <WavePlayer game={g} secret={secret} myId={myId} send={send} />}
+        {!watching &&
+          room?.status === "playing" &&
+          g?.kind === "baloot" &&
+          myId && <BalootPlayer game={g} secret={secret} myId={myId} send={send} />}
         {!watching &&
           room?.status === "playing" &&
           g?.kind === "uno" &&

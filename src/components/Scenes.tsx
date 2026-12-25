@@ -418,6 +418,26 @@ const scenes: Record<string, React.ReactNode> = {
     </>
   ),
 
+  baloot: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <ellipse cx="226" cy="118" rx="88" ry="58" fill="#3f8f4e" stroke="#2f6b3a" strokeWidth="6" />
+      {([["A", "♠", -18, "#22160F"], ["K", "♥", -4, "#C8102E"], ["Q", "♦", 10, "#C8102E"], ["J", "♣", 24, "#22160F"]] as const).map(([r, s, rot, col], i) => (
+        <g key={i} transform={`rotate(${rot} 226 190)`}>
+          <rect x="204" y="70" width="44" height="62" rx="6" fill="#fff" {...line} strokeWidth={2.5} />
+          <text x="211" y="88" fontSize="14" fontWeight="900" fill={col}>
+            {r}
+          </text>
+          <text x="226" y="114" textAnchor="middle" fontSize="22" fill={col}>
+            {s}
+          </text>
+        </g>
+      ))}
+      <D x={18} y={50} w={118} mood="happy" />
+      <Sparkles pts={[[160, 30, 4], [300, 28, 4], [302, 176, 3]]} color={C.paper} />
+    </>
+  ),
+
   uno: (
     <>
       <rect width="320" height="200" fill={C.rose} />

@@ -224,6 +224,16 @@ export const games: Game[] = [
     tilt: "rotate-1",
   },
   {
+    slug: "baloot",
+    scene: "baloot",
+    name: "بلوت",
+    emoji: "♠️",
+    description: "صن ولا حكم؟ البلوت السعودي بقوانينه كاملة: مشاريع ودبل وقهوة. أوراقك بجوالك، ودلّول يكمّل لو ناقصكم أحد.",
+    players: "👥 ١ لين ٤",
+    bg: "bg-mint",
+    tilt: "-rotate-1",
+  },
+  {
     slug: "uno",
     scene: "uno",
     name: "أونو قعدة",

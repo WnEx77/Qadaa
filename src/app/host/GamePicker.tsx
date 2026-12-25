@@ -43,6 +43,7 @@ export type GameChoice = (
   | { kind: "wave" }
   | { kind: "funny" }
   | { kind: "uno" }
+  | { kind: "baloot" }
   | { kind: "trap" }
   | { kind: "password" }
 ) & { options?: GameOptions };
@@ -209,6 +210,15 @@ const GAMES: {
     who: "🧍 كل واحد لحاله – ٣ أو أكثر",
     min: 3,
     bg: "bg-sky",
+  },
+  {
+    kind: "baloot",
+    scene: "baloot",
+    title: "بلوت",
+    desc: "البلوت السعودي كامل: صن وحكم وأشكل، مشاريع وبلوت، ودبل لين القهوة. أوراقك بجوالك والطاولة على التلفزيون، ولو ناقصكم أحد دلّول يكمّل.",
+    who: "👥 أربعة (دلّول يكمّل الناقص)",
+    min: 1,
+    bg: "bg-mint",
   },
   {
     kind: "uno",

@@ -1,6 +1,7 @@
 "use client";
 
 import UnoHost from "./UnoHost";
+import BalootHost from "./BalootHost";
 import { loadWordBank } from "@/lib/wordbank";
 import { opt } from "@/lib/options";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -625,6 +626,9 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "letters") {
     return wrap(<LettersHost ctx={ctx} code={code} options={choice.options} />);
+  }
+  if (status === "playing" && choice?.kind === "baloot") {
+    return wrap(<BalootHost ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "uno") {
     return wrap(<UnoHost ctx={ctx} code={code} options={choice.options} />);

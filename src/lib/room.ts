@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { UnoCard, UnoColor } from "./uno";
+import type { Card as BCard, Contract as BContract, HandResult as BResult, Project as BProject } from "./baloot";
 
 /**
  * مفاتيح Supabase العامة. المفتاح «publishable» مصمم ينكشف في المتصفح،
@@ -416,6 +417,43 @@ export type UnoState = {
   hands: Record<string, UnoCard[]> | null;
 };
 
+/** بلوت: أربعة مقاعد (٠ و٢ فريق a، ١ و٣ فريق b)، والأوراق بالجوالات */
+export type BalootState = {
+  kind: "baloot";
+  /** seat: ترتيب الجلسة، bid: الشراء، double: الدبل، play: اللعب، hand: نتيجة التوزيعة، over: خلصت */
+  phase: "seat" | "bid" | "double" | "play" | "hand" | "over";
+  /** رقم فريد لكل توزيعة */
+  hid: string;
+  handNo: number;
+  seats: { id: string; name: string; emoji: string; bot: boolean }[];
+  teamNames: Record<TeamId, string>;
+  dealer: number;
+  /** المقعد اللي عليه الدور */
+  turn: number | null;
+  flip: BCard | null;
+  bidRound: 1 | 2;
+  bids: (string | null)[];
+  contract: BContract | null;
+  mult: number;
+  coffee: boolean;
+  counts: number[];
+  trick: { seat: number; card: BCard }[];
+  lastTrick: { plays: { seat: number; card: BCard }[]; winner: number } | null;
+  tricks: Record<TeamId, number>;
+  /** المشاريع بعد أول لمّة */
+  projects: BProject[] | null;
+  projWinner: TeamId | null;
+  balootSeat: number | null;
+  scores: Record<TeamId, number>;
+  target: number;
+  secsLeft: number | null;
+  result: BResult | null;
+  hands: BCard[][] | null;
+  winner: TeamId | null;
+  log: string;
+  seq: number;
+};
+
 /** اسم حيوان جماد: حرف على التلفزيون، وكل واحد يعبّي الخانات بجواله */
 export type LettersState = {
   kind: "letters";
@@ -588,6 +626,7 @@ export type PrivateData =
     }
   | { kind: "wave-target"; round: string; target: number }
   | { kind: "uno-hand"; rid: string; hand: UnoCard[]; drawn: string | null }
+  | { kind: "baloot-hand"; hid: string; seat: number; hand: BCard[]; ask: { type: "bid" | "double"; options: string[] } | { type: "play"; legal: BCard[] } | null }
   | { kind: "color-target"; round: string; target: { h: number; s: number; b: number } }
   | {
       kind: "draw-word";
@@ -619,7 +658,8 @@ export type GameState =
   | LiesState
   | WaveState
   | FunnyState
-  | UnoState;
+  | UnoState
+  | BalootState;
 
 export type Results = {
   kind: GameState["kind"];
@@ -696,6 +736,7 @@ export type PlayerAction =
   | { type: "wave-guess"; from: string; rid: string; value: number }
   | { type: "funny-write"; from: string; rid: string; text: string }
   | { type: "funny-vote"; from: string; rid: string; option: string }
+  | { type: "baloot"; from: string; hid: string; move: string }
   | { type: "uno-play"; from: string; rid: string; card: string; color?: UnoColor | null; call?: boolean }
   | { type: "uno-draw"; from: string; rid: string }
   | { type: "uno-keep"; from: string; rid: string }
@@ -726,6 +767,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   wave: "📡 على نفس الموجة",
   funny: "😂 ضحّكنا",
   uno: "🃏 أونو قعدة",
+  baloot: "♠️ بلوت",
 };
 
 /** ألعاب الفرق: بعد اختيارها تطلع شاشة توزيع الفرق، والرقم = أقل عدد بكل فريق */

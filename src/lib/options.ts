@@ -646,6 +646,27 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(20, 30, 45),
     },
   ],
+  baloot: [
+    {
+      group: "length",
+      key: "target",
+      label: "اللعبة تخلص على كم؟",
+      def: 152,
+      choices: [
+        { value: 100, label: "١٠٠" },
+        { value: 152, label: "١٥٢ (الصكّة)" },
+        { value: 200, label: "٢٠٠" },
+      ],
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل دور",
+      hint: "لو خلص الوقت، دلّول يلعب بداله",
+      def: 30,
+      choices: [{ value: 0, label: "بدون وقت" }, ...secs(20, 30, 45)],
+    },
+  ],
 };
 
 const KEY = "qadaa-options";
