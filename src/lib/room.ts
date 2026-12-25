@@ -111,6 +111,8 @@ export type OutsiderState = {
   candidates?: string[] | null;
   /** يزيد مع كل جولة تصويت، عشان الجوال يرجّع زر التصويت */
   voteRound?: number;
+  /** كم واحد يختار كل لاعب (اثنين لو فيه اثنين برا السالفة) */
+  picks?: number;
   tally: Record<string, number> | null;
   /** اللي برا السالفة (واحد أو اثنين): يطلعون بعد التصويت */
   outsiderIds: string[] | null;

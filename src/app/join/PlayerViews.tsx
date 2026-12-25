@@ -437,6 +437,8 @@ export function OutsiderPlayer({
     null,
   );
   const [guessed, setGuessed] = useState<string | null>(null);
+  /** لو فيه اثنين برا السالفة: يختار اثنين وبعدين يثبّت */
+  const [picked, setPicked] = useState<{ round: number; ids: string[] }>({ round: -1, ids: [] });
   const inRound = game.players.some((p) => p.id === myId);
   const ready = game.readyIds.includes(myId);
   const others = game.players.filter((p) => p.id !== myId);
@@ -536,6 +538,50 @@ export function OutsiderPlayer({
     const choices = game.candidates
       ? others.filter((p) => game.candidates!.includes(p.id))
       : others;
+    const need = Math.max(1, Math.min(game.picks ?? 1, choices.length));
+    if (need > 1) {
+      const sel = picked.round === round ? picked.ids : [];
+      return (
+        <>
+          <p className="font-display text-3xl">
+            {game.candidates ? "⚖️ تعادل! صوّت مرة ثانية" : "مين الاثنين برا السالفة؟ 🕵️🕵️"}
+          </p>
+          <p className="text-lg">اختر {need === 2 ? "اثنين" : need}، وبعدين ثبّت ({sel.length} من {need})</p>
+          <div className="flex flex-col gap-2">
+            {choices.map((p) => {
+              const on = sel.includes(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() =>
+                    setPicked({
+                      round,
+                      ids: on ? sel.filter((x) => x !== p.id) : sel.length < need ? [...sel, p.id] : sel,
+                    })
+                  }
+                  className={`h-14 rounded-2xl text-xl font-medium active:scale-95 ${on ? "bg-cardamom text-white" : "bg-white"}`}
+                >
+                  {on ? "✅ " : ""}
+                  {p.emoji} {p.name}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            disabled={sel.length < need}
+            onClick={() => {
+              setVoted({ round, id: sel.join(",") });
+              for (const id of sel) send({ type: "vote", from: myId, target: id });
+            }}
+            className="h-14 rounded-2xl bg-shemagh text-xl font-bold text-white disabled:opacity-40"
+          >
+            ثبّت صوتي 🗳️
+          </button>
+        </>
+      );
+    }
     return (
       <>
         <p className="font-display text-3xl">

@@ -21,6 +21,8 @@ import { type GameOptions, opt } from "@/lib/options";
 
 type Setup = {
   round: string;
+  /** مين يسأل مين: كل دورة ترتيب جديد عشان ما يسألون نفس الناس */
+  asks: { from: string; to: string }[];
   players: PlayerMeta[];
   /** واحد أو اثنين برا السالفة (اثنين بس لو ٦ لاعبين أو أكثر) */
   outsiderIds: string[];
@@ -47,6 +49,7 @@ function makeSetup(
   const count = wanted >= 2 && players.length >= 6 ? 2 : 1;
   return {
     round: crypto.randomUUID(),
+    asks: makeAsks(players.map((p) => p.id)),
     players: shuffle(players),
     outsiderIds: shuffle(players)
       .slice(0, count)
@@ -56,15 +59,45 @@ function makeSetup(
   };
 }
 
+/** ١٠ دورات أسئلة، كل دورة ترتيب عشوائي، ونحاول ما يتكرر نفس الثنائي (سائل ← مسؤول) */
+function makeAsks(ids: string[]) {
+  const used = new Set<string>();
+  const out: { from: string; to: string }[] = [];
+  if (ids.length < 2) return out;
+  for (let cycle = 0; cycle < 10; cycle++) {
+    let best: { from: string; to: string }[] = [];
+    let bestRepeats = Infinity;
+    for (let tryNo = 0; tryNo < 40 && bestRepeats > 0; tryNo++) {
+      const order = shuffle(ids);
+      const pairs = order.map((id, i) => ({ from: id, to: order[(i + 1) % order.length] }));
+      const prev = out[out.length - 1];
+      // ما يسأل نفس اللي سأله آخر واحد، ولا يبدأ بنفس اللي جاوب تو
+      const bad = prev && (pairs[0].from === prev.from || pairs[0].to === prev.from) ? 1 : 0;
+      const repeats = pairs.filter((p) => used.has(`${p.from}>${p.to}`)).length + bad;
+      if (repeats < bestRepeats) {
+        best = pairs;
+        bestRepeats = repeats;
+      }
+    }
+    for (const p of best) used.add(`${p.from}>${p.to}`);
+    if (used.size >= ids.length * (ids.length - 1)) used.clear();
+    out.push(...best);
+  }
+  return out;
+}
+
 type Revote = { candidates: string[]; locked: string[] };
 
-function tallyOf(v: Record<string, string>) {
+/** كل واحد يصوّت على واحد، أو اثنين لو فيه اثنين برا السالفة */
+type Votes = Record<string, string[]>;
+
+function tallyOf(v: Votes) {
   const t: Record<string, number> = {};
-  for (const target of Object.values(v)) t[target] = (t[target] ?? 0) + 1;
+  for (const list of Object.values(v)) for (const target of list) t[target] = (t[target] ?? 0) + 1;
   return t;
 }
 /** الأصوات من الأكثر للأقل (وفي الجولة الثانية: المتعادلين بس) */
-function topOf(v: Record<string, string>, only: string[] | null) {
+function topOf(v: Votes, only: string[] | null) {
   return Object.entries(tallyOf(v))
     .filter(([id]) => !only || only.includes(id))
     .sort((a, b) => b[1] - a[1]);
@@ -75,7 +108,7 @@ function boundary(top: [string, number][], slots: number) {
     .filter((e, i) => i < slots && e[1] > (top[slots]?.[1] ?? 0))
     .map((e) => e[0]);
 }
-function exposedOf(v: Record<string, string>, rv: Revote | null, k: number) {
+function exposedOf(v: Votes, rv: Revote | null, k: number) {
   if (!rv) return boundary(topOf(v, null), k);
   return [
     ...rv.locked,
@@ -145,26 +178,22 @@ function OutsiderRound({
   const [readyIds, setReadyIds] = useState<string[]>([]);
   const [askIndex, setAskIndex] = useState(0);
   const [seconds, setSeconds] = useState(ASK_SECONDS);
-  const [votes, setVotes] = useState<Record<string, string>>({});
+  const [votes, setVotes] = useState<Votes>({});
   // تخمين كل واحد برا السالفة: صح / غلط / null = ما خمّن (تخطّى)
   const [guess, setGuess] = useState<{
     options: string[];
     results: Record<string, boolean | null>;
   } | null>(null);
   const sentCards = useRef(false);
-  const votesRef = useRef<Record<string, string>>({});
+  const votesRef = useRef<Votes>({});
 
-  const { players, outsiderIds, word, category, round } = setup;
+  const { players, outsiderIds, word, category, round, asks } = setup;
   const isOut = (id: string) => outsiderIds.includes(id);
   const names = (ids: string[]) => ids.map(name).join(" و ");
   const name = (id: string) => {
     const p = players.find((x) => x.id === id);
     return p ? `${p.emoji} ${p.name}` : "؟";
   };
-  const asks = players.map((p, i) => ({
-    from: p.id,
-    to: players[(i + 1) % players.length].id,
-  }));
   const ask = asks[askIndex % asks.length];
 
   // نرسل لكل جوال بطاقته
@@ -203,6 +232,12 @@ function OutsiderRound({
   // لو التعادل منع الكشف: جولة تصويت ثانية بين المتعادلين بس (مرة وحدة)
   const [revote, setRevote] = useState<Revote | null>(null);
   const [voteRound, setVoteRound] = useState(0);
+  /** كم واحد يختار كل لاعب: واحد، أو اثنين لو فيه اثنين برا السالفة (وفي إعادة التصويت: الباقي بس) */
+  const picks = revote ? Math.max(1, outsiderIds.length - revote.locked.length) : outsiderIds.length;
+  const picksFor = (voter: string) => {
+    const pool = revote ? revote.candidates.filter((id) => id !== voter) : players.filter((p) => p.id !== voter);
+    return Math.max(1, Math.min(picks, pool.length));
+  };
 
   const tally = tallyOf(votes);
   const exposed = exposedOf(votes, revote, outsiderIds.length);
@@ -211,7 +246,7 @@ function OutsiderRound({
 
   /** يقفل التصويت: يكشف، أو يبدأ جولة ثانية لو فيه تعادل */
   const closeVote = useCallback(
-    (v: Record<string, string>) => {
+    (v: Votes) => {
       if (!revote) {
         const k = outsiderIds.length;
         const top = topOf(v, null);
@@ -260,16 +295,14 @@ function OutsiderRound({
       if (a.type === "ready" && phase === "cards") {
         setReadyIds((r) => (r.includes(a.from) ? r : [...r, a.from]));
       }
-      if (
-        a.type === "vote" &&
-        phase === "vote" &&
-        a.target !== a.from &&
-        !votesRef.current[a.from]
-      ) {
-        const nv = { ...votesRef.current, [a.from]: a.target };
+      if (a.type === "vote" && phase === "vote" && a.target !== a.from && players.some((p) => p.id === a.target)) {
+        const mine = votesRef.current[a.from] ?? [];
+        if (revote && !revote.candidates.includes(a.target)) return;
+        if (mine.includes(a.target) || mine.length >= picksFor(a.from)) return;
+        const nv = { ...votesRef.current, [a.from]: [...mine, a.target] };
         votesRef.current = nv;
         setVotes(nv);
-        if (players.every((p) => nv[p.id])) closeVote(nv);
+        if (players.every((p) => (nv[p.id]?.length ?? 0) >= picksFor(p.id))) closeVote(nv);
       }
       if (a.type === "guess" && phase === "guess" && isOut(a.from)) {
         setGuess((g) => {
@@ -283,7 +316,7 @@ function OutsiderRound({
     return () => onAction(null);
     // isOut مشتق من outsiderIds
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onAction, phase, players, outsiderIds, word, closeVote]);
+  }, [onAction, phase, players, outsiderIds, word, closeVote, revote]);
 
   useEffect(() => {
     publish({
@@ -294,7 +327,8 @@ function OutsiderRound({
       players: players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
       readyIds,
       ask: phase === "ask" ? ask : null,
-      votedIds: Object.keys(votes),
+      votedIds: players.filter((p) => (votes[p.id]?.length ?? 0) >= picksFor(p.id)).map((p) => p.id),
+      picks,
       candidates: phase === "vote" ? (revote?.candidates ?? null) : null,
       voteRound,
       tally:
@@ -344,7 +378,7 @@ function OutsiderRound({
             ? 3
             : 0
           : 3 + (guess?.results[p.id] ? GUESS_BONUS : 0);
-      else scores[p.id] = isOut(votes[p.id] ?? "") ? 1 : 0;
+      else scores[p.id] = (votes[p.id] ?? []).filter((t) => isOut(t)).length;
     }
     return scores;
   };
@@ -547,9 +581,9 @@ function OutsiderRound({
                 {players.map((p) => (
                   <span
                     key={p.id}
-                    className={`rounded-2xl px-4 py-2 text-xl ${votes[p.id] ? "bg-mint" : "bg-white opacity-60"}`}
+                    className={`rounded-2xl px-4 py-2 text-xl ${votes[p.id]?.length ? "bg-mint" : "bg-white opacity-60"}`}
                   >
-                    {p.emoji} {p.name} {votes[p.id] ? "✅ صوّت" : "⏳"}
+                    {p.emoji} {p.name} {(votes[p.id]?.length ?? 0) >= picksFor(p.id) ? "✅ صوّت" : votes[p.id]?.length ? "١ من ٢" : "⏳"}
                   </span>
                 ))}
               </div>
