@@ -5,7 +5,7 @@ import { gameNow } from "@/lib/clock";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
-import { matches, normalizeAnswer } from "@/lib/answer-match";
+import { editDistance, matches, normalizeAnswer } from "@/lib/answer-match";
 import { type GameOptions, opt } from "@/lib/options";
 import { type PasswordState, type PlayerAction, type TeamId, ar } from "@/lib/room";
 import { markSeenIds, unseenFirst } from "@/lib/seen";
@@ -25,14 +25,23 @@ const MAX_CLUES = 10;
 
 const other = (t: TeamId): TeamId => (t === "a" ? "b" : "a");
 
+/** جذر تقريبي: بدون «ال» ونهايات الجمع والتأنيث (سيارات/سيارة/السيارة كلها «سيار») */
+const stem = (w: string) => {
+  let s = normalizeAnswer(w).replace(/^(وال|بال|فال|كال|لل|ال)/, "");
+  s = s.replace(/(ات|ين|ون|ان|يه|ه|ي)$/, "");
+  return s;
+};
+
 /** تلميحة من كلمة وحدة، وما فيها الكلمة نفسها ولا جزء منها */
 export function clueProblem(text: string, word: string): string | null {
   const t = text.trim();
   if (!t) return "اكتب تلميحة";
   if (/\s/.test(t)) return "كلمة وحدة بس، بدون مسافات";
-  const n = normalizeAnswer(t);
-  const parts = word.split(/\s+/).map(normalizeAnswer).filter((p) => p.length >= 3);
-  if (matches(t, [word]) || parts.some((p) => n.includes(p) || p.includes(n))) return "التلميحة فيها الكلمة نفسها 😅";
+  const c = stem(t);
+  const parts = word.split(/\s+/).map(stem).filter((p) => p.length >= 3);
+  const near = (a: string, b: string) => a === b || (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a)));
+  if (matches(t, [word]) || parts.some((p) => near(c, p) || (p.length >= 4 && editDistance(c, p) <= 1)))
+    return "التلميحة فيها الكلمة نفسها 😅";
   return null;
 }
 
@@ -152,8 +161,9 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
       if (a.type === "pw-guess" && a.rid === rid && p === "guess" && me.team === t && a.from !== g[t]) {
         const text = String(a.text ?? "").trim().slice(0, 40);
         if (!text) return;
-        setClues((c) => c.map((x, i) => (i === c.length - 1 ? { ...x, guess: text } : x)));
-        if (matches(text, [word])) win(t);
+        const ok = matches(text, [word]);
+        setClues((c) => c.map((x, i) => (i === c.length - 1 ? { ...x, guess: text, ok } : x)));
+        if (ok) win(t);
         else miss();
       }
     });
@@ -242,10 +252,10 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
   const clueList = (
     <div className="flex flex-wrap gap-3">
       {clues.map((c, i) => (
-        <div key={i} className={`pop-in flex flex-col items-center rounded-[22px] px-5 py-3 ${c.team === "a" ? "bg-sky" : "bg-rose"}`}>
+        <div key={i} className={`pop-in flex flex-col items-center rounded-[22px] px-5 py-3 ${c.team === "a" ? "bg-saffron/70" : "bg-mint"}`}>
           <span className="font-display text-[clamp(28px,3vw,46px)]">{c.text}</span>
           <span className="text-base opacity-80">
-            {teams.find((x) => x.id === c.team)?.emoji} {c.guess ? `خمّنوا: ${c.guess} ❌` : ""}
+            {teams.find((x) => x.id === c.team)?.emoji} {c.guess ? `خمّنوا: ${c.guess} ${c.ok ? "✅" : "❌"}` : ""}
           </span>
         </div>
       ))}

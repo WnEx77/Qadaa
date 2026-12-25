@@ -399,9 +399,9 @@ export function PasswordPlayer({ game, secret, myId, send }: { game: PasswordSta
   const clues = (
     <div className="flex flex-wrap justify-center gap-2">
       {game.clues.map((c, i) => (
-        <span key={i} className={`rounded-full px-3 py-1 text-lg font-medium ${c.team === "a" ? "bg-sky" : "bg-rose"}`}>
+        <span key={i} className={`rounded-full px-3 py-1 text-lg font-medium ${c.team === "a" ? "bg-saffron/70" : "bg-mint"}`}>
           {c.text}
-          {c.guess ? ` ← ${c.guess} ❌` : ""}
+          {c.guess ? ` ← ${c.guess} ${c.ok ? "✅" : "❌"}` : ""}
         </span>
       ))}
     </div>

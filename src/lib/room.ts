@@ -475,7 +475,7 @@ export type PasswordState = {
   givers: Record<TeamId, string | null>;
   teams: { id: TeamId; name: string; emoji: string }[];
   players: { id: string; name: string; emoji: string; team: TeamId }[];
-  clues: { team: TeamId; text: string; guess: string | null }[];
+  clues: { team: TeamId; text: string; guess: string | null; ok?: boolean }[];
   /** نقاط التلميحة الجاية */
   worth: number;
   scores: Record<TeamId, number>;
