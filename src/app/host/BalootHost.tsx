@@ -234,11 +234,13 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
         h.collect();
         push();
       }, 1400);
-    else if (isBot(h.turn)) t = setTimeout(() => autoMove(h.turn), h.phase === "play" ? 900 : 1100);
+    else if (isBot(h.turn))
+      // دلّول يلعب بسرعة، واللاعب اللي انقطع ننتظره شوي قبل ما يلعب دلّول بداله
+      t = setTimeout(() => autoMove(h.turn), seatsRef.current[h.turn].bot ? (h.phase === "play" ? 900 : 1100) : 6000);
     return () => {
       if (t) clearTimeout(t);
     };
-  }, [view, deal, endHand, push, autoMove, isBot]);
+  }, [view, ctx.players, deal, endHand, push, autoMove, isBot]);
 
   // وقت الدور: لو خلص يلعب دلّول بداله
   useEffect(() => {
@@ -399,10 +401,10 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
   };
 
   const offset: Record<(typeof POS)[number], string> = {
-    bottom: "translate-y-[58px]",
-    top: "-translate-y-[58px]",
-    right: "translate-x-[70px]",
-    left: "-translate-x-[70px]",
+    bottom: "translate-y-[78px]",
+    top: "-translate-y-[78px]",
+    right: "translate-x-[120px]",
+    left: "-translate-x-[120px]",
   };
   const shown = s.trick.length ? s.trick : [];
 
