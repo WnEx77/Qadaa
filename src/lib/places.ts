@@ -32,7 +32,7 @@ export const cleanHood = (s: string) => s.replace(/^حي\s+/, "").trim();
 
 function hoodOf(p: RawPlace): string | null {
   const c = p.addressComponents ?? [];
-  const pick = (t: string) => c.find((x) => x.types?.includes(t))?.longText;
+  const pick = (t: string) => c.find((x) => x.types?.includes(t) && x.longText && !/\d/.test(x.longText))?.longText;
   const h = pick("neighborhood") ?? pick("sublocality_level_1") ?? pick("sublocality") ?? null;
   return h ? cleanHood(h) : null;
 }

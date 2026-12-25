@@ -112,7 +112,6 @@ export default function PlacesTab() {
             <li key={p.id}>
               <button
                 onClick={() => openPlace(p)}
-                disabled={p.photos === 0}
                 className="w-full rounded-2xl bg-white p-3 text-start disabled:opacity-50"
               >
                 <b>{p.name}</b> <span className="text-sm text-ink/60">{p.kind}</span>
