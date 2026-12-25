@@ -70,3 +70,27 @@ export function shapeNumeric(text: string, shape: { prefix: string; suffix: stri
   const t = arDigits(text.trim());
   return /^[٠-٩][٠-٩٫٬,.]*$/.test(t) ? `${shape.prefix}${t}${shape.suffix}`.trim() : t;
 }
+
+const latin = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+const YEAR = /^(?:(?:سنة|عام)\s*)?([0-9]{4})\s*(?:م|هـ|ه)?$/;
+
+/** لو الجواب سنة (١٩٧٧، «سنة ٢٠١٩م»): يرجّع رقمها. سؤال يبدأ بـ«كم» عدد مو سنة */
+export function yearOf(answer: string, question = ""): number | null {
+  if (/^\s*كم/.test(question)) return null;
+  const m = YEAR.exec(latin(answer.trim()));
+  const y = m ? Number(m[1]) : NaN;
+  return y >= 1000 && y <= 2100 ? y : null;
+}
+
+/** في أسئلة السنوات نقبل سنة زيادة أو سنة ناقص */
+export function nearYear(guess: string, answer: string, question = ""): boolean {
+  const y = yearOf(answer, question);
+  const g = /[0-9٠-٩]{4}/.exec(guess);
+  return y !== null && g !== null && Math.abs(Number(latin(g[0])) - y) <= 1;
+}
+
+/** «١٩٧٦ – ١٩٧٨» للمقدم */
+export function yearRange(answer: string, question = ""): string | null {
+  const y = yearOf(answer, question);
+  return y === null ? null : `${arDigits(String(y - 1))} – ${arDigits(String(y + 1))}`;
+}

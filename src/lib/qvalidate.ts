@@ -1,5 +1,7 @@
 /** التحقق من سؤال قبل ما ينضاف: نفس القواعد في صفحة الإدارة وفي السيرفر */
 
+import { nearYear } from "./answer-match";
+
 export type NewQuestion = {
   category: string;
   difficulty: number;
@@ -64,6 +66,8 @@ export function validateQuestion(
   const norm = (s: string) => s.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
   const all = [q.answer, ...wrongs].map(norm);
   if (new Set(all).size !== 4) return { ok: false, error: "فيه خيارين متشابهين" };
+  if (wrongs.some((w) => nearYear(w, q.answer, q.question)))
+    return { ok: false, error: "الجواب سنة: الخيارات الغلط لازم تبعد عنه سنتين أو أكثر (نقبل سنة زيادة أو ناقص)" };
   if (q.image_url && !/^https:\/\//.test(q.image_url) && !/^gplace:[A-Za-z0-9_-]{10,300}(#\d{1,2})?$/.test(q.image_url))
     return { ok: false, error: "رابط الصورة لازم يبدأ بـ https://" };
   return { ok: true, q };

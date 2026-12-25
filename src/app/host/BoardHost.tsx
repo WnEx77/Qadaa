@@ -9,6 +9,7 @@ import Scene from "@/components/Scenes";
 import ReportButton from "@/components/ReportButton";
 import QuestionImage from "@/components/QuestionImage";
 import { type Category, fetchQuestions, markSeen } from "@/lib/questions";
+import { yearRange } from "@/lib/answer-match";
 import {
   BOARD_DIFFICULTY,
   BOARD_VALUES,
@@ -28,6 +29,11 @@ import { recordAnswers } from "@/lib/stats";
 import { HELPERS, helperOf } from "@/lib/board-helpers";
 
 type QA = { id: string; question: string; answer: string; image: string | null };
+/** للمقدم: لو الجواب سنة نقبل سنة قبل أو بعد */
+const withRange = (q: QA) => {
+  const r = yearRange(q.answer, q.question);
+  return r ? `${q.answer} (يُقبل ${r})` : q.answer;
+};
 const ROWS = BOARD_VALUES.length;
 
 /** يجيب ٣ أسئلة لكل صعوبة في كل فئة: اثنين للوحة وواحد احتياط لـ«تغيير السؤال» */
@@ -314,7 +320,7 @@ export default function BoardHost({
   useEffect(() => {
     sendPresenter(
       phase === "question" && currentQA
-        ? { question: currentQA.question, answer: currentQA.answer }
+        ? { question: currentQA.question, answer: withRange(currentQA) }
         : null,
     );
   }, [sendPresenter, phase, currentQA]);
@@ -638,6 +644,9 @@ export default function BoardHost({
                 {showAnswer && currentQA ? (
                   <p className="pop-in -rotate-1 rounded-[22px] bg-cardamom px-7 py-3 font-display text-4xl text-white">
                     ✅ {currentQA.answer}
+                    {yearRange(currentQA.answer, currentQA.question) && (
+                      <span className="mr-3 text-2xl opacity-80">(يُقبل {yearRange(currentQA.answer, currentQA.question)})</span>
+                    )}
                   </p>
                 ) : (
                   phase === "question" && (

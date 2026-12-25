@@ -7,7 +7,7 @@ import Dallool from "@/components/Dallool";
 import QuestionImage from "@/components/QuestionImage";
 import RoundSplash from "@/components/RoundSplash";
 import Scene from "@/components/Scenes";
-import { arDigits, matches, normalizeAnswer, numericAnswer, shapeNumeric, shuffled } from "@/lib/answer-match";
+import { arDigits, matches, nearYear, normalizeAnswer, numericAnswer, shapeNumeric, shuffled } from "@/lib/answer-match";
 import { FOOL_PTS, TRUTH_PTS } from "@/lib/lies";
 import { type GameOptions, opt } from "@/lib/options";
 import { type Category, type Question, fetchCategories, fetchQuestions, markSeen } from "@/lib/questions";
@@ -200,8 +200,8 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
           if (!/[0-9٠-٩]/.test(text)) return;
           text = shapeNumeric(text, shape);
         }
-        if (matches(arDigits(text), [arDigits(q.answer)])) {
-          // كتب الصح بالغلط: يكتب فخ ثاني
+        if (matches(arDigits(text), [arDigits(q.answer)]) || nearYear(text, q.answer, q.question)) {
+          // كتب الصح بالغلط (أو سنة قبله أو بعده): يكتب فخ ثاني
           const rest = { ...liesRef.current };
           delete rest[a.from];
           liesRef.current = rest;
