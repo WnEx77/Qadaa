@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type EmojiState, type FunnyState, type LettersState, type LiesState, type PlayerAction, type PrivateData, type TrapState, type WaveState, ar } from "@/lib/room";
+import { type EmojiState, type FunnyState, type LettersState, type LiesState, type PlayerAction, type PasswordState, type PrivateData, type TrapState, type WaveState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
+import Dallool from "@/components/Dallool";
 import { Center } from "./PlayerViews";
 
 type Send = (a: PlayerAction) => void;
@@ -381,6 +382,108 @@ export function LiesPlayer({
         +{ar(game.points?.[myId] ?? 0)}
       </p>
       <p className="opacity-70">مجموعك: {ar(myScore)}</p>
+    </div>
+  );
+}
+
+/** كلمة السر بالجوال: الملمّح يشوف الكلمة ويكتب تلميحة، وفريقه يخمّن، والباقي يتابع */
+export function PasswordPlayer({ game, secret, myId, send }: { game: PasswordState; secret: PrivateData; myId: string; send: Send }) {
+  const me = game.players.find((p) => p.id === myId);
+  if (!me) return <Center mood="think" title="اللعبة بدأت 🔑" body="تابع من التلفزيون، وتلعب الجاية." />;
+  const team = game.teams.find((t) => t.id === me.team);
+  const turnTeam = game.teams.find((t) => t.id === game.turn);
+  if (game.phase === "over") return <Center mood="wow" title={`${team?.emoji ?? ""} ${team?.name ?? ""}: ${ar(game.scores[me.team])}`} body="النتيجة على التلفزيون 📺" />;
+  const iGive = game.givers[me.team] === myId;
+  const word = secret?.kind === "pw-word" && secret.rid === game.rid ? secret.word : null;
+  const myTurn = game.turn === me.team;
+  const clues = (
+    <div className="flex flex-wrap justify-center gap-2">
+      {game.clues.map((c, i) => (
+        <span key={i} className={`rounded-full px-3 py-1 text-lg font-medium ${c.team === "a" ? "bg-sky" : "bg-rose"}`}>
+          {c.text}
+          {c.guess ? ` ← ${c.guess} ❌` : ""}
+        </span>
+      ))}
+    </div>
+  );
+  if (game.phase === "reveal")
+    return (
+      <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
+        <p className="opacity-70">كلمة السر</p>
+        <p className="font-display text-5xl">{game.word}</p>
+        <p className="text-xl">{game.winner ? (game.winner === me.team ? "قطفتوها! 🎉" : "قطفها الفريق الثاني 😅") : "محد قطفها"}</p>
+        {clues}
+      </div>
+    );
+  const timer = (
+    <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 5 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
+  );
+  if (iGive) {
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold">أنت الملمّح 🔑</span>
+          {game.phase !== "ready" && timer}
+        </div>
+        <div className="rounded-[24px] bg-coffee p-5 text-center text-paper">
+          <p className="opacity-80">كلمة السر</p>
+          <p className="font-display text-5xl">{word ?? "…"}</p>
+        </div>
+        {game.phase === "clue" && myTurn && word ? (
+          <>
+            {game.rejected && <p className="pop-in rounded-[16px] bg-rose p-3 text-center font-bold">{game.rejected}</p>}
+            <SendBox
+              key={`${game.rid}-${game.clues.length}`}
+              placeholder="تلميحة من كلمة وحدة"
+              button="أرسل"
+              max={24}
+              check={(t) => (/\s/.test(t) ? "كلمة وحدة بس" : null)}
+              onSend={(text) => send({ type: "pw-clue", from: myId, rid: game.rid, text })}
+            />
+            <p className="text-center text-sm opacity-70">لا تكتب الكلمة نفسها ولا جزء منها</p>
+          </>
+        ) : (
+          <p className="text-center text-lg">
+            {game.phase === "ready" ? "جهّز أول تلميحة 🤔" : game.phase === "guess" ? `${turnTeam?.emoji} يخمّنون…` : `دور ملمّح ${turnTeam?.emoji} ${turnTeam?.name}`}
+          </p>
+        )}
+        {clues}
+      </div>
+    );
+  }
+  if (game.phase === "guess" && myTurn) {
+    const last = game.clues[game.clues.length - 1];
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <span className="text-lg font-bold">خمّن كلمة السر 🤔</span>
+          {timer}
+        </div>
+        {last && <p className="rounded-[20px] bg-white p-4 text-center font-display text-4xl">{last.text}</p>}
+        <SendBox
+          key={`${game.rid}-${game.clues.length}`}
+          placeholder="وش الكلمة؟"
+          button="جاوب"
+          max={40}
+          onSend={(text) => send({ type: "pw-guess", from: myId, rid: game.rid, text })}
+        />
+        <p className="text-center text-sm opacity-70">تخمين واحد للفريق، فاتفقوا قبل 😉</p>
+        {clues}
+      </div>
+    );
+  }
+  return (
+    <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <Dallool mood="think" className="h-[120px] w-[100px]" />
+      <p className="font-display text-3xl">
+        {game.phase === "ready"
+          ? "عيونك على التلفزيون 👀"
+          : myTurn
+            ? "ملمّح فريقك يكتب… ✍️"
+            : `دور ${turnTeam?.emoji} ${turnTeam?.name}`}
+      </p>
+      <p className="opacity-70">كل التلميحات تفيدك، حتى تلميحات الفريق الثاني!</p>
+      {clues}
     </div>
   );
 }

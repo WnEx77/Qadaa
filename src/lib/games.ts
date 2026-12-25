@@ -174,6 +174,16 @@ export const games: Game[] = [
     tilt: "-rotate-1",
   },
   {
+    slug: "password",
+    scene: "password",
+    name: "كلمة السر",
+    emoji: "🔑",
+    description: "واحد من كل فريق يشوف الكلمة ويلمّح بكلمة وحدة. كل ما غلط فريق، يلمّح الثاني والتلميحات تتجمع. أسرع فريق يقطفها يكسب.",
+    players: "👥 فريقين – ٤ أو أكثر",
+    bg: "bg-saffron",
+    tilt: "rotate-1",
+  },
+  {
     slug: "trap",
     scene: "trap",
     name: "الفخ",

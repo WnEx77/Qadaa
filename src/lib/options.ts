@@ -454,6 +454,22 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: secs(60, 90, 120),
     },
   ],
+  password: [
+    {
+      group: "length",
+      key: "count",
+      label: "كم كلمة؟",
+      def: 8,
+      choices: nums("كلمة", "كلمتين", "كلمات", 6, 8, 10, 12),
+    },
+    {
+      group: "time",
+      key: "seconds",
+      label: "وقت كل تلميحة وتخمين",
+      def: 30,
+      choices: secs(20, 30, 45),
+    },
+  ],
   trap: [
     {
       group: "length",

@@ -768,6 +768,27 @@ const scenes: Record<string, React.ReactNode> = {
       <D x={18} y={44} w={122} mood="happy" />
     </>
   ),
+  password: (
+    <>
+      <rect width="320" height="200" fill={C.saffron} />
+      {/* ظرف سري ومفتاح */}
+      <g {...line} strokeWidth={3.5}>
+        <rect x="186" y="54" width="112" height="76" rx="8" fill={C.paper} />
+        <path d="M186 58 L242 100 L298 58" fill="none" />
+        <circle cx="242" cy="104" r="12" fill={C.shemagh} />
+      </g>
+      <text x="242" y="110" textAnchor="middle" fontSize="16" fontWeight="900" fill="#fff">
+        ؟
+      </text>
+      <g transform="translate(230 160) rotate(-20)" {...line} strokeWidth={3}>
+        <circle r="12" fill={C.gold} />
+        <circle r="4" fill={C.saffron} />
+        <path d="M12 0 L46 0 M34 0 L34 9 M42 0 L42 7" />
+      </g>
+      <D x={30} y={46} w={124} mood="think" />
+      <Sparkles pts={[[176, 34, 4], [306, 30, 3], [300, 150, 3]]} color="#fff" />
+    </>
+  ),
   trap: (
     <>
       <rect width="320" height="200" fill={C.sky} />

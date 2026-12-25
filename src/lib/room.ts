@@ -461,6 +461,31 @@ export type LiesState = {
   scores: Record<string, number>;
 };
 
+/** كلمة السر: في كل فريق واحد يشوف الكلمة ويكتب تلميحة من كلمة وحدة، وفريقه يخمّن.
+ *  لو غلطوا يروح الدور للفريق الثاني، وكل التلميحات يشوفها الكل. أول تلميحة نقاطها أكثر */
+export type PasswordState = {
+  kind: "password";
+  phase: "ready" | "clue" | "guess" | "reveal" | "over";
+  rid: string;
+  index: number;
+  total: number;
+  secsLeft: number;
+  turn: TeamId;
+  /** اللي يلمّح من كل فريق هالكلمة */
+  givers: Record<TeamId, string | null>;
+  teams: { id: TeamId; name: string; emoji: string }[];
+  players: { id: string; name: string; emoji: string; team: TeamId }[];
+  clues: { team: TeamId; text: string; guess: string | null }[];
+  /** نقاط التلميحة الجاية */
+  worth: number;
+  scores: Record<TeamId, number>;
+  /** الكشف */
+  word: string | null;
+  winner: TeamId | null;
+  /** آخر رفض لتلميحة (مثلاً فيها الكلمة نفسها) */
+  rejected: string | null;
+};
+
 /** الفخ: كل جولة واحد يختار الفئة، يطلع سؤال، وكل واحد يكتب جواب غلط مقنع (فخ)، وبعدين الكل يدوّر الصح */
 export type TrapState = Omit<LiesState, "kind" | "phase" | "question"> & {
   kind: "trap";
@@ -538,6 +563,7 @@ export type ProverbState = {
 
 /** رسالة خاصة لجوال واحد */
 export type PrivateData =
+  | { kind: "pw-word"; rid: string; word: string }
   | {
       kind: "outsider-card";
       round: string;
@@ -574,6 +600,7 @@ export type PrivateData =
 export type GameState =
   | FastestState
   | TrapState
+  | PasswordState
   | BoardState
   | OutsiderState
   | TabooState
@@ -663,6 +690,8 @@ export type PlayerAction =
   | { type: "lies-write"; from: string; rid: string; text: string }
   | { type: "lies-vote"; from: string; rid: string; option: string }
   | { type: "trap-pick"; from: string; rid: string; category: string }
+  | { type: "pw-clue"; from: string; rid: string; text: string }
+  | { type: "pw-guess"; from: string; rid: string; text: string }
   | { type: "wave-clue"; from: string; rid: string; text: string }
   | { type: "wave-guess"; from: string; rid: string; value: number }
   | { type: "funny-write"; from: string; rid: string; text: string }
@@ -693,6 +722,7 @@ export const GAME_TITLES: Record<GameState["kind"], string> = {
   letters: "✍️ اسم حيوان جماد",
   lies: "🤥 كذبة ولا حقيقة",
   trap: "🪤 الفخ",
+  password: "🔑 كلمة السر",
   wave: "📡 على نفس الموجة",
   funny: "😂 ضحّكنا",
   uno: "🃏 أونو قعدة",
@@ -705,6 +735,7 @@ export const PRESENTER_GAMES: string[] = ["board", "hive", "proverb"];
 export const TEAM_GAMES: Partial<Record<GameState["kind"], number>> = {
   board: 1,
   taboo: 1,
+  password: 2,
   top10: 1,
   codenames: 2,
   hive: 1,

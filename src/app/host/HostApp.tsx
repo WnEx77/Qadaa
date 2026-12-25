@@ -48,6 +48,7 @@ import EmojiHost from "./EmojiHost";
 import LettersHost from "./LettersHost";
 import LiesHost from "./LiesHost";
 import TrapHost from "./TrapHost";
+import PasswordHost from "./PasswordHost";
 import WaveHost from "./WaveHost";
 import FunnyHost from "./FunnyHost";
 import TeamSetup from "./TeamSetup";
@@ -115,7 +116,7 @@ export default function HostApp() {
   const [paywall, setPaywall] = useState<string | null>(null);
   const mayPlay = async (kind: string) => {
     // كلمات «برا السالفة» و«ولا كلمة» من قاعدة البيانات (ما توقف اللعبة لو تأخرت)
-    if (kind === "outsider" || kind === "taboo") await loadWordBank();
+    if (kind === "outsider" || kind === "taboo" || kind === "password") await loadWordBank();
     if (lab || !firebaseReady) return true;
     try {
       const r = await authedPost<{ ok: boolean }>("/api/pay", { action: "can", kind });
@@ -612,6 +613,9 @@ export default function HostApp() {
   }
   if (status === "playing" && choice?.kind === "wave") {
     return wrap(<WaveHost ctx={ctx} code={code} options={choice.options} />);
+  }
+  if (status === "playing" && choice?.kind === "password") {
+    return wrap(<PasswordHost ctx={ctx} code={code} options={choice.options} />);
   }
   if (status === "playing" && choice?.kind === "trap") {
     return wrap(<TrapHost ctx={ctx} code={code} options={choice.options} />);

@@ -44,6 +44,7 @@ export type GameChoice = (
   | { kind: "funny" }
   | { kind: "uno" }
   | { kind: "trap" }
+  | { kind: "password" }
 ) & { options?: GameOptions };
 
 type Mode = "fastest" | "board" | "outsider";
@@ -190,6 +191,15 @@ const GAMES: {
     who: "🧍 كل واحد لحاله – ٢ أو أكثر",
     min: 2,
     bg: "bg-rose",
+  },
+  {
+    kind: "password",
+    scene: "password",
+    title: "كلمة السر",
+    desc: "واحد من كل فريق يشوف الكلمة ويكتب تلميحة من كلمة وحدة، وفريقه يخمّن. غلطوا؟ الدور للفريق الثاني والتلميحات تتجمع. أول تلميحة نقاطها أكثر.",
+    who: "👥 فريقين – ٢ بكل فريق",
+    min: 4,
+    bg: "bg-saffron",
   },
   {
     kind: "trap",
