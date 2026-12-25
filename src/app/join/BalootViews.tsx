@@ -120,6 +120,32 @@ export function BalootPlayer({ game, secret, myId, send }: { game: BalootState; 
         </div>
       )}
 
+      {((mine.declare?.length ?? 0) > 0 || mine.baloot) && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {(mine.declare?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => act("declare")}
+              className="pop-in rounded-[18px] bg-saffron px-5 py-2.5 font-display text-2xl disabled:opacity-50"
+            >
+              ✋ مشروع: {mine.declare!.join(" + ")}
+            </button>
+          )}
+          {mine.baloot && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => act("baloot")}
+              className="pop-in rounded-[18px] bg-saffron px-5 py-2.5 font-display text-2xl disabled:opacity-50"
+            >
+              👑 بلوت
+            </button>
+          )}
+        </div>
+      )}
+      {(mine.declare?.length ?? 0) > 0 && <p className="-mt-1 text-center text-[14px] opacity-70">أعلنه قبل ما تلعب أول ورقة، وإلا ما ينحسب</p>}
+
       {game.phase === "play" && game.trick.length > 0 && (
         <div className="flex items-center justify-center gap-1.5 rounded-[18px] bg-[#3f8f4e] px-2 py-2">
           {game.trick.map((p) => (

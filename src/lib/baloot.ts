@@ -209,7 +209,11 @@ export class BalootHand {
   projects: Project[] = [];
   projWinner: Side | null = null;
   projShown = false;
+  /** المشاريع ما تنحسب إلا لو صاحبها أعلنها (بأول أكلة، قبل ما يلعب ورقته) */
+  declared = [false, false, false, false];
   balootSeat: number | null = null;
+  /** البلوت تنحسب بس لو صاحبها قالها */
+  balootSaid = false;
   result: HandResult | null = null;
   seq = 0;
   log = "";
@@ -282,11 +286,6 @@ export class BalootHand {
     }
     // المشاريع والبلوت من اليد الكاملة
     this.projects = [0, 1, 2, 3].flatMap((s) => findProjects(this.hands[s], s, k));
-    if (this.projects.length) {
-      const order = [0, 1, 2, 3].map((i) => (this.dealer + 1 + i) % 4);
-      const best = [...this.projects].sort((x, y) => better(y, x) || order.indexOf(x.seat) - order.indexOf(y.seat))[0];
-      this.projWinner = sideOf(best.seat);
-    }
     if (k.type === "hokm") {
       const t = k.trump!;
       const s = this.hands.findIndex((h) => h.includes(`K${t}`) && h.includes(`Q${t}`));
@@ -358,6 +357,35 @@ export class BalootHand {
     this.dblStep = null;
   }
 
+  /** المشاريع اللي يقدر يعلنها الحين */
+  declarable(seat: number): Project[] {
+    if (this.phase !== "play" || this.trickNo !== 0 || this.declared[seat] || this.trick.some((p) => p.seat === seat)) return [];
+    return this.projects.filter((p) => p.seat === seat);
+  }
+
+  declare(seat: number): boolean {
+    if (!this.declarable(seat).length) return false;
+    this.declared[seat] = true;
+    this.bump();
+    return true;
+  }
+
+  canSayBaloot(seat: number) {
+    return this.phase === "play" && this.balootSeat === seat && !this.balootSaid;
+  }
+
+  sayBaloot(seat: number): boolean {
+    if (!this.canSayBaloot(seat)) return false;
+    this.balootSaid = true;
+    this.bump();
+    return true;
+  }
+
+  /** المشاريع المعلنة بس */
+  get shown() {
+    return this.projects.filter((p) => this.declared[p.seat]);
+  }
+
   legal(seat: number): Card[] {
     if (this.phase !== "play" || this.full || seat !== this.turn) return [];
     return legalCards(this.hands[seat], this.trick, this.contract, seat);
@@ -387,7 +415,15 @@ export class BalootHand {
     this.full = false;
     this.turn = w.seat;
     // المشاريع تنكشف بعد أول لمّة
-    if (this.trickNo === 1) this.projShown = true;
+    if (this.trickNo === 1) {
+      this.projShown = true;
+      const list = this.shown;
+      if (list.length) {
+        const order = [0, 1, 2, 3].map((i) => (this.dealer + 1 + i) % 4);
+        const best = [...list].sort((x, y) => better(y, x) || order.indexOf(x.seat) - order.indexOf(y.seat))[0];
+        this.projWinner = sideOf(best.seat);
+      }
+    }
     if (this.trickNo === 8) this.score();
     this.bump();
   }
@@ -399,9 +435,9 @@ export class BalootHand {
     const def = other(buyer);
     const full = sun ? 26 : 16;
     const proj: Record<Side, number> = { a: 0, b: 0 };
-    if (this.projWinner) proj[this.projWinner] = this.projects.filter((p) => sideOf(p.seat) === this.projWinner).reduce((a, p) => a + p.pts, 0);
+    if (this.projWinner) proj[this.projWinner] = this.shown.filter((p) => sideOf(p.seat) === this.projWinner).reduce((a, p) => a + p.pts, 0);
     const baloot: Record<Side, number> = { a: 0, b: 0 };
-    if (this.balootSeat !== null) baloot[sideOf(this.balootSeat)] = 2;
+    if (this.balootSeat !== null && this.balootSaid) baloot[sideOf(this.balootSeat)] = 2;
     const pts: Record<Side, number> = { a: 0, b: 0 };
     let kaboot: Side | null = null;
     if (this.tricks.a === 8) kaboot = "a";

@@ -127,9 +127,10 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       trick: h?.trick ?? [],
       lastTrick: h?.lastTrick ?? null,
       tricks: h?.tricks ?? { a: 0, b: 0 },
-      projects: h?.projShown ? h.projects : null,
+      projects: h?.projShown ? h.shown : null,
       projWinner: h?.projShown ? h.projWinner : null,
-      balootSeat: h?.projShown ? h.balootSeat : null,
+      balootSeat: h?.balootSaid ? h.balootSeat : null,
+      declared: h?.declared ?? [false, false, false, false],
       scores: e.scores,
       target,
       secsLeft: null,
@@ -150,7 +151,8 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
             : h.phase === "play" && h.turn === seat && !h.full
               ? { type: "play" as const, legal: h.legal(seat) }
               : null;
-      sendPrivate(s.id, { kind: "baloot-hand", hid, seat, hand: sortHand(h.hands[seat], h.contract), ask });
+      const declare = [...new Set(h.declarable(seat).map((p) => p.name))];
+      sendPrivate(s.id, { kind: "baloot-hand", hid, seat, hand: sortHand(h.hands[seat], h.contract), ask, declare, baloot: h.canSayBaloot(seat) });
     });
   }, [gameId, secs, target, teamNames, isBot, sendPrivate]);
 
@@ -175,6 +177,8 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       let ok = false;
       if (h.phase === "bid") ok = h.bid(seat, m as BidMove);
       else if (h.phase === "double") ok = h.double(seat, m as DoubleMove);
+      else if (h.phase === "play" && m === "declare") ok = h.declare(seat);
+      else if (h.phase === "play" && m === "baloot") ok = h.sayBaloot(seat);
       else if (h.phase === "play") {
         ok = h.play(seat, m);
         if (ok) sfx.pop();
@@ -192,7 +196,12 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       if (!h || h.turn !== seat) return;
       if (h.phase === "bid") move(seat, botBid(h, seat));
       else if (h.phase === "double") move(seat, botDouble(h, seat));
-      else if (h.phase === "play" && !h.full) move(seat, botPlay(h, seat));
+      else if (h.phase === "play" && !h.full) {
+        // دلّول يعلن مشاريعه والبلوت قبل ما يلعب
+        if (h.declarable(seat).length) h.declare(seat);
+        if (h.canSayBaloot(seat)) h.sayBaloot(seat);
+        move(seat, botPlay(h, seat));
+      }
     },
     [move],
   );
@@ -395,6 +404,8 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
           </span>
         )}
         {s.contract?.buyer === i && s.phase !== "bid" && <span className="rounded-full bg-coffee px-3 text-[15px] text-paper">المشتري</span>}
+        {s.phase === "play" && !s.projects && s.declared[i] && <span className="pop-in rounded-full bg-white px-3 text-[15px] font-bold">✋ عندي مشروع</span>}
+        {s.balootSeat === i && s.phase === "play" && <span className="pop-in rounded-full bg-white px-3 text-[15px] font-bold">👑 بلوت</span>}
         {active && secsLeft !== null && <span className={`font-display text-2xl ${secsLeft <= 5 ? "text-shemagh" : ""}`}>⏱️ {ar(secsLeft)}</span>}
       </div>
     );

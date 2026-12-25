@@ -444,6 +444,8 @@ export type BalootState = {
   projects: BProject[] | null;
   projWinner: TeamId | null;
   balootSeat: number | null;
+  /** أعلنوا مشروع بأول أكلة (يبان قبل ما تنكشف المشاريع) */
+  declared: boolean[];
   scores: Record<TeamId, number>;
   target: number;
   secsLeft: number | null;
@@ -626,7 +628,7 @@ export type PrivateData =
     }
   | { kind: "wave-target"; round: string; target: number }
   | { kind: "uno-hand"; rid: string; hand: UnoCard[]; drawn: string | null }
-  | { kind: "baloot-hand"; hid: string; seat: number; hand: BCard[]; ask: { type: "bid" | "double"; options: string[] } | { type: "play"; legal: BCard[] } | null }
+  | { kind: "baloot-hand"; hid: string; seat: number; hand: BCard[]; ask: { type: "bid" | "double"; options: string[] } | { type: "play"; legal: BCard[] } | null; declare?: string[]; baloot?: boolean }
   | { kind: "color-target"; round: string; target: { h: number; s: number; b: number } }
   | {
       kind: "draw-word";
