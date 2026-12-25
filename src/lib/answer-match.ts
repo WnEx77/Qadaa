@@ -55,3 +55,18 @@ export function shuffled<T>(list: T[]): T[] {
   }
   return a;
 }
+
+/** الأرقام الإنجليزية → عربية (٠١٢…) */
+export const arDigits = (s: string) => s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+
+/** لو الجواب رقم واحد (ممكن معه كلمة قبله أو بعده مثل «٨ دقايق»): يرجّع اللي قبله واللي بعده */
+export function numericAnswer(answer: string): { prefix: string; suffix: string } | null {
+  const m = /^([^0-9٠-٩]{0,20}?)([0-9٠-٩][0-9٠-٩٫٬,.]*)([^0-9٠-٩]{0,20})$/.exec(answer.trim());
+  return m ? { prefix: m[1], suffix: m[3] } : null;
+}
+
+/** فخ رقمي: يوحّد الأرقام، ولو كتب الرقم بس نحط معه نفس كلمات الجواب */
+export function shapeNumeric(text: string, shape: { prefix: string; suffix: string }): string {
+  const t = arDigits(text.trim());
+  return /^[٠-٩][٠-٩٫٬,.]*$/.test(t) ? `${shape.prefix}${t}${shape.suffix}`.trim() : t;
+}

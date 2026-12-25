@@ -463,7 +463,7 @@ export type LiesState = {
 export type TrapState = Omit<LiesState, "kind" | "phase" | "question"> & {
   kind: "trap";
   phase: "pick" | "ready" | "write" | "vote" | "reveal" | "over";
-  question: { text: string; category: string; image: string | null } | null;
+  question: { text: string; category: string; image: string | null; numeric: { prefix: string; suffix: string } | null } | null;
   /** اللي يختار الفئة هالجولة، والفئات اللي قدامه */
   chooser: string | null;
   choices: { id: string; name: string; emoji: string }[] | null;

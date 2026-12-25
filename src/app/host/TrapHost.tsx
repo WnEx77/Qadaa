@@ -7,7 +7,7 @@ import Dallool from "@/components/Dallool";
 import QuestionImage from "@/components/QuestionImage";
 import RoundSplash from "@/components/RoundSplash";
 import Scene from "@/components/Scenes";
-import { matches, normalizeAnswer, shuffled } from "@/lib/answer-match";
+import { arDigits, matches, normalizeAnswer, numericAnswer, shapeNumeric, shuffled } from "@/lib/answer-match";
 import { FOOL_PTS, TRUTH_PTS } from "@/lib/lies";
 import { type GameOptions, opt } from "@/lib/options";
 import { type Category, type Question, fetchCategories, fetchQuestions, markSeen } from "@/lib/questions";
@@ -58,6 +58,7 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
   const optsRef = useRef<Option[] | null>(null);
   const rid = `${code}-t${index}`;
   const chooser = players[index % players.length] ?? null;
+  const numeric = q ? numericAnswer(q.answer) : null;
 
   const phaseRef = useRef(phase);
   useEffect(() => {
@@ -191,9 +192,15 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
       }
       if (!q) return;
       if (a.type === "lies-write" && a.rid === rid && phaseRef.current === "write") {
-        const text = String(a.text ?? "").trim().slice(0, 50);
+        let text = String(a.text ?? "").trim().slice(0, 50);
         if (!text) return;
-        if (matches(text, [q.answer])) {
+        const shape = numericAnswer(q.answer);
+        if (shape) {
+          // الجواب رقم: الفخ لازم يكون رقم بنفس الشكل
+          if (!/[0-9٠-٩]/.test(text)) return;
+          text = shapeNumeric(text, shape);
+        }
+        if (matches(arDigits(text), [arDigits(q.answer)])) {
           // كتب الصح بالغلط: يكتب فخ ثاني
           const rest = { ...liesRef.current };
           delete rest[a.from];
@@ -253,7 +260,7 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
       players,
       chooser: chooser?.id ?? null,
       choices: phase === "pick" ? choices : null,
-      question: q && cat && phase !== "pick" && phase !== "ready" ? { text: q.question, category: `${cat.emoji} ${cat.name}`, image: q.image_url ?? null } : null,
+      question: q && cat && phase !== "pick" && phase !== "ready" ? { text: q.question, category: `${cat.emoji} ${cat.name}`, image: q.image_url ?? null, numeric } : null,
       submittedIds: Object.keys(lies),
       truthHits,
       options: opts && (phase === "vote" || phase === "reveal") ? opts.map((o) => ({ id: o.id, text: o.text, authors: o.authors })) : null,
@@ -263,7 +270,7 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
       points: phase === "reveal" ? points : null,
       scores,
     });
-  }, [publish, phase, rid, index, total, secsLeft, players, chooser, choices, q, cat, lies, truthHits, opts, votes, points, scores]);
+  }, [publish, phase, rid, index, total, secsLeft, players, chooser, choices, q, cat, numeric, lies, truthHits, opts, votes, points, scores]);
 
   const finishGame = () => {
     const ranked = players.map((x) => ({ ...x, team: "a" as const, score: scores[x.id] ?? 0 })).sort((a, b) => b.score - a.score);
@@ -349,6 +356,11 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
           <h1 className="font-display text-[clamp(34px,4.2vw,64px)] leading-[1.35]">{q.question}</h1>
           <QuestionImage src={q.image_url} className="max-h-[34vh] self-center" />
           <p className="text-[clamp(20px,2vw,28px)]">اكتب بجوالك جواب غلط يطيّح فيه الباقين 😏</p>
+          {numeric && (
+            <p className="self-start rounded-2xl bg-saffron px-5 py-2 text-[clamp(18px,1.8vw,26px)] font-medium">
+              🔢 الجواب رقم: اكتبوا الرقم بالأرقام{(numeric.prefix + numeric.suffix).trim() ? `، ويطلع كذا: «${`${numeric.prefix}١٢${numeric.suffix}`.trim()}»` : ""}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {players.map((p) => (
               <span key={p.id} className={`rounded-2xl px-4 py-1.5 text-lg ${lies[p.id] ? "bg-mint" : "bg-white opacity-60"}`}>

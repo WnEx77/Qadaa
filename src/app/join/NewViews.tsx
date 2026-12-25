@@ -261,7 +261,19 @@ export function LettersPlayer({ game, myId, send }: { game: LettersState; myId: 
   );
 }
 
-export function LiesPlayer({ game, myId, send, trap = false }: { game: LiesState; myId: string; send: Send; trap?: boolean }) {
+export function LiesPlayer({
+  game,
+  myId,
+  send,
+  trap = false,
+  numeric = null,
+}: {
+  game: LiesState;
+  myId: string;
+  send: Send;
+  trap?: boolean;
+  numeric?: { prefix: string; suffix: string } | null;
+}) {
   const lie = trap ? "فخ" : "كذبة";
   const yourLie = trap ? "فخك" : "كذبتك";
   const [mine, setMine] = useState<{ rid: string; text: string } | null>(null);
@@ -299,7 +311,8 @@ export function LiesPlayer({ game, myId, send, trap = false }: { game: LiesState
             {hit && <p className="pop-in rounded-[16px] bg-saffron p-3 text-center text-lg font-bold">كتبت الجواب الصح! 😅 اكتب {lie} ثاني{trap ? "" : "ة"} عشان ما تكشفه</p>}
             <SendBox
               key={`${game.rid}-${hit}`}
-              placeholder={trap ? "اكتب جواب غلط مقنع" : "اكتب كذبة مقنعة"}
+              placeholder={numeric ? "اكتب رقم، مثل ١٢" : trap ? "اكتب جواب غلط مقنع" : "اكتب كذبة مقنعة"}
+              check={numeric ? (t) => (/[0-9٠-٩]/.test(t) ? null : "الجواب رقم: اكتبه بالأرقام 🔢") : undefined}
               button="ثبّت"
               max={50}
               onSend={(text) => {
@@ -307,6 +320,11 @@ export function LiesPlayer({ game, myId, send, trap = false }: { game: LiesState
                 send({ type: "lies-write", from: myId, rid: game.rid, text });
               }}
             />
+            {numeric && (
+              <p className="rounded-[16px] bg-saffron/60 p-3 text-center font-medium">
+                🔢 الجواب رقم: اكتب الرقم بس{(numeric.prefix + numeric.suffix).trim() ? `، ويطلع كذا: «${`${numeric.prefix}١٢${numeric.suffix}`.trim()}»` : ""}
+              </p>
+            )}
             <p className="text-center opacity-70">نقاطك تزيد مع كل واحد يطيح بـ{yourLie}</p>
           </>
         )}
@@ -410,7 +428,7 @@ export function TrapPlayer({ game, myId, send }: { game: TrapState; myId: string
     phase: game.phase,
     question: game.question ? { text: game.question.text, category: game.question.category } : null,
   };
-  return <LiesPlayer game={asLies} myId={myId} send={send} trap />;
+  return <LiesPlayer game={asLies} myId={myId} send={send} trap numeric={game.question?.numeric ?? null} />;
 }
 
 /** المقياس بالجوال: مؤشر يتحرك بين الطرفين (من ٠ إلى ١٠٠) */
