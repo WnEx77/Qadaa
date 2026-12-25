@@ -10,7 +10,7 @@ import Scene from "@/components/Scenes";
 import { arDigits, matches, nearYear, normalizeAnswer, numericAnswer, shapeNumeric, shuffled } from "@/lib/answer-match";
 import { FOOL_PTS, TRUTH_PTS } from "@/lib/lies";
 import { type GameOptions, opt } from "@/lib/options";
-import { type Category, type Question, fetchCategories, fetchQuestions, markSeen } from "@/lib/questions";
+import { CHOICES_ONLY, type Category, type Question, fetchCategories, fetchQuestions, markSeen } from "@/lib/questions";
 import { type PlayerAction, type TrapState, ar } from "@/lib/room";
 import { sfx } from "@/lib/sound";
 import HostShell from "./HostShell";
@@ -74,7 +74,7 @@ export default function TrapHost({ ctx, code, options }: { ctx: HostContext; cod
   useEffect(() => {
     fetchCategories()
       .then((list: Category[]) => {
-        const all = list.filter((c) => !SKIP.has(c.id)).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }));
+        const all = list.filter((c) => !SKIP.has(c.id) && !CHOICES_ONLY.has(c.id)).map((c) => ({ id: c.id, name: c.name, emoji: c.emoji }));
         setCats(all);
         setChoices(shuffled(all).slice(0, 4));
       })

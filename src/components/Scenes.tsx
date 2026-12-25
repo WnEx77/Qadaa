@@ -1384,6 +1384,163 @@ const scenes: Record<string, React.ReactNode> = {
       <D x={36} y={50} w={120} mood="wow" />
     </>
   ),
+  /* موسم الرياض: عجلة دوّارة وألعاب نارية */
+  "riyadh-season": (
+    <>
+      <rect width="320" height="200" fill={C.night} />
+      <Sparkles pts={[[30, 26, 3], [120, 18, 2], [300, 40, 3], [270, 120, 2], [16, 110, 2]]} color={C.saffron} />
+      <g stroke={C.shemagh} strokeWidth="4" strokeLinecap="round">
+        <path d="M66 46 L66 30 M66 46 L80 36 M66 46 L52 36 M66 46 L80 56 M66 46 L52 56" />
+      </g>
+      <g transform="translate(240 92)" {...line} strokeWidth={3.5}>
+        <circle r="52" fill="none" stroke={C.saffron} strokeWidth={6} />
+        <circle r="52" fill="none" />
+        <path d="M0 -52 L0 52 M-52 0 L52 0 M-37 -37 L37 37 M37 -37 L-37 37" stroke={C.paper} strokeWidth={2.5} />
+        <circle r="8" fill={C.shemagh} />
+        <path d="M-10 6 L-30 100 M10 6 L30 100" />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <rect key={i} x={Math.cos((i * Math.PI) / 4) * 52 - 7} y={Math.sin((i * Math.PI) / 4) * 52 - 6} width="14" height="12" rx="3" fill={i % 2 ? C.mint : C.rose} strokeWidth={2.5} />
+        ))}
+      </g>
+      <D x={40} y={66} w={110} mood="wow" />
+      <rect y="186" width="320" height="14" fill="#1A100A" />
+    </>
+  ),
+
+  /* اكشف الحقيقة: مكبّرة على ٤ بطاقات */
+  truth: (
+    <>
+      <rect width="320" height="200" fill={C.mint} />
+      <g {...line} strokeWidth={3}>
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x={196 + (i % 2) * 54} y={34 + Math.floor(i / 2) * 64} width="46" height="56" rx="6" fill={i === 2 ? C.saffron : C.paper} transform={`rotate(${i % 2 ? 6 : -6} ${219 + (i % 2) * 54} ${62 + Math.floor(i / 2) * 64})`} />
+        ))}
+      </g>
+      <g fill={INK} fontFamily="QDots, Lalezar" fontSize="30" textAnchor="middle">
+        <text x="219" y="74">؟</text>
+        <text x="273" y="74">؟</text>
+        <text x="219" y="138">✓</text>
+        <text x="273" y="138">؟</text>
+      </g>
+      <D x={36} y={48} w={120}>
+        <DetectiveHat />
+      </D>
+    </>
+  ),
+
+  /* براندات سعودية: أكياس تسوق بالأخضر */
+  "saudi-brands": (
+    <>
+      <rect width="320" height="200" fill={C.cardamom} />
+      <g {...line} strokeWidth={3.5}>
+        <path d="M206 92 L278 92 L284 176 L200 176 Z" fill={C.paper} />
+        <path d="M226 92 Q226 66 242 66 Q258 66 258 92" fill="none" />
+        <path d="M240 120 Q232 136 242 150 Q252 136 244 120" fill={C.cardamom} strokeWidth={2.5} />
+        <path d="M262 112 L310 112 L314 176 L258 176 Z" fill={C.saffron} />
+        <path d="M276 112 Q276 94 286 94 Q296 94 296 112" fill="none" />
+      </g>
+      <D x={40} y={50} w={120} mood="happy" />
+      <rect y="182" width="320" height="18" fill="#2F7D3A" />
+    </>
+  ),
+
+  /* براندات عالمية: أكياس تسوق حول الكرة الأرضية */
+  "world-brands": (
+    <>
+      <rect width="320" height="200" fill={C.rose} />
+      <g transform="translate(250 84)" {...line} strokeWidth={3.5}>
+        <circle r="44" fill={C.sky} />
+        <path d="M-30 -20 Q-10 -30 -4 -12 Q6 4 -14 10 Q-26 16 -30 -4 Z M8 14 Q24 8 30 22 Q20 36 8 30 Z M12 -36 Q30 -30 34 -14 Q20 -16 12 -36 Z" fill={C.mint} strokeWidth={2.5} />
+      </g>
+      <g {...line} strokeWidth={3.5}>
+        <path d="M196 140 L240 140 L244 190 L192 190 Z" fill={C.shemagh} />
+        <path d="M208 140 Q208 124 218 124 Q228 124 228 140" fill="none" />
+        <path d="M258 146 L300 146 L304 190 L254 190 Z" fill={C.coffee} />
+        <path d="M270 146 Q270 132 279 132 Q288 132 288 146" fill="none" />
+      </g>
+      <D x={34} y={52} w={120} mood="wow" />
+    </>
+  ),
+
+  /* حقائق عن دول: خريطة ودبوس */
+  "country-facts": (
+    <>
+      <rect width="320" height="200" fill={C.sky} />
+      <g {...line} strokeWidth={3.5}>
+        <path d="M184 40 L236 30 L290 42 L306 160 L254 170 L200 160 Z" fill={C.paper} />
+        <path d="M236 30 L254 170" fill="none" strokeDasharray="6 6" strokeWidth={2.5} />
+        <path d="M200 70 Q220 60 230 80 Q236 100 214 104 Q198 100 200 70 Z M260 100 Q284 92 290 116 Q280 134 262 126 Z" fill={C.mint} strokeWidth={2.5} />
+      </g>
+      <g transform="translate(276 82)" {...line}>
+        <path d="M0 34 Q-22 8 -22 -6 A22 22 0 0 1 22 -6 Q22 8 0 34 Z" fill={C.shemagh} />
+        <circle cy="-6" r="8" fill={C.paper} />
+      </g>
+      <D x={36} y={50} w={120}>
+        <SafariHat />
+      </D>
+    </>
+  ),
+
+  /* رؤية ٢٠٣٠: أبراج حديثة ورافعة */
+  vision2030: (
+    <>
+      <rect width="320" height="200" fill="#E9F3EA" />
+      <g {...line} strokeWidth={3.5}>
+        <rect x="196" y="70" width="34" height="112" fill={C.cardamom} />
+        <rect x="238" y="40" width="30" height="142" fill={C.paper} />
+        <rect x="276" y="92" width="34" height="90" fill={C.saffron} />
+        <path d="M184 30 L184 182 M184 34 L300 34 M184 34 L210 60" fill="none" />
+        <path d="M284 34 L284 52" fill="none" />
+        <rect x="276" y="52" width="16" height="10" fill={C.shemagh} strokeWidth={2.5} />
+      </g>
+      <g fill={INK} opacity="0.35">
+        <rect x="204" y="84" width="6" height="8" /><rect x="216" y="84" width="6" height="8" /><rect x="204" y="104" width="6" height="8" /><rect x="216" y="104" width="6" height="8" />
+        <rect x="246" y="56" width="6" height="8" /><rect x="256" y="56" width="6" height="8" /><rect x="246" y="76" width="6" height="8" /><rect x="256" y="76" width="6" height="8" />
+      </g>
+      <D x={40} y={52} w={120} mood="happy" />
+      <rect y="182" width="320" height="18" fill={C.cardamom} />
+    </>
+  ),
+
+  /* أرقام قياسية واختراعات: كأس ولمبة */
+  records: (
+    <>
+      <rect width="320" height="200" fill={C.saffron} />
+      <g transform="translate(244 104)" {...line} strokeWidth={3.5}>
+        <path d="M-30 -50 L30 -50 L26 -10 Q22 12 0 14 Q-22 12 -26 -10 Z" fill={C.paper} />
+        <path d="M-30 -42 Q-50 -40 -46 -20 Q-42 -6 -26 -8 M30 -42 Q50 -40 46 -20 Q42 -6 26 -8" fill="none" />
+        <rect x="-8" y="14" width="16" height="22" fill={C.paper} />
+        <rect x="-26" y="36" width="52" height="14" rx="3" fill={C.coffee} />
+        <text x="0" y="-16" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="26" fill={C.shemagh} stroke="none">١</text>
+      </g>
+      <D x={40} y={52} w={120} mood="wow" />
+      <rect y="182" width="320" height="18" fill="#E8A92A" />
+    </>
+  ),
+
+  /* عملات ولغات: عملات وفقاعات كلام */
+  currencies: (
+    <>
+      <rect width="320" height="200" fill={C.paper} />
+      <g {...line} strokeWidth={3.5}>
+        <path d="M196 30 L262 30 Q272 30 272 40 L272 64 Q272 74 262 74 L222 74 L208 88 L210 74 L196 74 Q186 74 186 64 L186 40 Q186 30 196 30 Z" fill={C.sky} />
+        <path d="M242 92 L298 92 Q308 92 308 102 L308 122 Q308 132 298 132 L290 132 L292 144 L278 132 L242 132 Q232 132 232 122 L232 102 Q232 92 242 92 Z" fill={C.rose} />
+      </g>
+      <g fontFamily="QDots, Lalezar" fontSize="24" fill={INK} textAnchor="middle">
+        <text x="229" y="61">أهلاً</text>
+        <text x="270" y="121">Hi</text>
+      </g>
+      <g {...line} strokeWidth={3}>
+        <ellipse cx="214" cy="176" rx="22" ry="8" fill={C.goldDark} />
+        <ellipse cx="214" cy="168" rx="22" ry="8" fill={C.saffron} />
+        <ellipse cx="214" cy="160" rx="22" ry="8" fill={C.saffron} />
+        <circle cx="270" cy="168" r="18" fill={C.saffron} />
+      </g>
+      <text x="270" y="176" textAnchor="middle" fontFamily="QDots, Lalezar" fontSize="22" fill={INK}>$</text>
+      <D x={36} y={52} w={120} mood="happy" />
+    </>
+  ),
+
   movies: (
     <>
       <rect width="320" height="200" fill={C.shemagh} />

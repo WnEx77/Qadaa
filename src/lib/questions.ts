@@ -32,6 +32,9 @@ export function markSeen(ids: string[]) {
   localStorage.setItem(SEEN_KEY, JSON.stringify(all));
 }
 
+/** فئات أسئلتها تحتاج الخيارات على الشاشة: ما تنفع في لوحة التحدي ولا الفخ */
+export const CHOICES_ONLY = new Set(["truth"]);
+
 export async function fetchCategories(): Promise<Category[]> {
   const { data, error } = await supabase()
     .from("categories")

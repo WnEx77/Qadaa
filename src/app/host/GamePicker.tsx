@@ -4,7 +4,7 @@ import { countAr, PLAYERS } from "@/lib/room";
 import { toast } from "@/components/Dialogs";
 import { ask } from "@/components/Dialogs";
 import { useEffect, useState } from "react";
-import { type Category, fetchCategories } from "@/lib/questions";
+import { CHOICES_ONLY, type Category, fetchCategories } from "@/lib/questions";
 import { DEFAULT_TEAMS, type PlayerMeta, ar } from "@/lib/room";
 import { resetSeen, seenCount } from "@/lib/seen";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
@@ -516,7 +516,7 @@ export default function GamePicker({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
-            {cats.map((c) => {
+            {cats.filter((c) => !CHOICES_ONLY.has(c.id)).map((c) => {
               const on = picked.includes(c.id);
               return (
                 <CategoryCard
@@ -534,7 +534,7 @@ export default function GamePicker({
               type="button"
               onClick={() =>
                 setPicked(
-                  [...cats]
+                  cats.filter((c) => !CHOICES_ONLY.has(c.id))
                     .sort(() => Math.random() - 0.5)
                     .slice(0, catCount)
                     .map((c) => c.id),

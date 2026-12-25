@@ -38,7 +38,7 @@ tools: Read, Grep, Glob, Write, WebSearch, WebFetch
 ٢. **جواب واحد صحيح بس:** ما فيه خيار غلط ممكن ينحسب صح بعد، ولا فيه جواب صح له أكثر من اسم.
 ٣. **الخيارات الغلط مقنعة:** من نفس النوع (دولة مع دول، سنة مع سنوات قريبة، بس تبعد عن الجواب سنتين أو أكثر لأن اللعبة تقبل سنة زيادة أو ناقص)، وما فيها شي غبي يكشف الجواب.
 ٤. **السؤال ما يكشف جوابه:** ما فيه الجواب ولا جزء واضح منه.
-٥. **يناسب الفئة:** إذا يناسب فئة ثانية أكثر، اقترح نقله (الفئات: geography، capitals، saudi، football، islamic-history، science، food، proverbs، cars، general، videogames، gulf-tv، marvel، saudi-places، saudi-league، flags، tech، puzzles، health، animals، space، movies، anime، ucl، world-cup، legends، flag-pics).
+٥. **يناسب الفئة:** إذا يناسب فئة ثانية أكثر، اقترح نقله (الفئات: riyadh-season، truth، saudi-brands، world-brands، country-facts، vision2030، records، sports، currencies، geography، capitals، saudi، football، islamic-history، science، food، proverbs، cars، general، videogames، gulf-tv، marvel، saudi-places، saudi-league، flags، tech، puzzles، health، animals، space، movies، anime، ucl، world-cup، legends، flag-pics).
 ٦. **مكرر:** نفس السؤال أو نفس المعلومة بصياغة ثانية داخل الفئة.
 ٧. **الصياغة:** واضحة وقصيرة وباللهجة البيضاء اللي في باقي الأسئلة، وبدون أخطاء إملائية. الأرقام بالعربي (١٢٣) مثل باقي الأسئلة.
 ٨. **مناسب للعائلة:** ما فيه شي يجرح أو يحرج، ولا مواضيع سياسية حساسة.
