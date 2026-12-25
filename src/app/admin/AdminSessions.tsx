@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { notifyError } from "@/components/Dialogs";
 import { GAME_TITLES, TEAM_GAMES, ar } from "@/lib/room";
 import { KINDS } from "@/lib/game-meta";
+import { GAME_OPTIONS } from "@/lib/options";
 import { admin } from "./AdminApp";
 
 type Host = { name: string | null; email: string } | null;
@@ -241,7 +242,7 @@ function describe(e: Ev, teamName: Record<string, string> = {}, names: Record<st
   const score = (sc: unknown) =>
     sc && typeof sc === "object"
       ? Object.entries(sc as Record<string, number>)
-          .map(([k, v]) => `${teamName[k] ?? names[k] ?? k} ${v > 0 && d.result ? "+" : ""}${v}`)
+          .map(([k, v]) => `${teamName[k] ?? names[k] ?? k} ${v > 0 && d.result ? "+" : ""}${ar(Number(v) || 0)}`)
           .join(" · ")
       : "";
   if (e.kind === "state" && d.result) {
@@ -251,8 +252,8 @@ function describe(e: Ev, teamName: Record<string, string> = {}, names: Record<st
   if (e.kind === "state") {
     const parts: string[] = [];
     const q = d.question as { question?: string; text?: string } | string | undefined;
-    if (d.round !== undefined) parts.push(`الجولة ${s("round")}${d.rounds ? ` من ${s("rounds")}` : ""}`);
-    else if (typeof d.index === "number" && d.total) parts.push(`سؤال ${Number(d.index) + 1} من ${s("total")}`);
+    if (d.round !== undefined) parts.push(`الجولة ${typeof d.round === "number" ? ar(d.round) : s("round")}${typeof d.rounds === "number" ? ` من ${ar(d.rounds)}` : ""}`);
+    else if (typeof d.index === "number" && d.total) parts.push(`سؤال ${ar(Number(d.index) + 1)} من ${ar(Number(d.total))}`);
     if (d.phase) parts.push(`المرحلة: ${PHASE[s("phase")] ?? s("phase")}`);
     if (q) parts.push(`السؤال: ${typeof q === "string" ? q : (q.question ?? q.text ?? JSON.stringify(q))}`);
     else if (d.prompt) parts.push(`السؤال: ${s("prompt")}`);
@@ -356,6 +357,19 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
     for (const e of events) if (e.kind === "action" && e.player_id) c[e.player_id] = (c[e.player_id] ?? 0) + 1;
     return c;
   }, [events]);
+  // صح ولا غلط: نقارن إجابات اللاعبين بالجواب الصح اللي يطلع بعدها
+  const verdict = useMemo(() => {
+    const out: Record<number, boolean> = {};
+    let pending: Ev[] = [];
+    for (const e of events) {
+      if (e.kind === "action" && e.data?.optionText !== undefined) pending.push(e);
+      else if (e.kind === "state" && e.data?.result) {
+        for (const p of pending) out[p.id] = p.data!.optionText === e.data.answer;
+        pending = [];
+      }
+    }
+    return out;
+  }, [events]);
   const shown = events.filter(
     (e) =>
       (!who || e.player_id === who) &&
@@ -364,7 +378,13 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
 
   if (!session) return <section className="rounded-[20px] bg-white p-6">نجيب اللعبة…</section>;
   const s = statusOf(session, stale);
-  const opts = Object.entries(session.options ?? {}).filter(([, v]) => v !== null && typeof v !== "object");
+  const defs = GAME_OPTIONS[session.kind] ?? [];
+  const opts = Object.entries(session.options ?? {})
+    .filter(([, v]) => v !== null && typeof v !== "object")
+    .map(([k, v]) => {
+      const def = defs.find((o) => o.key === k);
+      return [def?.label ?? k, def?.choices.find((c) => c.value === v)?.label ?? String(v)] as const;
+    });
 
   return (
     <section className="flex flex-col gap-4">
@@ -424,7 +444,7 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
             <div className="rounded-[20px] bg-white p-4">
               <h3 className="mb-2 text-lg font-bold">🏆 النتيجة</h3>
               {session.results.headline && <p className="mb-2 font-medium">{session.results.headline}</p>}
-              {session.results.teamScores && session.teams && (
+              {teamGame && session.results.teamScores && session.teams && (
                 <div className="mb-2 flex gap-2">
                   {session.teams.map((t) => (
                     <div key={t.id} className="flex-1 rounded-[12px] bg-paper p-2 text-center">
@@ -458,10 +478,8 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[14px]">
                 {opts.map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="opacity-70" dir="ltr">
-                      {k}
-                    </dt>
-                    <dd className="font-medium">{String(v)}</dd>
+                    <dt className="opacity-70">{k}</dt>
+                    <dd className="font-medium">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -503,6 +521,7 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
                       <span className="min-w-0 break-words text-[15px]">
                         {e.player_name && <b className="me-1.5">{e.player_name}</b>}
                         {d.text} {d.extra}
+                        {verdict[e.id] !== undefined && <span className="ms-1">{verdict[e.id] ? "✅" : "❌"}</span>}
                       </span>
                     </li>
                   );
