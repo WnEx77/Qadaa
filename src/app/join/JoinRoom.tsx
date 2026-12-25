@@ -18,6 +18,7 @@ import {
   PickingView,
   type PresenterInfo,
   ResultsPlayer,
+  NightPlayer,
   TabooPlayer,
   Top10Player,
   PresenterWatch,
@@ -880,6 +881,7 @@ export default function JoinRoom() {
               send={send}
             />
           )}
+        {room?.status === "night" && room.night && <NightPlayer night={room.night} myId={myId} />}
         {room?.status === "results" && room.results && (
           <ResultsPlayer
             room={room}

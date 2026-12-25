@@ -12,6 +12,8 @@ import {
   ar,
 } from "@/lib/room";
 import HostShell from "./HostShell";
+import { NightStrip } from "./NightHost";
+import type { NightSummary } from "@/lib/night";
 
 export function winnerOf(r: Results): TeamId | "tie" | "none" {
   if (r.noWinner) return "none";
@@ -27,9 +29,14 @@ export default function ResultsHost({
   teams,
   onAgain,
   onReplay,
+  night,
+  onNight,
 }: {
   results: Results;
   teams: Team[];
+  /** ترتيب السهرة (كل ألعاب القعدة) */
+  night?: NightSummary | null;
+  onNight?: () => void;
   onAgain: () => void;
   /** نفس اللعبة مرة ثانية بنفس الإعدادات والفرق */
   onReplay: () => void;
@@ -136,6 +143,8 @@ export default function ResultsHost({
           </div>
         )}
       </div>
+
+      {night && night.games > 1 && onNight && <NightStrip night={night} onOpen={onNight} />}
 
       <footer className="flex flex-wrap items-center justify-between gap-4">
         <a

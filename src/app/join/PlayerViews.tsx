@@ -1745,3 +1745,37 @@ export function PresenterWatch() {
     </>
   );
 }
+
+/* ———————————— السهرة ———————————— */
+
+/** نهاية السهرة على الجوال: مركزك ونقاطك وألقابك */
+export function NightPlayer({ night, myId }: { night: NonNullable<RoomState["night"]>; myId: string | null }) {
+  const i = night.ranking.findIndex((p) => p.id === myId || p.key === myId);
+  const me = i >= 0 ? night.ranking[i] : null;
+  const place = me ? night.ranking.findIndex((p) => p.points === me.points) : -1;
+  const mine = me ? night.titles.filter((t) => t.key === me.key) : [];
+  const champ = night.ranking[0];
+  return (
+    <>
+      <Center
+        mood={place === 0 ? "wow" : "happy"}
+        title={!me ? "🌙 خلصت السهرة" : place === 0 ? "أنت بطل السهرة! 👑" : `مركزك ${ar(place + 1)} بالسهرة`}
+        body={me ? `نقاطك ${ar(me.points)} من ${night.games === 1 ? "لعبة وحدة" : `${ar(night.games)} ألعاب`}` : champ ? `البطل: ${champ.emoji} ${champ.name}` : undefined}
+      />
+      {mine.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {mine.map((t) => (
+            <div key={t.title} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3">
+              <span className="text-4xl">{t.emoji}</span>
+              <span className="flex flex-col">
+                <b className="font-display text-2xl">{t.title}</b>
+                <span className="text-[15px] opacity-70">{t.why}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="text-center text-lg opacity-80">عيونكم على التلفزيون 👀</p>
+    </>
+  );
+}

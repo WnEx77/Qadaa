@@ -26,6 +26,7 @@ const STATUS: Record<string, string> = {
   teams: "👥 يقسمون الفرق",
   playing: "🎮 يلعبون",
   results: "🏆 على النتيجة",
+  night: "🌙 على ترتيب السهرة",
 };
 
 const title = (kind: string) => GAME_TITLES[kind as keyof typeof GAME_TITLES] ?? kind;

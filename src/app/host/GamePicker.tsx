@@ -1,5 +1,7 @@
 "use client";
 
+import { NightStrip } from "./NightHost";
+import type { NightSummary } from "@/lib/night";
 import { countAr, PLAYERS } from "@/lib/room";
 import { toast } from "@/components/Dialogs";
 import { ask } from "@/components/Dialogs";
@@ -282,10 +284,15 @@ export default function GamePicker({
   screenOnly = false,
   onBack,
   onChoose: choose,
+  night,
+  onNight,
 }: {
   code: string;
   players: PlayerMeta[];
   screenOnly?: boolean;
+  /** ترتيب السهرة لين الحين */
+  night?: NightSummary | null;
+  onNight?: () => void;
   onBack: () => void;
   onChoose: (c: GameChoice) => void;
 }) {
@@ -384,6 +391,7 @@ export default function GamePicker({
       )}
 
       {!setup && !mode && <SiteBanner banner={banner} inGame />}
+      {!setup && !mode && night && onNight && <NightStrip night={night} onOpen={onNight} />}
 
       {!setup && !mode && hidden && (
         <div className="anim-in grid flex-1 grid-cols-1 content-start gap-5 md:grid-cols-2 xl:grid-cols-4">

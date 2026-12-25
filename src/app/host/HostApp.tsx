@@ -60,6 +60,8 @@ import { useAccount } from "@/components/SignInGate";
 import { Paywall } from "@/components/Plans";
 import { authedPost, firebaseReady } from "@/lib/firebase";
 import { SessionLog } from "@/lib/session-log";
+import { type Night, addResults, emptyNight, summarize } from "@/lib/night";
+import NightHost from "./NightHost";
 
 export type Conn = "connecting" | "live" | "error";
 
@@ -88,6 +90,16 @@ function loadTeams(): { teams: Team[]; assign: Record<string, TeamId> } {
     if (saved?.teams?.length === 2 && saved.assign) return saved;
   } catch {}
   return { teams: DEFAULT_TEAMS, assign: {} };
+}
+
+/** السهرة: ترتيب كل ألعاب القعدة، ينحفظ للتبويب لين تسكّر الغرفة */
+const NIGHT_KEY = "qadaa-night";
+function loadNight(): Night {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(NIGHT_KEY) ?? "null");
+    if (saved?.players && Array.isArray(saved.games)) return saved;
+  } catch {}
+  return emptyNight();
 }
 
 /** اللي تحتاجه كل لعبة من الشاشة */
@@ -143,6 +155,11 @@ export default function HostApp() {
   const [screenOnly, setScreenOnly] = useState(false);
   const [game, setGame] = useState<GameState | null>(null);
   const [results, setResults] = useState<Results | null>(null);
+  const [night, setNight] = useState<Night>(loadNight);
+  useEffect(() => {
+    sessionStorage.setItem(NIGHT_KEY, JSON.stringify(night));
+  }, [night]);
+  const nightSummary = useMemo(() => summarize(night), [night]);
   const [roster, setRoster] = useState<PlayerMeta[]>([]);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const actionRef = useRef<((a: PlayerAction) => void) | null>(null);
@@ -182,8 +199,9 @@ export default function HostApp() {
       presenterId,
       game,
       results,
+      night: nightSummary.games ? nightSummary : null,
     }),
-    [status, paused, choice, teams, assign, presenterId, game, results],
+    [status, paused, choice, teams, assign, presenterId, game, results, nightSummary],
   );
   const roomStateRef = useRef(roomState);
   useEffect(() => {
@@ -400,6 +418,7 @@ export default function HostApp() {
     }, []),
     finish: useCallback((r: Results) => {
       endSession("done", r);
+      setNight((n) => addResults(n, r));
       setResults(r);
       setGame(null);
       setStatus("results");
@@ -420,6 +439,7 @@ export default function HostApp() {
     const ch = channelRef.current;
     sessionStorage.removeItem("qadaa-host");
     sessionStorage.removeItem(TEAMS_KEY);
+    sessionStorage.removeItem(NIGHT_KEY);
     if (ch) {
       await Promise.race([
         ch.send({ type: "broadcast", event: "closed", payload: {} }),
@@ -527,6 +547,8 @@ export default function HostApp() {
         code={code}
         players={gamers}
         screenOnly={screenOnly}
+        night={nightSummary}
+        onNight={() => setStatus("night")}
         onBack={() => {
           setScreenOnly(false);
           setStatus("lobby");
@@ -684,6 +706,8 @@ export default function HostApp() {
       <ResultsHost
         results={results}
         teams={screenOnly ? DEFAULT_TEAMS : teams}
+        night={nightSummary}
+        onNight={() => setStatus("night")}
         onAgain={() => {
           setResults(null);
           setChoice(null);
@@ -703,6 +727,26 @@ export default function HostApp() {
             setRoster(screenOnly ? [] : players);
             setStatus("playing");
           }
+        }}
+      />,
+    );
+  }
+
+  if (status === "night") {
+    return wrap(
+      <NightHost
+        night={nightSummary}
+        code={code}
+        onContinue={() => {
+          setResults(null);
+          setChoice(null);
+          setStatus("picking");
+        }}
+        onNew={() => {
+          setNight(emptyNight());
+          setResults(null);
+          setChoice(null);
+          setStatus("picking");
         }}
       />,
     );

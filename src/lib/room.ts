@@ -663,6 +663,8 @@ export type GameState =
   | UnoState
   | BalootState;
 
+import type { NightSummary } from "./night";
+
 export type Results = {
   kind: GameState["kind"];
   headline?: string;
@@ -684,7 +686,7 @@ export type Results = {
 
 /** ما يرسله المضيف لكل الجوالات */
 export type RoomState = {
-  status: "lobby" | "picking" | "teams" | "playing" | "results";
+  status: "lobby" | "picking" | "teams" | "playing" | "results" | "night";
   /** الشاشة موقفة اللعبة مؤقتاً */
   paused?: boolean;
   /** اللعبة اللي اختاروها (تبان بالجوالات وقت توزيع الفرق) */
@@ -695,6 +697,8 @@ export type RoomState = {
   presenterId: string | null;
   game: GameState | null;
   results: Results | null;
+  /** ترتيب السهرة (كل ألعاب القعدة) وألقابها */
+  night?: NightSummary | null;
 };
 
 /** اللي ترسله الجوالات للشاشة */
