@@ -16,22 +16,10 @@ type Who = { id: string; name: string; emoji?: string };
 const MAX_EVENTS = 3000;
 const MAX_DATA = 1200;
 const MAX_STATE = 30_000;
-/** المفاتيح اللي نلخّص فيها حالة اللعبة عشان نعرف متى تغيّرت الجولة أو السؤال */
-const SUMMARY_KEYS = [
-  "phase",
-  "stage",
-  "round",
-  "rounds",
-  "turn",
-  "index",
-  "question",
-  "prompt",
-  "word",
-  "clue",
-  "category",
-  "teamScores",
-  "scores",
-];
+/** المفاتيح اللي تعني إن السؤال أو الجولة تغيّرت */
+const CHANGE_KEYS = ["round", "index", "question", "prompt", "word", "clue", "category"];
+/** وننسخ معها هذي عشان تبان بالسجل */
+const SUMMARY_KEYS = [...CHANGE_KEYS, "rounds", "total", "teamScores", "scores"];
 
 function cut(v: unknown, max: number): unknown {
   if (typeof v === "string") return v.length > 300 ? v.slice(0, 300) + "…" : v;
@@ -40,12 +28,20 @@ function cut(v: unknown, max: number): unknown {
   return s.length > max ? s.slice(0, max) + "…" : v;
 }
 
-function summarize(game: unknown): Record<string, unknown> | null {
+function pick(game: unknown, keys: string[]): Record<string, unknown> | null {
   if (!game || typeof game !== "object") return null;
   const g = game as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const k of SUMMARY_KEYS) if (g[k] !== undefined && g[k] !== null) out[k] = cut(g[k], 600);
+  for (const k of keys) if (g[k] !== undefined && g[k] !== null && g[k] !== "") out[k] = cut(g[k], 600);
   return Object.keys(out).length ? out : null;
+}
+const summarize = (g: unknown) => pick(g, SUMMARY_KEYS);
+/** خيارات السؤال الحالي (لو اللعبة فيها خيارات) */
+function optionsOf(g: unknown): unknown[] | null {
+  const x = g as { options?: unknown; question?: { options?: unknown } } | null;
+  if (Array.isArray(x?.options)) return x.options;
+  if (Array.isArray(x?.question?.options)) return x.question.options;
+  return null;
 }
 
 export class SessionLog {
@@ -53,6 +49,7 @@ export class SessionLog {
   private queue: LogEvent[] = [];
   private count = 0;
   private lastSummary = "";
+  private lastResult = "";
   private state: unknown = null;
   private stateDirty = false;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -64,6 +61,7 @@ export class SessionLog {
     this.queue = [];
     this.count = 0;
     this.lastSummary = "";
+    this.lastResult = "";
     this.state = null;
     this.stateDirty = false;
     this.who = new Map(roster.map((p) => [p.id, p]));
@@ -100,8 +98,8 @@ export class SessionLog {
     const data: Record<string, unknown> = { type };
     for (const [k, v] of Object.entries(rest)) data[k] = cut(v, 300);
     // نترجم رقم الخيار لنصه، واللاعب المقصود لاسمه
-    const q = (this.state as { question?: { options?: unknown[] } } | null)?.question;
-    if (typeof a.option === "number" && Array.isArray(q?.options)) data.optionText = cut(q.options[a.option], 200);
+    const opts = optionsOf(this.state);
+    if (typeof a.option === "number" && opts) data.optionText = cut(opts[a.option], 200);
     if (typeof a.target === "string" && this.who.has(a.target)) data.targetName = this.who.get(a.target)!.name;
     const s = JSON.stringify(data);
     const p = this.who.get(from);
@@ -117,11 +115,24 @@ export class SessionLog {
     if (g === null) return;
     this.state = g;
     this.stateDirty = true;
-    const sum = summarize(g);
-    const key = sum ? JSON.stringify(sum) : "";
-    if (sum && key !== this.lastSummary) {
+    const change = pick(g, CHANGE_KEYS);
+    const key = change ? JSON.stringify(change) : "";
+    if (change && key !== this.lastSummary) {
       this.lastSummary = key;
-      this.push({ kind: "state", data: sum });
+      this.push({ kind: "state", data: summarize(g) ?? change });
+    }
+    // نتيجة السؤال: الجواب الصح ونقاط الجولة (الألعاب اللي فيها خيارات)
+    const x = g as { correctIndex?: unknown; roundPoints?: unknown; question?: unknown };
+    if (typeof x.correctIndex === "number") {
+      const rk = `${key}|${x.correctIndex}`;
+      if (rk !== this.lastResult) {
+        this.lastResult = rk;
+        const opts = optionsOf(g);
+        this.push({
+          kind: "state",
+          data: { result: true, answer: opts ? cut(opts[x.correctIndex], 200) : x.correctIndex, roundPoints: cut(x.roundPoints, 800) },
+        });
+      }
     }
   }
 

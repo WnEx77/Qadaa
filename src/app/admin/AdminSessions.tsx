@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { notifyError } from "@/components/Dialogs";
-import { GAME_TITLES, ar } from "@/lib/room";
-import { games } from "@/lib/games";
-import { KINDS, kindOfSlug } from "@/lib/game-meta";
+import { GAME_TITLES, TEAM_GAMES, ar } from "@/lib/room";
+import { KINDS } from "@/lib/game-meta";
 import { admin } from "./AdminApp";
 
 type Host = { name: string | null; email: string } | null;
@@ -35,8 +34,7 @@ type Detail = Row & {
   } | null;
 };
 
-const EMOJI: Record<string, string> = Object.fromEntries(games.map((g) => [kindOfSlug(g.slug), g.emoji]));
-export const gameName = (k: string) => `${EMOJI[k] ?? "🎮"} ${GAME_TITLES[k as keyof typeof GAME_TITLES] ?? k}`;
+export const gameName = (k: string) => GAME_TITLES[k as keyof typeof GAME_TITLES] ?? `🎮 ${k}`;
 
 const STATUS = {
   live: { label: "شغالة الحين", cls: "bg-cardamom text-white", dot: "🟢" },
@@ -233,29 +231,41 @@ function SessionList({ onOpen }: { onOpen: (id: number) => void }) {
 }
 
 /** وصف حدث بكلام مفهوم */
-function describe(e: Ev, teamName: Record<string, string> = {}): { icon: string; text: string; extra?: React.ReactNode } {
+const PHASE: Record<string, string> = { read: "قراءة السؤال", question: "الخيارات", reveal: "الجواب", countdown: "العد", choose: "الاختيار", pick: "الاختيار", vote: "التصويت" };
+function describe(e: Ev, teamName: Record<string, string> = {}, names: Record<string, string> = {}): { icon: string; text: string; extra?: React.ReactNode } {
   const d = e.data ?? {};
   const s = (k: string) => (d[k] === undefined || d[k] === null ? "" : typeof d[k] === "string" ? (d[k] as string) : JSON.stringify(d[k]));
   if (e.kind === "join") return { icon: "📲", text: "دخل اللعبة" };
   if (e.kind === "leave") return { icon: "📴", text: "انقطع" };
   if (e.kind === "end") return { icon: "🏁", text: d.outcome === "done" ? "خلصت اللعبة ووصلوا للنتيجة" : "طلعوا من اللعبة قبل النهاية" };
+  const score = (sc: unknown) =>
+    sc && typeof sc === "object"
+      ? Object.entries(sc as Record<string, number>)
+          .map(([k, v]) => `${teamName[k] ?? names[k] ?? k} ${v > 0 && d.result ? "+" : ""}${v}`)
+          .join(" · ")
+      : "";
+  if (e.kind === "state" && d.result) {
+    const pts = score(d.roundPoints);
+    return { icon: "✅", text: `الجواب الصح: ${s("answer")}${pts ? ` — نقاط السؤال: ${pts}` : ""}` };
+  }
   if (e.kind === "state") {
     const parts: string[] = [];
     const q = d.question as { question?: string; text?: string } | string | undefined;
     if (d.round !== undefined) parts.push(`الجولة ${s("round")}${d.rounds ? ` من ${s("rounds")}` : ""}`);
-    if (d.phase) parts.push(`المرحلة: ${s("phase")}`);
+    else if (typeof d.index === "number" && d.total) parts.push(`سؤال ${Number(d.index) + 1} من ${s("total")}`);
+    if (d.phase) parts.push(`المرحلة: ${PHASE[s("phase")] ?? s("phase")}`);
     if (q) parts.push(`السؤال: ${typeof q === "string" ? q : (q.question ?? q.text ?? JSON.stringify(q))}`);
     else if (d.prompt) parts.push(`السؤال: ${s("prompt")}`);
     if (d.word) parts.push(`الكلمة: ${s("word")}`);
     if (d.category) parts.push(`الفئة: ${s("category")}`);
-    const sc = (d.teamScores ?? d.scores) as Record<string, number> | undefined;
-    if (sc && typeof sc === "object") parts.push(`النقاط: ${Object.entries(sc).map(([k, v]) => `${teamName[k] ?? k} ${v}`).join(" · ")}`);
+    const sc = score(d.teamScores ?? d.scores);
+    if (sc) parts.push(`النقاط: ${sc}`);
     return { icon: "📺", text: parts.join(" — ") || "تغيّرت حالة اللعبة" };
   }
   const t = s("type");
   const name = s("targetName");
   const map: Record<string, [string, string]> = {
-    answer: ["🅰️", `جاوب: ${s("optionText") || `الخيار ${s("option")}`}`],
+    answer: ["🅰️", `جاوب: ${s("optionText") || `الخيار ${Number(d.option) + 1}`}`],
     judge: ["⚖️", d.winner === "none" ? "حكم: محد جابها" : `حكم للفريق: ${teamName[s("winner")] ?? s("winner")}`],
     reveal: ["👀", "كشف الجواب"],
     ready: ["✋", "جاهز"],
@@ -338,6 +348,9 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
 
   const roster = session?.roster ?? [];
   const teamName = useMemo(() => Object.fromEntries((session?.teams ?? []).map((t) => [t.id, `${t.emoji} ${t.name}`])), [session]);
+  const names = useMemo(() => Object.fromEntries((session?.roster ?? []).map((p) => [p.id, `${p.emoji ?? ""} ${p.name}`.trim()])), [session]);
+  // الفرق تبان بس في ألعاب الفرق
+  const teamGame = !!session && (TEAM_GAMES[session.kind as keyof typeof TEAM_GAMES] !== undefined || session.options?.teams === 1);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
     for (const e of events) if (e.kind === "action" && e.player_id) c[e.player_id] = (c[e.player_id] ?? 0) + 1;
@@ -397,7 +410,7 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
                         {p.presenter && <span className="ms-1 text-[13px] opacity-70">(المقدّم)</span>}
                       </span>
                       <span className="whitespace-nowrap text-[13px] opacity-70">
-                        {p.team && teamName[p.team] && !p.presenter ? `${teamName[p.team]} · ` : ""}
+                        {teamGame && p.team && teamName[p.team] && !p.presenter ? `${teamName[p.team]} · ` : ""}
                         {ar(counts[p.id] ?? 0)}
                       </span>
                     </button>
@@ -480,7 +493,7 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
             ) : (
               <ol className="flex max-h-[70vh] flex-col overflow-y-auto">
                 {shown.map((e) => {
-                  const d = describe(e, teamName);
+                  const d = describe(e, teamName, names);
                   return (
                     <li key={e.id} className={`grid grid-cols-[56px_28px_1fr] items-start gap-2 border-t border-coffee/5 py-2 ${e.kind === "state" ? "bg-paper/60" : ""}`}>
                       <span className="pt-0.5 text-[13px] opacity-60" title={clock(e.t ?? e.at)} dir="ltr">
