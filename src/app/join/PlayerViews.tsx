@@ -546,7 +546,7 @@ export function OutsiderPlayer({
           <p className="font-display text-3xl">
             {game.candidates ? "⚖️ تعادل! صوّت مرة ثانية" : "مين الاثنين برا السالفة؟ 🕵️🕵️"}
           </p>
-          <p className="text-lg">اختر {need === 2 ? "اثنين" : need}، وبعدين ثبّت ({sel.length} من {need})</p>
+          <p className="text-lg">اختر {need === 2 ? "اثنين" : ar(need)}، وبعدين ثبّت ({ar(sel.length)} من {ar(need)})</p>
           <div className="flex flex-col gap-2">
             {choices.map((p) => {
               const on = sel.includes(p.id);
