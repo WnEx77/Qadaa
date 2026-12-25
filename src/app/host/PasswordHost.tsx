@@ -231,7 +231,7 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
         كلمة {ar(Math.min(index + 1, total))} من {ar(total)}
       </span>
       <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-        إنهاء
+        ننهيها ⏹️
       </button>
     </span>
   );
@@ -318,7 +318,7 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
           <Dallool mood={winner ? "happy" : "think"} className="h-[160px] w-[136px]" />
           <p className="text-2xl">كلمة السر</p>
           <h1 className="font-display text-[clamp(48px,7vw,96px)] text-shemagh">{word}</h1>
-          <p className="font-display text-3xl">{winner ? `${teamName(winner)} قطفوها! +${ar(worth)} 🎉` : "محد قطفها 😅"}</p>
+          <p className="font-display text-3xl">{winner ? `${teamName(winner)} جابوها! +${ar(worth)} 🎉` : "محد جابها 😅"}</p>
           {clueList}
           {scoreBar}
           <button type="button" onClick={next} className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]">

@@ -411,7 +411,7 @@ export function PasswordPlayer({ game, secret, myId, send }: { game: PasswordSta
       <div className="anim-in flex flex-1 flex-col items-center justify-center gap-3 text-center">
         <p className="opacity-70">كلمة السر</p>
         <p className="font-display text-5xl">{game.word}</p>
-        <p className="text-xl">{game.winner ? (game.winner === me.team ? "قطفتوها! 🎉" : "قطفها الفريق الثاني 😅") : "محد قطفها"}</p>
+        <p className="text-xl">{game.winner ? (game.winner === me.team ? "جبتوها! 🎉" : "جابها الفريق الثاني 😅") : "محد جابها"}</p>
         {clues}
       </div>
     );

@@ -32,7 +32,7 @@ type QA = { id: string; question: string; answer: string; image: string | null }
 /** للمقدم: لو الجواب سنة نقبل سنة قبل أو بعد */
 const withRange = (q: QA) => {
   const r = yearRange(q.answer, q.question);
-  return r ? `${q.answer} (يُقبل ${r})` : q.answer;
+  return r ? `${q.answer} (ينقبل ${r})` : q.answer;
 };
 const ROWS = BOARD_VALUES.length;
 
@@ -463,7 +463,7 @@ export default function BoardHost({
               onClick={() => confirmEnd(endGame)()}
               className="mt-auto flex h-12 items-center justify-center rounded-[16px] border-2 border-[#E8D7BD] text-[16px] font-medium transition hover:bg-paper"
             >
-              إنهاء اللعبة
+              ننهيها ⏹️
             </button>
           </section>
         </aside>
@@ -645,7 +645,7 @@ export default function BoardHost({
                   <p className="pop-in -rotate-1 rounded-[22px] bg-cardamom px-7 py-3 font-display text-4xl text-white">
                     ✅ {currentQA.answer}
                     {yearRange(currentQA.answer, currentQA.question) && (
-                      <span className="mr-3 text-2xl opacity-80">(يُقبل {yearRange(currentQA.answer, currentQA.question)})</span>
+                      <span className="mr-3 text-2xl opacity-80">(ينقبل {yearRange(currentQA.answer, currentQA.question)})</span>
                     )}
                   </p>
                 ) : (

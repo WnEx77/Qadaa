@@ -54,7 +54,7 @@ export default function FeedbackForm() {
         <Dallool mood={state === "done" ? "wow" : "happy"} className="h-[150px] w-[128px]" />
         <div className="flex flex-[1_1_340px] flex-col gap-2">
           <h1 className="font-display text-5xl leading-tight">💬 قول رأيك</h1>
-          <p className="text-lg leading-relaxed">قعدة للحين نسخة تجريبية 🧪 ورأيكم هو اللي يحددنا وش نصلّح ووش نضيف. دقيقة وحدة بس!</p>
+          <p className="text-lg leading-relaxed">قعدة للحين نسخة تجريبية 🧪 ورأيكم هو اللي يقول لنا وش نصلّح ووش نضيف. دقيقة وحدة بس!</p>
         </div>
       </section>
 
@@ -146,7 +146,7 @@ export default function FeedbackForm() {
             disabled={!rating || state === "sending"}
             className="h-16 rounded-[18px] bg-shemagh font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
           >
-            {state === "sending" ? "نرسل…" : rating ? "أرسل رأيي 💬" : "اختار وجه أول ☝️"}
+            {state === "sending" ? "نرسل…" : rating ? "أرسل رأيي 💬" : "اختر وجه أول ☝️"}
           </button>
         </form>
       )}

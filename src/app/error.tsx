@@ -18,7 +18,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
       <p className="text-xl leading-relaxed">صار شي غلط، بس عادي. جرّب مرة ثانية.</p>
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" onClick={() => retry()} className="rounded-[18px] bg-shemagh px-7 py-3 font-display text-2xl text-white">
-          حاول مرة ثانية 🔄
+          جرّب مرة ثانية 🔄
         </button>
         <Link href="/" className="rounded-[18px] bg-white px-7 py-3 font-display text-2xl">
           الرئيسية

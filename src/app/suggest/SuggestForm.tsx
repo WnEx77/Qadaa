@@ -55,7 +55,7 @@ export default function SuggestForm() {
         <Dallool mood={state === "done" ? "wow" : "think"} className="h-[150px] w-[128px]" />
         <div className="flex flex-[1_1_340px] flex-col gap-2">
           <h1 className="font-display text-5xl leading-tight">💡 اقترح سؤال</h1>
-          <p className="text-lg leading-relaxed">عندك سؤال يحرّك القعدة؟ اكتبه هنا، ودلّول يراجعه ويضيفه للبنك لو عجبه.</p>
+          <p className="text-lg leading-relaxed">عندك سؤال يحرّك القعدة؟ اكتبه هنا، ودلّول يراجعه ويضيفه للأسئلة لو عجبه.</p>
         </div>
       </section>
 

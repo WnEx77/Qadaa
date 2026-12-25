@@ -207,7 +207,7 @@ export function resolveVote(votes: Record<string, DuelGame>): { game: DuelGame; 
   const count = Object.keys(votes).length;
   if (picked.length === 1 && count >= 2) return { game: picked[0], note: "اخترتوا نفس اللعبة 🤝" };
   if (picked.length === 2) return { game: pick(picked), note: "كل واحد اختار لعبة، ودلّول اختار من الثنتين 🎲" };
-  if (picked.length === 1) return { game: picked[0], note: "انلعبت اللعبة اللي انختارت 👆" };
+  if (picked.length === 1) return { game: picked[0], note: "بنلعب اللعبة اللي اخترتها 👆" };
   return { game: pick(DUEL_GAMES.filter((g) => !g.adminOnly)).kind, note: "محد اختار، فدلّول اختار عشوائي 🎲" };
 }
 

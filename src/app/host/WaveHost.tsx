@@ -227,7 +227,7 @@ export default function WaveHost({ ctx, code, options, preload }: { ctx: HostCon
         جولة {ar(Math.min(index + 1, total))} من {ar(total)}
       </span>
       <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-        إنهاء
+        ننهيها ⏹️
       </button>
     </span>
   );
@@ -281,7 +281,7 @@ export default function WaveHost({ ctx, code, options, preload }: { ctx: HostCon
           )}
           {phase === "clue" && (
             <button type="button" onClick={skip} className="self-center rounded-full bg-white px-5 py-2 font-medium">
-              تخطّ هالجولة
+              ⏭️ تخطّ هالجولة
             </button>
           )}
           {phase === "reveal" && points && clue && (

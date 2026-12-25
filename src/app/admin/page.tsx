@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function AdminPage() {
   return (
     <Suspense fallback={<div className="shemagh h-3.5" />}>
-      <SignInGate title="لوحة إدارة قعدة" body="سجّل دخول بالحساب المسجّل كمدير.">
+      <SignInGate title="لوحة إدارة قعدة" body="سجّل دخول بحساب الإدارة.">
         <AdminApp />
       </SignInGate>
     </Suspense>

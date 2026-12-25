@@ -73,7 +73,7 @@ export function PauseToggle({ className = "" }: { className?: string }) {
       onClick={pause.toggle}
       className={`rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee shadow transition hover:bg-sand ${className}`}
     >
-      ⏸️ إيقاف مؤقت
+      ⏸️ وقّف شوي
     </button>
   );
 }
@@ -89,7 +89,7 @@ function PauseButton() {
         onClick={pause.toggle}
         className="rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee transition hover:bg-sand"
       >
-        ⏸️ إيقاف مؤقت
+        ⏸️ وقّف شوي
       </button>
       {pause.paused && (
         <div

@@ -455,7 +455,7 @@ function OutsiderRound({
           onClick={() => confirmEnd(endNow)()}
           className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
         >
-          إنهاء
+          ننهيها ⏹️
         </button>
         </span>
       }
@@ -547,8 +547,8 @@ function OutsiderRound({
                 {name(ask.to)}
               </h1>
               <p className="text-xl">
-                سؤال واحد عن السالفة، والجواب لازم يكون واضح لكم ومبهم لبرا
-                السالفة.
+                سؤال واحد عن السالفة، والجواب لازم تفهمونه أنتم، ويلخبط اللي
+                برا السالفة.
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -648,7 +648,7 @@ function OutsiderRound({
                     onClick={done}
                     className="self-start text-[15px] opacity-70"
                   >
-                    تخطّى التخمين واكشف السالفة
+                    تخطّ التخمين واكشف السالفة
                   </button>
                 </>
               )}

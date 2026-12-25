@@ -644,7 +644,7 @@ export default function JoinRoom() {
             <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
               <Dallool mood="happy" className="h-[230px] w-[195px]" />
               <p className="font-display text-4xl">أنت داخل! ✅</p>
-              <p className="text-lg">عيونك على التلفزيون، وننتظر المضيف يبدأ.</p>
+              <p className="text-lg">عيونك على التلفزيون، وننتظر الشاشة تبدأ.</p>
               <button
                 type="button"
                 onClick={() => setEditing(true)}
@@ -670,7 +670,7 @@ export default function JoinRoom() {
               <p className="font-display text-4xl">
                 {room.gameKind ? GAME_TITLES[room.gameKind] : ""}
               </p>
-              <p className="text-lg">المضيف يوزّع الفرق من الشاشة 👀</p>
+              <p className="text-lg">الفرق تتوزّع من الشاشة 👀</p>
             </div>
             {amPresenter ? (
               <div className="pop-in rounded-[22px] bg-shemagh px-4 py-5 text-center font-display text-3xl text-white">

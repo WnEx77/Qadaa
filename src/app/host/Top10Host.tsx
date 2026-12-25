@@ -404,7 +404,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
             جولة {ar(core.round + 1)} من {ar(lists.length)}
           </span>
           <button type="button" onClick={() => confirmEnd(() => endGame(core))()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-            إنهاء
+            ننهيها ⏹️
           </button>
         </span>
       }
@@ -540,7 +540,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
             {core.phase === "guess" && (
               <>
                 <button type="button" onClick={skipTurn} className="rounded-full bg-white px-4 py-2 font-medium">
-                  ⏭️ عدّ الدور
+                  ⏭️ تخطّ الدور
                 </button>
                 <button type="button" onClick={revealRest} className="rounded-full bg-white px-4 py-2 font-medium">
                   👀 اكشف الباقي

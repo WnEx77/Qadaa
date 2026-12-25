@@ -211,11 +211,11 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
       )}
       {view?.phase === "play" && (
         <button type="button" onClick={skipTurn} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-          تخطّى الدور
+          ⏭️ تخطّ الدور
         </button>
       )}
       <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-        إنهاء
+        ننهيها ⏹️
       </button>
     </span>
   );

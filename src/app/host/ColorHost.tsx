@@ -297,7 +297,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
             onClick={() => confirmEnd(finishGame)()}
             className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
           >
-            إنهاء
+            ننهيها ⏹️
           </button>
         </span>
       }
@@ -341,7 +341,7 @@ export default function ColorHost({ ctx, code, options }: { ctx: HostContext; co
           <h1 className="font-display text-[clamp(40px,5.5vw,76px)] leading-tight">{nameOf(describerId)} يشوف اللون بجواله ويوصفه… 🗣️</h1>
           <span className="rounded-full bg-white px-5 py-2 font-display text-3xl">⏱️ {ar(secsLeft)}</span>
           <button type="button" onClick={next} className="text-[16px] opacity-70">
-            ⏭️ تخطّى هاللون
+            ⏭️ تخطّ هاللون
           </button>
           <span className="text-[15px] opacity-60">لو ما وصل وصف قبل ما يخلص الوقت، نروح للون الجاي</span>
         </div>
@@ -547,8 +547,8 @@ function Calibrate({
       {swatches}
       <div className="flex w-full max-w-[760px] flex-col gap-3">
         {row("السطوع", ["أغمق", "أفتح"], "bri", 0.4, 1.8, 0.02)}
-        {row("التشبّع", ["باهت", "زاهي"], "sat", 0.4, 1.8, 0.02)}
-        {row("ميلان الألوان", ["◀", "▶"], "hue", -40, 40, 3)}
+        {row("قوة اللون", ["باهت", "زاهي"], "sat", 0.4, 1.8, 0.02)}
+        {row("درجة اللون", ["◀", "▶"], "hue", -40, 40, 3)}
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         <button type="button" onClick={() => onDone(true)} className="rounded-[18px] bg-cardamom px-8 py-3 font-display text-3xl text-white shadow-[0_5px_0_#2c7a37]">

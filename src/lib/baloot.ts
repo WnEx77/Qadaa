@@ -12,7 +12,7 @@ export type Side = "a" | "b";
 export const SUITS: Suit[] = ["S", "H", "C", "D"];
 export const RANKS: Rank[] = ["7", "8", "9", "10", "J", "Q", "K", "A"];
 export const SUIT_SYM: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
-export const SUIT_NAME: Record<Suit, string> = { S: "سبيت", H: "هاس", D: "ديمن", C: "شريا" };
+export const SUIT_NAME: Record<Suit, string> = { S: "سبيت", H: "هاص", D: "ديمن", C: "شريا" };
 export const RED: Record<Suit, boolean> = { S: false, H: true, D: true, C: false };
 
 export const rankOf = (c: Card) => c.slice(0, -1) as Rank;

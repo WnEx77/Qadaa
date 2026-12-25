@@ -147,11 +147,13 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     {
       group: "rules",
       key: "skips",
-      label: "كم تخطي بالدور؟",
+      label: "كم مرة تقدر تتخطى بالدور؟",
       def: 3,
       choices: [
         { value: 0, label: "🚫 بدون تخطي" },
-        ...nums("تخطي", "تخطيين", "تخطيات", 1, 3, 5),
+        { value: 1, label: "مرة وحدة" },
+        { value: 3, label: "٣ مرات" },
+        { value: 5, label: "٥ مرات" },
         { value: 99, label: "♾️ مفتوح" },
       ],
     },
@@ -571,7 +573,7 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
     {
       group: "rules",
       key: "stacking",
-      label: "تكديس +٢ و+٤",
+      label: "تجميع +٢ و+٤ (ترد عليها بمثلها)",
       hint: "تقدر ترد على +٢ بـ+٢ أو +٤، والسحب يتجمّع على اللي بعدك",
       def: 1,
       choices: onOff("✅ مسموح", "🚫 ممنوع"),

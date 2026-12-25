@@ -387,7 +387,7 @@ export default function MafiaHost({
               onClick={() => confirmEnd(finishGame)()}
               className="rounded-full bg-white px-4 py-2 text-[15px] font-medium text-coffee transition hover:bg-sand"
             >
-              إنهاء
+              ننهيها ⏹️
             </button>
           </span>
         }

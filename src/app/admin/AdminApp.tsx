@@ -99,7 +99,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "📊 نظرة عامة" },
   { id: "play", label: "🟢 اللعب الحين" },
   { id: "questions", label: "❓ الأسئلة" },
-  { id: "reports", label: "🚩 المُبلّغ عنها" },
+  { id: "reports", label: "🚩 البلاغات" },
   { id: "hard", label: "🤯 محد يعرفها" },
   { id: "upload", label: "➕ إضافة ورفع" },
   { id: "feedback", label: "💬 الملاحظات" },

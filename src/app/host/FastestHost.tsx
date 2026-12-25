@@ -286,7 +286,7 @@ export default function FastestHost({
             {item.category} – سؤال {ar(index + 1)} من {ar(items!.length)}
           </span>
           <button type="button" onClick={() => confirmEnd(endNow)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-            إنهاء
+            ننهيها ⏹️
           </button>
         </span>
       }

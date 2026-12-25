@@ -375,10 +375,10 @@ export default function GamePicker({
           <span className="text-lg">
             فريقين:{" "}
             {DEFAULT_TEAMS.map((t) => `${t.emoji} ${t.name}`).join(" و")}.
-            ولتجربة أحسن يفضّل كل واحد يدخل بجواله ويلعب منه.
+            وأحلى لو كل واحد يدخل بجواله ويلعب منه.
           </span>
           <button type="button" onClick={onBack}>
-            📱 أبي ندخل بالجوالات
+            📱 نبي ندخل بالجوالات
           </button>
         </div>
       )}
@@ -557,7 +557,7 @@ export default function GamePicker({
               }
               className="rounded-[18px] bg-shemagh px-10 py-3 font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
             >
-              التالي ⚙️
+              كمّل للإعدادات ⚙️
             </button>
           </div>
         </section>
@@ -716,7 +716,7 @@ function SetupView({
           <h2 className="font-display text-4xl">⚙️ الإعدادات</h2>
           {!isDefault && (
             <button type="button" onClick={onReset}>
-              ↺ رجّع الافتراضي
+              ↺ رجّعها مثل ما كانت
             </button>
           )}
         </div>

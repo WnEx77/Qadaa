@@ -434,7 +434,7 @@ export default function DrawHost({
             onClick={() => confirmEnd(finishGame)()}
             className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
           >
-            إنهاء
+            ننهيها ⏹️
           </button>
         </span>
       }
@@ -491,7 +491,7 @@ export default function DrawHost({
                     onClick={nextTurn}
                     className="text-[15px] opacity-70"
                   >
-                    ⏭️ تخطّي الدور
+                    ⏭️ تخطّ الدور
                   </button>
                 </div>
               </div>

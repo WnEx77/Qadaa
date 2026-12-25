@@ -804,7 +804,7 @@ export function TabooPlayer({
                 onClick={() => act("skip")}
                 className="h-16 rounded-2xl bg-white font-display text-2xl disabled:opacity-40"
               >
-                ⏭️ تخطي
+                ⏭️ تخطّ
                 {(game.maxSkips ?? 3) < 99 &&
                   ` (${ar((game.maxSkips ?? 3) - game.turnSkips)})`}
               </button>
@@ -1214,7 +1214,7 @@ export function CodenamesPlayer({
             }}
             className="h-14 rounded-[18px] bg-shemagh font-display text-xl text-white disabled:opacity-40"
           >
-            {selected !== null ? `✅ «${game.words[selected]}»` : "اختار كلمة"}
+            {selected !== null ? `✅ «${game.words[selected]}»` : "اختر كلمة"}
           </button>
           <button
             type="button"
@@ -1428,13 +1428,13 @@ const MAFIA_ROLES: Record<
     name: "مافيا",
     emoji: "🔪",
     bg: "bg-shemagh text-white",
-    goal: "كل ليلة اختاروا واحد تطلّعونه، وبالنهار تمثّلوا إنكم أبرياء.",
+    goal: "كل ليلة اختاروا واحد تطلّعونه، وبالنهار مثّلوا إنكم أبرياء.",
   },
   doctor: {
     name: "الطبيب",
     emoji: "🩺",
     bg: "bg-mint",
-    goal: "كل ليلة اختار واحد تحميه من المافيا (تقدر تحمي نفسك).",
+    goal: "كل ليلة اختر واحد تحميه من المافيا (تقدر تحمي نفسك).",
   },
   detective: {
     name: "المحقق",

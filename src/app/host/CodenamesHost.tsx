@@ -213,7 +213,7 @@ export default function CodenamesHost({ ctx, code, options }: { ctx: HostContext
       code={code}
       right={
         <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-          إنهاء
+          ننهيها ⏹️
         </button>
       }
     >

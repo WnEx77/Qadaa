@@ -389,7 +389,7 @@ export default function HiveHost({
             onClick={() => confirmEnd(finishGame)()}
             className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand"
           >
-            إنهاء
+            ننهيها ⏹️
           </button>
         </span>
       }
@@ -519,7 +519,7 @@ export default function HiveHost({
                       </span>
                     )}
                     <span className="text-xl">
-                      جاوب بصوت عالي، والمضيف يحكم 👇
+                      جاوب بصوت عالي، واحكموا من هنا أو من جوال المقدّم 👇
                     </span>
                     <div className="flex flex-wrap gap-2">
                       <button

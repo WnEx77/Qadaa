@@ -84,7 +84,7 @@ export function PlanCards({ plans }: { plans: Plan[] }) {
                 }}
                 className="mt-1 w-full rounded-2xl bg-coffee px-5 py-3 text-lg font-bold text-paper transition hover:bg-shemagh disabled:opacity-60"
               >
-                {busy === p.id ? "لحظة…" : "اشترِ"}
+                {busy === p.id ? "لحظة…" : "أبيها 🎟️"}
               </button>
             ) : (
               <Link href="/host" className="mt-1 w-full rounded-2xl bg-coffee px-5 py-3 text-lg font-bold text-paper">
@@ -124,7 +124,7 @@ export function Paywall({ game, onClose }: { game: string; onClose: () => void }
           الألعاب اللي ما جرّبتوها للحين، أول مرة فيها مجانية.
         </p>
         <button type="button" onClick={onClose} className="self-center rounded-2xl bg-sand px-8 py-3 text-lg font-bold">
-          اختار لعبة ثانية
+          اختر لعبة ثانية
         </button>
       </div>
     </div>

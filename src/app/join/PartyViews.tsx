@@ -63,7 +63,7 @@ export function DrawPlayer({
       return (
         <div className="anim-in flex flex-1 flex-col justify-center gap-4">
           <p className="text-center font-display text-4xl">دورك ترسم! 🎨</p>
-          <p className="text-center text-lg">اختار كلمة، ولا تقولها لأحد 🤫 ({ar(game.secsLeft)})</p>
+          <p className="text-center text-lg">اختر كلمة، ولا تقولها لأحد 🤫 ({ar(game.secsLeft)})</p>
           {myCard.options.map((w, i) => (
             <button
               key={w}
@@ -559,7 +559,7 @@ export function ColorPicker({ onPick }: { onPick: (c: Hsb) => void }) {
       <div className="h-20 rounded-[20px] border-4 border-white shadow-[0_4px_0_rgba(59,36,24,0.12)]" style={{ background: css(c) }} />
       <div
         role="slider"
-        aria-label="التشبّع والسطوع"
+        aria-label="قوة اللون والسطوع"
         aria-valuenow={c.s}
         tabIndex={0}
         onPointerDown={start(square)}

@@ -250,7 +250,7 @@ export default function GuessHost({
         سؤال {ar(Math.min(index + 1, total))} من {ar(total)}
       </span>
       <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-        إنهاء
+        ننهيها ⏹️
       </button>
     </span>
   );

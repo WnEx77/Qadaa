@@ -323,7 +323,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
         </span>
       )}
       <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
-        إنهاء
+        ننهيها ⏹️
       </button>
     </span>
   );
@@ -424,7 +424,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       {s.phase === "bid" && s.flip && (
         <div className="flex flex-col items-center gap-2 text-paper">
           <BalootCard card={s.flip} w={96} className="pop-in" />
-          <span className="text-xl font-bold">{s.bidRound === 1 ? "الدورة الأولى" : "الدورة الثانية: اختار أي نوع"}</span>
+          <span className="text-xl font-bold">{s.bidRound === 1 ? "الدورة الأولى" : "الدورة الثانية: اختر أي نوع"}</span>
         </div>
       )}
       {s.phase === "double" && (
@@ -497,7 +497,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       : r.kaboot
         ? `كبوت! 🔥 ${names[r.kaboot]} أخذوا كل الأكلات`
         : r.buyerLost
-          ? `المشتري خسرانة 😬 النقاط كلها لـ${names[r.winner]}`
+          ? `خسرانة! 😬 النقاط كلها لـ${names[r.winner]}`
           : `${names[r.buyer]} جابوها ✅`;
     return (
       <HostShell title={TITLE} code={code} right={right} wide>

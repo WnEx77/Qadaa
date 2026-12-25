@@ -151,7 +151,7 @@ export default function LobbyView({
             </span>
           </h2>
           {players.length === 0 ? (
-            <p className="text-xl text-coffee/70">بانتظار أول لاعب…</p>
+            <p className="text-xl text-coffee/70">ننتظر أول لاعب…</p>
           ) : (
             <div className="flex max-w-[1080px] flex-wrap justify-center gap-x-6 gap-y-4">
               {players.map((p) => (
@@ -274,7 +274,7 @@ function ScreenOnlyConfirm({
           متأكد؟
         </h2>
         <p className="text-xl leading-relaxed">
-          ادخلوا من جوالاتكم لتجربة أحلى 📱
+          ادخلوا من جوالاتكم، تصير أحلى 📱
         </p>
         <p className="text-[15px] text-coffee/70">
           من الشاشة بس تقدرون تلعبون لوحة التحدي وتوب ١٠ بفريقين.

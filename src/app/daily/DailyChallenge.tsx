@@ -163,7 +163,7 @@ export default function DailyChallenge() {
     return (
       <Middle mood="sad" title="ما قدرنا نجيب أسئلة اليوم 😕" body="تأكد من النت وحدّث الصفحة.">
         <button type="button" onClick={() => location.reload()} className="rounded-2xl bg-white px-6 py-3 font-bold">
-          حاول مرة ثانية
+          جرّب مرة ثانية
         </button>
       </Middle>
     );
