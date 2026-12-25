@@ -15,7 +15,7 @@ function need() {
 
 type Author = { displayName?: string; uri?: string };
 type Photo = { name: string; widthPx?: number; heightPx?: number; authorAttributions?: Author[] };
-type Component = { longText: string; types: string[] };
+type Component = { longText?: string; types?: string[] };
 type RawPlace = {
   id: string;
   displayName?: { text: string };
@@ -32,8 +32,8 @@ export const cleanHood = (s: string) => s.replace(/^حي\s+/, "").trim();
 
 function hoodOf(p: RawPlace): string | null {
   const c = p.addressComponents ?? [];
-  const pick = (t: string) => c.find((x) => x.types.includes(t))?.longText;
-  const h = pick("neighborhood") ?? pick("sublocality_level_1") ?? pick("sublocality");
+  const pick = (t: string) => c.find((x) => x.types?.includes(t))?.longText;
+  const h = pick("neighborhood") ?? pick("sublocality_level_1") ?? pick("sublocality") ?? null;
   return h ? cleanHood(h) : null;
 }
 
