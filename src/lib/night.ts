@@ -80,8 +80,9 @@ export function addResults(night: Night, r: Results): Night {
       const scores = [...new Set(list.map((p) => p.score))].sort((a, b) => b - a);
       const lowest = scores[scores.length - 1];
       for (const p of list) {
-        const place = scores.indexOf(p.score);
-        touch(p, SOLO_POINTS[place] ?? TAKE_PART, place === 0, list.length >= 3 && scores.length > 1 && p.score === lowest);
+        // اللي ما جاب ولا نقطة ياخذ نقطة المشاركة بس
+        const place = p.score > 0 ? scores.indexOf(p.score) : -1;
+        touch(p, place >= 0 ? (SOLO_POINTS[place] ?? TAKE_PART) : TAKE_PART, place === 0, list.length >= 3 && scores.length > 1 && p.score === lowest);
       }
     }
   } else {
