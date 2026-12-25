@@ -21,19 +21,15 @@ export default function BalootCard({
     <span
       dir="ltr"
       aria-label={`${r} ${SUIT_SYM[s]}`}
-      className={`relative inline-flex shrink-0 select-none flex-col justify-between rounded-[12%/9%] border-2 border-coffee/25 bg-white font-bold shadow-[0_3px_0_rgba(59,36,24,0.25)] transition ${dim ? "opacity-40 grayscale-[60%]" : ""} ${lift ? "-translate-y-2" : ""} ${className}`}
+      className={`relative inline-flex shrink-0 select-none flex-col justify-start rounded-[12%/9%] border-2 border-coffee/25 bg-white font-bold shadow-[0_3px_0_rgba(59,36,24,0.25)] transition ${dim ? "opacity-40 grayscale-[60%]" : ""} ${lift ? "-translate-y-2" : ""} ${className}`}
       style={{ width: w, height: w * 1.4, color, padding: w * 0.07 }}
     >
       <span className="flex flex-col items-start leading-none" style={{ fontSize: w * 0.26 }}>
         <span>{r}</span>
         <span style={{ fontSize: w * 0.22 }}>{SUIT_SYM[s]}</span>
       </span>
-      <span className="absolute inset-0 grid place-items-center leading-none" style={{ fontSize: w * 0.52 }}>
+      <span className="absolute inset-0 grid place-items-center pt-[18%] leading-none" style={{ fontSize: w * 0.55 }}>
         {SUIT_SYM[s]}
-      </span>
-      <span className="flex rotate-180 flex-col items-start leading-none" style={{ fontSize: w * 0.26 }}>
-        <span>{r}</span>
-        <span style={{ fontSize: w * 0.22 }}>{SUIT_SYM[s]}</span>
       </span>
     </span>
   );

@@ -105,9 +105,12 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       lastTurnKey.current = key;
       endsAt.current = secs && turn !== null && !isBot(turn) ? gameNow() + secs * 1000 : null;
     }
+    // مرحلة الشاشة تمشي مع مرحلة التوزيعة
+    const phase: BalootState["phase"] =
+      e.phase === "seat" || done || !h ? e.phase : h.phase === "double" ? "double" : h.phase === "play" || h.phase === "done" ? "play" : "bid";
     setView({
       kind: "baloot",
-      phase: e.phase,
+      phase,
       hid,
       handNo: e.handNo,
       seats: ss,
@@ -338,7 +341,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
         <div className="anim-in flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <h1 className="font-display text-5xl">مين يقابل مين؟</h1>
           <p className="max-w-[640px] text-xl">اللي قدامك خويك. اضغط مقعدين عشان تبدّلهم{ctx.players.length < 4 ? "، ودلّول يكمّل الناقص" : ""}.</p>
-          <div className="grid grid-cols-3 grid-rows-3 items-center justify-items-center gap-4">
+          <div dir="ltr" className="grid grid-cols-3 grid-rows-3 items-center justify-items-center gap-4 [&>*]:[direction:rtl]">
             <div className="col-start-2 row-start-1">{box(2)}</div>
             <div className="col-start-1 row-start-2">{box(3)}</div>
             <div className="col-start-2 row-start-2 grid h-[150px] w-[220px] place-items-center rounded-[40px] border-[6px] border-[#2f6b3a] bg-[#3f8f4e] font-display text-4xl text-paper">
@@ -535,7 +538,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
     <HostShell title={TITLE} code={code} right={right} wide>
       <RoundSplash key={s.hid} text={`توزيعة ${ar(s.handNo)}`} />
       <div className="flex flex-1 flex-wrap items-center justify-center gap-6">
-        <div className="grid flex-[1_1_640px] grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr_auto] items-center justify-items-center gap-3">
+        <div dir="ltr" className="grid flex-[1_1_640px] grid-cols-[auto_1fr_auto] grid-rows-[auto_1fr_auto] items-center justify-items-center gap-3 [&>*]:[direction:rtl]">
           <div className="col-start-2 row-start-1">{seatBox(2)}</div>
           <div className="col-start-1 row-start-2">{seatBox(3)}</div>
           <div className="col-start-2 row-start-2 flex w-full justify-center">{center}</div>
