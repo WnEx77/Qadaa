@@ -45,3 +45,4 @@ next-env.d.ts
 /data/questions/
 /reviews/*
 !/reviews/README.md
+/drafts/
