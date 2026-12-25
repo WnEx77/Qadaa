@@ -59,6 +59,7 @@ import TestLab from "./TestLab";
 import { useAccount } from "@/components/SignInGate";
 import { Paywall } from "@/components/Plans";
 import { authedPost, firebaseReady } from "@/lib/firebase";
+import { SessionLog } from "@/lib/session-log";
 
 export type Conn = "connecting" | "live" | "error";
 
@@ -150,6 +151,8 @@ export default function HostApp() {
   );
   const privateRef = useRef(new Map<string, PrivateData>());
   const leavingRef = useRef(false);
+  // سجل اللعبة للوحة الإدارة: إجابات اللاعبين وتغيّر الجولات
+  const [log] = useState(() => new SessionLog());
 
   /** اللاعبين مع فرقهم حسب توزيع الشاشة */
   const players: PlayerMeta[] = useMemo(
@@ -252,7 +255,9 @@ export default function HostApp() {
       })
       // وقت الإيقاف المؤقت ما نستقبل أفعال الجوالات
       .on("broadcast", { event: "action" }, ({ payload }) => {
-        if (!isPaused()) actionRef.current?.(payload as PlayerAction);
+        if (isPaused()) return;
+        log.action(payload as PlayerAction & Record<string, unknown>);
+        actionRef.current?.(payload as PlayerAction);
       })
       .subscribe(async (s) => {
         if (s === "SUBSCRIBED") {
@@ -268,7 +273,7 @@ export default function HostApp() {
       ch.unsubscribe();
       channelRef.current = null;
     };
-  }, [code, broadcast, sendPresenterNow]);
+  }, [code, broadcast, sendPresenterNow, log]);
 
   useEffect(() => {
     if (conn === "live") broadcast(roomState);
@@ -276,32 +281,41 @@ export default function HostApp() {
 
   // اللعبة خلصت: للنتيجة (done) أو طلعوا منها (quit)
   const sessionIdRef = useRef<number | null>(null);
-  const endSession = useCallback((outcome: "done" | "quit") => {
+  const endSession = useCallback((outcome: "done" | "quit", res?: Results) => {
     const id = sessionIdRef.current;
     sessionIdRef.current = null;
     if (!id || !firebaseReady) return;
+    log.end(outcome, res);
     authedPost("/api/session", { end: id, outcome }).catch(() => {});
-  }, []);
+  }, [log]);
 
   // إحصائيات مجهولة: أي لعبة بدأت وكم لاعب (بدون أسماء)
   useEffect(() => {
-    if (status !== "playing" || !choice || lab) return;
-    track("game_start", {
-      game: choice.kind,
-      players: roster.length,
-      screen: screenOnly,
-    });
-    // للوحة الإدارة: نسجّل اللعبة باسم صاحب الشاشة، ونحفظ رقمها عشان نسجّل كيف خلصت
-    if (firebaseReady)
+    if (status !== "playing" || !choice) return;
+    if (!lab)
+      track("game_start", {
+        game: choice.kind,
+        players: roster.length,
+        screen: screenOnly,
+      });
+    // للوحة الإدارة: نسجّل اللعبة باسم صاحب الشاشة مع اللاعبين، ونحفظ رقمها عشان نسجّل أحداثها وكيف خلصت
+    if (firebaseReady) {
+      log.begin(roster);
       authedPost<{ id?: number | null }>("/api/session", {
         kind: choice.kind,
         players: roster.length,
         options: choice.options ?? null,
+        code,
+        lab,
+        roster: roster.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji, team: p.team, presenter: p.id === presenterId })),
+        teams: screenOnly ? DEFAULT_TEAMS : teams,
       })
         .then((r) => {
           sessionIdRef.current = r.id ?? null;
+          log.attach(r.id ?? null);
         })
         .catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, choice?.kind]);
 
@@ -359,7 +373,13 @@ export default function HostApp() {
     teams: screenOnly ? DEFAULT_TEAMS : teams,
     presenterId: screenOnly ? null : presenterId,
     screenOnly,
-    publish: setGame,
+    publish: useCallback(
+      (g: GameState) => {
+        setGame(g);
+        log.game(g);
+      },
+      [log],
+    ),
     onAction: useCallback((h) => {
       actionRef.current = h;
     }, []),
@@ -379,7 +399,7 @@ export default function HostApp() {
       });
     }, []),
     finish: useCallback((r: Results) => {
-      endSession("done");
+      endSession("done", r);
       setResults(r);
       setGame(null);
       setStatus("results");
@@ -434,6 +454,24 @@ export default function HostApp() {
         : null,
     [status, paused],
   );
+
+  // مين دخل ومين انقطع وسط اللعبة: للسجل
+  const seenRef = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    if (status !== "playing") {
+      seenRef.current = null;
+      return;
+    }
+    const now = new Set(present.map((p) => p.id));
+    const before = seenRef.current;
+    seenRef.current = now;
+    if (!before) return;
+    for (const p of present) if (!before.has(p.id)) log.presence("join", p);
+    for (const id of before) if (!now.has(id)) {
+      const p = roster.find((r) => r.id === id);
+      if (p) log.presence("leave", p);
+    }
+  }, [present, status, roster, log]);
 
   // اللاعبين وقت بداية اللعبة: عشان نعرف مين انقطع ونطمّن إنه يقدر يرجع
   const missing =

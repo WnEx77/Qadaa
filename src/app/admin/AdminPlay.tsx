@@ -5,7 +5,7 @@ import { notifyError } from "@/components/Dialogs";
 import { GAME_TITLES, ar } from "@/lib/room";
 import { admin, dateAr } from "./AdminApp";
 
-type Room = { code: string; host: string; status: string; kind: string | null; players: number; started_at: string; updated_at: string };
+type Room = { code: string; host: string; status: string; kind: string | null; players: number; started_at: string; updated_at: string; session: number | null };
 type GameRow = {
   kind: string;
   total: number;
@@ -41,7 +41,7 @@ function ago(iso: string) {
 const pct = (n: number, of: number) => (of ? `${ar(Math.round((n / of) * 100))}٪` : "–");
 
 /** الغرف المفتوحة الحين، وتتحدث كل ٢٠ ثانية */
-function LiveRooms() {
+function LiveRooms({ onOpen }: { onOpen: (id: number) => void }) {
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [at, setAt] = useState("");
   const load = useCallback(() => {
@@ -91,6 +91,7 @@ function LiveRooms() {
                   <th className="p-2 text-start">اللعبة</th>
                   <th className="p-2 text-start">اللاعبين</th>
                   <th className="p-2 text-start">مفتوحة من</th>
+                  <th className="p-2 text-start"></th>
                 </tr>
               </thead>
               <tbody>
@@ -104,6 +105,13 @@ function LiveRooms() {
                     <td className="p-2">{r.kind ? title(r.kind) : "—"}</td>
                     <td className="p-2">{ar(r.players)}</td>
                     <td className="p-2 text-[15px]">{ago(r.started_at)}</td>
+                    <td className="p-2">
+                      {r.session && (
+                        <button type="button" onClick={() => onOpen(r.session!)} className="rounded-full bg-coffee px-3 py-1 text-[14px] text-paper">
+                          👀 تابعها
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -221,10 +229,10 @@ function Bar({ value, of, color }: { value: number; of: number; color: string })
   );
 }
 
-export default function PlayTab() {
+export default function PlayTab({ onOpen }: { onOpen: (id: number) => void }) {
   return (
     <div className="anim-in flex flex-col gap-6">
-      <LiveRooms />
+      <LiveRooms onOpen={onOpen} />
       <GameStats />
     </div>
   );

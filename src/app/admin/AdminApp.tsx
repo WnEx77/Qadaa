@@ -1,7 +1,7 @@
 "use client";
 
 import { ask, notifyError } from "@/components/Dialogs";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Dallool from "@/components/Dallool";
 import { AccountChip } from "@/components/SignInGate";
@@ -16,6 +16,7 @@ import PlacesTab from "./AdminPlaces";
 import GeoTab from "./AdminGeo";
 import WordsTab from "./AdminWords";
 import PlayTab from "./AdminPlay";
+import SessionsTab from "./AdminSessions";
 import { BannerEditor } from "./AdminGames";
 import { prettyPhone } from "@/lib/phone";
 
@@ -81,42 +82,84 @@ export const dateAr = (iso: string, withTime = false) =>
 
 type Tab =
   | "overview"
+  | "play"
+  | "sessions"
+  | "users"
+  | "games"
+  | "words"
+  | "geo"
+  | "guess"
+  | "places"
   | "questions"
+  | "upload"
   | "reports"
   | "hard"
-  | "upload"
   | "feedback"
-  | "users"
-  | "pay"
-  | "games"
   | "banner"
-  | "geo"
-  | "words"
-  | "guess"
-  | "play"
-  | "places";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "overview", label: "📊 نظرة عامة" },
-  { id: "play", label: "🟢 اللعب الحين" },
-  { id: "questions", label: "❓ الأسئلة" },
-  { id: "reports", label: "🚩 البلاغات" },
-  { id: "hard", label: "🤯 محد يعرفها" },
-  { id: "upload", label: "➕ إضافة ورفع" },
-  { id: "feedback", label: "💬 الملاحظات" },
-  { id: "users", label: "👤 المستخدمين" },
-  { id: "games", label: "🎮 الألعاب" },
-  { id: "banner", label: "📣 الإعلان" },
-  { id: "words", label: "🔤 الكلمات" },
-  { id: "geo", label: "🗺️ وين الصورة؟" },
-  { id: "guess", label: "🔢 خمّنها" },
-  { id: "places", label: "📍 أماكن الرياض" },
-  { id: "pay", label: "💳 الدفع" },
+  | "pay";
+
+/** أقسام اللوحة مجمّعة */
+const GROUPS: { title: string; tabs: { id: Tab; icon: string; label: string; hint: string }[] }[] = [
+  {
+    title: "المتابعة",
+    tabs: [
+      { id: "overview", icon: "📊", label: "نظرة عامة", hint: "الأرقام الرئيسية للموقع" },
+      { id: "play", icon: "🟢", label: "اللعب الحين", hint: "الغرف المفتوحة وكل لعبة بالأرقام" },
+      { id: "sessions", icon: "🧾", label: "سجل الألعاب", hint: "كل لعبة انلعبت: اللاعبين وإجاباتهم وكل اللي صار فيها" },
+      { id: "users", icon: "👤", label: "المستخدمين", hint: "أصحاب الشاشات اللي سجّلوا" },
+    ],
+  },
+  {
+    title: "الألعاب",
+    tabs: [
+      { id: "games", icon: "🎮", label: "الألعاب", hint: "إظهار وإخفاء وترتيب الألعاب وشاراتها" },
+      { id: "words", icon: "🔤", label: "الكلمات", hint: "كلمات برا السالفة وولا كلمة وكلمة السر" },
+      { id: "geo", icon: "🗺️", label: "وين الصورة؟", hint: "صور الأماكن ومواقعها" },
+      { id: "guess", icon: "🔢", label: "خمّنها", hint: "أسئلة الأرقام" },
+      { id: "places", icon: "📍", label: "أماكن الرياض", hint: "موقوفة مؤقتاً" },
+    ],
+  },
+  {
+    title: "الأسئلة",
+    tabs: [
+      { id: "questions", icon: "❓", label: "بنك الأسئلة", hint: "البحث والتعديل والفئات" },
+      { id: "upload", icon: "➕", label: "إضافة ورفع", hint: "سؤال جديد أو رفع من إكسل" },
+      { id: "reports", icon: "🚩", label: "البلاغات", hint: "الأسئلة اللي بلّغ عنها اللاعبين" },
+      { id: "hard", icon: "🤯", label: "محد يعرفها", hint: "الأسئلة اللي أغلب الناس غلطوا فيها" },
+    ],
+  },
+  {
+    title: "الناس والموقع",
+    tabs: [
+      { id: "feedback", icon: "💬", label: "الملاحظات", hint: "الآراء والاقتراحات" },
+      { id: "banner", icon: "📣", label: "الإعلان", hint: "الشريط اللي يطلع أعلى الموقع" },
+      { id: "pay", icon: "💳", label: "الدفع", hint: "الباقات والمدفوعات (مطفي)" },
+    ],
+  },
 ];
+const ALL_TABS = GROUPS.flatMap((g) => g.tabs);
+
+/** القسم المفتوح محفوظ في الرابط (#sessions/12) عشان التحديث ما يرجّعك للبداية */
+const subscribeHash = (cb: () => void) => {
+  window.addEventListener("hashchange", cb);
+  return () => window.removeEventListener("hashchange", cb);
+};
+function useHash() {
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
+  const [tabPart, idPart] = hash.split("/");
+  const tab = (ALL_TABS.some((t) => t.id === tabPart) ? tabPart : "overview") as Tab;
+  const id = Number(idPart) > 0 ? Number(idPart) : null;
+  const go = (t: Tab, sub?: number | null) => {
+    window.location.hash = sub ? `${t}/${sub}` : t;
+  };
+  return { tab, id, go };
+}
 
 export default function AdminApp() {
-  const [tab, setTab] = useState<Tab>("overview");
+  const { tab, id, go } = useHash();
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
 
   const reload = useCallback(() => {
     admin<Stats>("stats")
@@ -142,90 +185,128 @@ export default function AdminApp() {
   }
   if (!stats) return <Notice mood="think" title="دلّول يجمع الأرقام…" />;
 
-  return (
-    <main className="flex min-h-dvh flex-col">
-      <div className="shemagh h-3.5" />
-      <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-6 p-4 md:p-8">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="font-display text-4xl text-shemagh"
-            >
-              قعدة
-            </Link>
-            <span className="rounded-full bg-coffee px-3 py-1 text-[15px] text-paper">
-              لوحة الإدارة
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="/host?lab=1"
-              target="_blank"
-              rel="noopener"
-              className="rounded-[16px] bg-saffron px-5 py-2.5 font-bold text-coffee shadow-[0_4px_0_var(--color-saffron-dark)]"
-            >
-              🧪 جرّب الألعاب
-            </a>
-            <AccountChip />
-          </div>
-        </header>
+  const current = ALL_TABS.find((t) => t.id === tab)!;
+  const badge = (t: Tab) =>
+    t === "feedback" && stats.feedback?.fresh ? stats.feedback.fresh : null;
 
-        <nav
-          className="flex flex-wrap gap-2"
-          role="tablist"
-          aria-label="أقسام الإدارة"
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={`rounded-[16px] px-5 py-2.5 text-lg font-medium transition ${tab === t.id ? "bg-coffee text-paper" : "bg-white hover:bg-sand"}`}
-            >
-              {t.label}
-              {t.id === "feedback" && stats.feedback?.fresh ? (
-                <span className="ms-2 rounded-full bg-shemagh px-2 text-sm text-white">
-                  {ar(stats.feedback.fresh)}
-                </span>
-              ) : null}
-            </button>
-          ))}
+  return (
+    <main className="flex min-h-dvh flex-col bg-paper">
+      <div className="shemagh h-2" />
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-coffee/10 bg-paper/95 px-4 py-3 backdrop-blur md:px-6">
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={reload}
-            className="ms-auto rounded-[16px] bg-white px-4 py-2.5"
-            title="تحديث الأرقام"
+            onClick={() => setMenu(!menu)}
+            className="rounded-[12px] bg-white px-3 py-2 text-xl lg:hidden"
+            aria-label="القائمة"
+            aria-expanded={menu}
           >
-            🔄
+            ☰
           </button>
+          <Link href="/" className="font-display text-3xl text-shemagh">
+            قعدة
+          </Link>
+          <span className="rounded-full bg-coffee px-3 py-0.5 text-[14px] text-paper">
+            الإدارة
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/host?lab=1"
+            target="_blank"
+            rel="noopener"
+            className="rounded-[12px] bg-saffron px-4 py-2 font-bold text-coffee shadow-[0_3px_0_var(--color-saffron-dark)]"
+          >
+            🧪 جرّب الألعاب
+          </a>
+          <AccountChip />
+        </div>
+      </header>
+
+      <div className="flex flex-1">
+        <nav
+          aria-label="أقسام الإدارة"
+          className={`${menu ? "fixed inset-x-0 bottom-0 top-[61px] z-20 block overflow-y-auto" : "hidden"} w-full shrink-0 border-e border-coffee/10 bg-white p-3 lg:sticky lg:top-[61px] lg:block lg:h-[calc(100dvh-61px)] lg:w-64 lg:overflow-y-auto`}
+        >
+          {GROUPS.map((g) => (
+            <div key={g.title} className="mb-4">
+              <div className="px-3 pb-1.5 text-[12px] font-bold tracking-wide text-coffee/50">
+                {g.title}
+              </div>
+              <ul className="flex flex-col gap-0.5">
+                {g.tabs.map((t) => (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      aria-current={tab === t.id ? "page" : undefined}
+                      onClick={() => {
+                        go(t.id);
+                        setMenu(false);
+                      }}
+                      className={`flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2 text-start text-[16px] transition ${tab === t.id ? "bg-coffee font-medium text-paper" : "hover:bg-paper"}`}
+                    >
+                      <span className="w-6 text-center">{t.icon}</span>
+                      <span className="flex-1">{t.label}</span>
+                      {badge(t.id) ? (
+                        <span className="rounded-full bg-shemagh px-2 text-[12px] text-white">
+                          {ar(badge(t.id)!)}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        {tab === "overview" && <Overview stats={stats} />}
-        {tab === "questions" && (
-          <QuestionsTab categories={stats.categories} onChange={reload} />
-        )}
-        {tab === "reports" && (
-          <ReportsTab categories={stats.categories} onChange={reload} />
-        )}
-        {tab === "hard" && (
-          <HardTab categories={stats.categories} onChange={reload} />
-        )}
-        {tab === "upload" && (
-          <UploadTab categories={stats.categories} onChange={reload} />
-        )}
-        {tab === "feedback" && <FeedbackTab onChange={reload} />}
-        {tab === "users" && <UsersTab stats={stats} />}
-        {tab === "pay" && <PayTab />}
-        {tab === "games" && <GamesTab />}
-        {tab === "guess" && <GuessTab />}
-        {tab === "places" && <PlacesTab />}
-        {tab === "banner" && <BannerEditor />}
-        {tab === "words" && <WordsTab />}
-        {tab === "geo" && <GeoTab />}
-        {tab === "play" && <PlayTab />}
+        <div className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h1 className="font-display text-4xl">
+                  {current.icon} {current.label}
+                </h1>
+                <p className="text-[15px] opacity-70">{current.hint}</p>
+              </div>
+              <button
+                type="button"
+                onClick={reload}
+                className="rounded-[12px] bg-white px-4 py-2 text-[15px] hover:bg-sand"
+                title="تحديث الأرقام"
+              >
+                🔄 حدّث الأرقام
+              </button>
+            </div>
+
+            {tab === "overview" && <Overview stats={stats} />}
+            {tab === "sessions" && (
+              <SessionsTab open={id} onOpen={(sid) => go("sessions", sid)} />
+            )}
+            {tab === "questions" && (
+              <QuestionsTab categories={stats.categories} onChange={reload} />
+            )}
+            {tab === "reports" && (
+              <ReportsTab categories={stats.categories} onChange={reload} />
+            )}
+            {tab === "hard" && (
+              <HardTab categories={stats.categories} onChange={reload} />
+            )}
+            {tab === "upload" && (
+              <UploadTab categories={stats.categories} onChange={reload} />
+            )}
+            {tab === "feedback" && <FeedbackTab onChange={reload} />}
+            {tab === "users" && <UsersTab stats={stats} />}
+            {tab === "pay" && <PayTab />}
+            {tab === "games" && <GamesTab />}
+            {tab === "guess" && <GuessTab />}
+            {tab === "places" && <PlacesTab />}
+            {tab === "banner" && <BannerEditor />}
+            {tab === "words" && <WordsTab />}
+            {tab === "geo" && <GeoTab />}
+            {tab === "play" && <PlayTab onOpen={(sid) => go("sessions", sid)} />}
+          </div>
+        </div>
       </div>
     </main>
   );

@@ -46,11 +46,13 @@ async function stats(db: SupabaseClient) {
       "hosts",
       "*",
     ).catch(() => null),
-    all<{ kind: string; players: number; created_at: string; host_uid: string | null }>(
+    all<{ kind: string; players: number; created_at: string; host_uid: string | null; lab: boolean }>(
       db,
       "game_sessions",
-      "kind, players, created_at, host_uid",
-    ).catch(() => null),
+      "kind, players, created_at, host_uid, lab",
+    )
+      .then((r) => r.filter((x) => !x.lab))
+      .catch(() => null),
     all<{ kind: string; status: string; page: string | null }>(db, "feedback", "kind, status, page").catch(() => null),
   ]);
   if (cats.error) throw new HttpError(500, cats.error.message);
@@ -472,11 +474,13 @@ export const POST = handler(async (req) => {
     }
     // كل لعبة بالأرقام: كم مرة انلعبت، كم لاعب، وكم وحدة كمّلوها للنتيجة
     case "game-stats": {
-      const rows = await all<{ kind: string; players: number; created_at: string; ended_at: string | null; outcome: string | null }>(
-        db,
-        "game_sessions",
-        "kind, players, created_at, ended_at, outcome",
-      );
+      const rows = (
+        await all<{ kind: string; players: number; created_at: string; ended_at: string | null; outcome: string | null; lab: boolean }>(
+          db,
+          "game_sessions",
+          "kind, players, created_at, ended_at, outcome, lab",
+        )
+      ).filter((r) => !r.lab);
       const week = since(7);
       const stale = since(0.125); // ٣ ساعات: لو ما خلصت للحين، الصفحة انسكرت بالنص
       const byKind: Record<
@@ -519,6 +523,59 @@ export const POST = handler(async (req) => {
         })),
       };
     }
+    // سجل الألعاب: كل الألعاب السابقة والحالية، بفلاتر وصفحات
+    case "sessions-list": {
+      // السجل ينمسح بعد ٩٠ يوم (مكتوب في صفحة الخصوصية)
+      const old = since(90);
+      await db.from("session_events").delete().lt("at", old);
+      await db.from("game_sessions").update({ roster: null, last_state: null, results: null }).lt("created_at", old).not("roster", "is", null);
+      const page = Math.max(0, Math.round(Number(body.page) || 0));
+      const size = 30;
+      let q = db
+        .from("game_sessions")
+        .select("id, host_uid, kind, players, created_at, ended_at, outcome, room_code, roster, events, lab, state_at", { count: "exact" })
+        .order("created_at", { ascending: false })
+        .range(page * size, page * size + size - 1);
+      const kind = typeof body.kind === "string" ? body.kind : "";
+      if (kind) q = q.eq("kind", kind);
+      const status = typeof body.status === "string" ? body.status : "";
+      const stale = since(0.125);
+      if (status === "live") q = q.is("ended_at", null).gte("created_at", stale);
+      else if (status === "done") q = q.eq("outcome", "done");
+      else if (status === "quit") q = q.eq("outcome", "quit");
+      else if (status === "closed") q = q.is("ended_at", null).lt("created_at", stale);
+      if (body.lab !== true) q = q.eq("lab", false);
+      const host = typeof body.host === "string" ? body.host.trim().toLowerCase() : "";
+      if (host) {
+        const { data: hs } = await db.from("hosts").select("uid").or(`email.ilike.%${host.replace(/[%,()]/g, "")}%,name.ilike.%${host.replace(/[%,()]/g, "")}%`).limit(50);
+        const uids = (hs ?? []).map((h) => h.uid as string);
+        q = q.in("host_uid", uids.length ? uids : ["-"]);
+      }
+      const { data, error, count } = await q;
+      if (error) throw new HttpError(500, error.message);
+      const uids = [...new Set((data ?? []).map((r) => r.host_uid as string))];
+      const { data: hosts } = uids.length ? await db.from("hosts").select("uid, name, email").in("uid", uids) : { data: [] };
+      const who = new Map((hosts ?? []).map((h) => [h.uid as string, { name: h.name as string | null, email: h.email as string }]));
+      return {
+        total: count ?? 0,
+        size,
+        stale,
+        sessions: (data ?? []).map((r) => ({ ...r, host: who.get(r.host_uid as string) ?? null })),
+      };
+    }
+    // تفاصيل لعبة وحدة: اللاعبين وكل الأحداث وآخر حالة
+    case "session-detail": {
+      const id = Math.round(Number(body.id));
+      if (!Number.isFinite(id) || id <= 0) throw new HttpError(400, "رقم غلط");
+      const after = Math.max(0, Math.round(Number(body.after) || 0));
+      const { data: s, error } = await db.from("game_sessions").select("*").eq("id", id).single();
+      if (error || !s) throw new HttpError(404, "ما لقينا اللعبة");
+      const [{ data: ev }, { data: h }] = await Promise.all([
+        db.from("session_events").select("id, at, t, kind, player_id, player_name, data").eq("session_id", id).gt("id", after).order("id").limit(3000),
+        db.from("hosts").select("name, email").eq("uid", s.host_uid as string).maybeSingle(),
+      ]);
+      return { session: { ...s, host: h ?? null }, events: ev ?? [], stale: since(0.125) };
+    }
     // الغرف المفتوحة الحين (الشاشة تبلّغ كل دقيقة)
     case "live-rooms": {
       // ننظف القديم مرة كل ما أحد فتح الصفحة
@@ -532,7 +589,19 @@ export const POST = handler(async (req) => {
       const uids = [...new Set((data ?? []).map((r) => r.host_uid as string))];
       const { data: hosts } = uids.length ? await db.from("hosts").select("uid, name, email").in("uid", uids) : { data: [] };
       const who = new Map((hosts ?? []).map((h) => [h.uid as string, (h.name as string | null) || (h.email as string)]));
-      return { rooms: (data ?? []).map((r) => ({ ...r, host: who.get(r.host_uid as string) ?? "" })) };
+      // اللعبة الشغالة في كل غرفة عشان نفتح تفاصيلها
+      const codes = (data ?? []).map((r) => r.code as string);
+      const { data: open } = codes.length
+        ? await db.from("game_sessions").select("id, room_code, host_uid").in("room_code", codes).is("ended_at", null).gte("created_at", since(0.125)).order("id", { ascending: false })
+        : { data: [] };
+      const sess = new Map<string, number>();
+      for (const o of open ?? []) {
+        const key = `${o.room_code}|${o.host_uid}`;
+        if (!sess.has(key)) sess.set(key, o.id as number);
+      }
+      return {
+        rooms: (data ?? []).map((r) => ({ ...r, host: who.get(r.host_uid as string) ?? "", session: sess.get(`${r.code}|${r.host_uid}`) ?? null })),
+      };
     }
     // إخفاء وإظهار الألعاب للناس
     case "games-list": {
