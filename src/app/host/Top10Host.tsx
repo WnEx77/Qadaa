@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Dallool from "@/components/Dallool";
 import RoundSplash from "@/components/RoundSplash";
 import { type PlayerAction, type TeamId, type Top10Side, type Top10State, ar } from "@/lib/room";
-import { type Top10List, closeness, matchGuess, pickLists, slotPoints } from "@/lib/top10";
+import { LEVEL_NAMES, type Top10List, closeness, matchGuess, pickLists, slotPoints } from "@/lib/top10";
 import HostShell from "./HostShell";
 import type { HostContext } from "./HostApp";
 import { type GameOptions, opt } from "@/lib/options";
@@ -64,8 +64,9 @@ const SPLASH_MS = 1700;
 
 export default function Top10Host({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
   const { players, teams, onAction, publish, finish, screenOnly } = ctx;
-  const [{ ROUNDS, TURN_MS, TEAMS }] = useState(() => ({
+  const [{ ROUNDS, TURN_MS, TEAMS, LEVEL }] = useState(() => ({
     ROUNDS: opt("top10", options, "rounds"),
+    LEVEL: opt("top10", options, "level"),
     // الفردي: ١٠ ثواني لكل دور، والفرق حسب اختيار المضيف
     TURN_MS: screenOnly || opt("top10", options, "teams") === 1 ? opt("top10", options, "seconds") * 1000 : SOLO_MS,
     // وضع الشاشة بس ما فيه جوالات، فدايم فريقين
@@ -83,7 +84,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
       : players.map((p) => ({ id: p.id, name: p.name, emoji: p.emoji })),
   );
   const [typed, setTyped] = useState("");
-  const [lists] = useState<Top10List[]>(() => pickLists(ROUNDS));
+  const [lists] = useState<Top10List[]>(() => pickLists(ROUNDS, LEVEL));
   const [core, setCore] = useState<Core>(() => startCore(0, lists[0].answers.length, sides[0]?.id ?? "a"));
   const [secsLeft, setSecsLeft] = useState(TURN_MS / 1000);
   const endsAt = useRef(0);
@@ -250,10 +251,10 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
     else sfx.wrong();
   }, [core.seq, lastSlot]);
 
-  // كل محاولة جديدة، المؤقت يبدأ من جديد
+  // المؤقت يبدأ من جديد بس لما الدور ينتقل (الفرق: وقت الفريق كله بدوره، والجواب الصح ما يرجّعه)
   useEffect(() => {
     endsAt.current = gameNow() + TURN_MS;
-  }, [core.seq, TURN_MS]);
+  }, [core.turnNo, TURN_MS]);
 
   // أول الجولة تطلع لافتة «الجولة …» (١٫٦ ثانية): العدّاد ما يبدأ إلا بعد ما تختفي
   useEffect(() => {
@@ -276,13 +277,13 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
         setCore((c) => {
           if (c.phase !== "guess") return c;
           const last = { text: "", side: c.turn, name: "", slot: -1, timeout: true };
-          // الفردي: خلص الوقت = الدور يروح بدون غلطة
-          return TEAMS ? strike(c, last) : passSolo(c, { last }, "idle");
+          // خلص الوقت = الدور يروح للي بعده بدون غلطة
+          return TEAMS ? endTurn(c, { last }) : passSolo(c, { last }, "idle");
         });
       }
     }, 250);
     return () => clearInterval(t);
-  }, [core.phase, TURN_MS, TEAMS, strike, passSolo]);
+  }, [core.phase, TURN_MS, TEAMS, endTurn, passSolo]);
 
   // نرسل الحالة للجوالات
   useEffect(() => {
@@ -410,7 +411,10 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
     >
       <RoundSplash key={`splash${core.round}`} text={`الجولة ${ar(core.round + 1)}`} sub={list.title} />
       <div key={`head${core.round}`} className="anim-in flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-5xl leading-tight md:text-6xl">{list.title}</h1>
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="font-display text-5xl leading-tight md:text-6xl">{list.title}</h1>
+          <span className="rounded-full bg-white px-4 py-1 text-xl font-medium">{LEVEL_NAMES[list.level]}</span>
+        </div>
         <div className="flex max-w-full flex-wrap gap-2">
           {(TEAMS ? sides : board.slice(0, 6)).map((s, i) => (
             <div

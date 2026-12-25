@@ -175,12 +175,24 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
       choices: nums("جولة", "جولتين", "جولات", 2, 3, 5),
     },
     {
+      group: "rules",
+      key: "level",
+      label: "مستوى القوائم",
+      def: 0,
+      choices: [
+        { value: 0, label: "🎲 منوّع" },
+        { value: 1, label: "🟢 سهل" },
+        { value: 2, label: "🟡 متوسط" },
+        { value: 3, label: "🔴 صعب" },
+      ],
+    },
+    {
       group: "time",
       key: "seconds",
-      label: "وقت كل محاولة (للفرق)",
-      hint: "لو خلص الوقت تنحسب غلطة. «كل واحد لحاله» دايم ١٠ ثواني، ولو خلصت يروح الدور بدون غلطة",
-      def: 30,
-      choices: secs(20, 30, 45, 60),
+      label: "وقت كل فريق بدوره",
+      hint: "العداد ما يرجع من جديد مع كل جواب صح: يكمل لين يخلص، وبعدها يروح الدور للفريق الثاني. «كل واحد لحاله» دايم ١٠ ثواني لكل محاولة",
+      def: 45,
+      choices: secs(30, 45, 60, 90),
     },
   ],
   codenames: [
