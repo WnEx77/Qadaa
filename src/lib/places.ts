@@ -86,7 +86,10 @@ async function photosOf(id: string): Promise<Photo[]> {
     cache: "no-store",
   });
   if (!r.ok) throw new HttpError(502, `قوقل ما لقى المكان (${r.status})`);
-  return ((await r.json()) as { photos?: Photo[] }).photos ?? [];
+  const raw = await r.text();
+  const photos = (JSON.parse(raw) as { photos?: Photo[] }).photos ?? [];
+  if (!photos.length) throw new HttpError(404, `قوقل ما رجّع صور لهالمكان: ${raw.slice(0, 300)}`);
+  return photos;
 }
 
 /** كل صور المكان (صغيرة) عشان المدير يختار وحدة */
