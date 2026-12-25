@@ -40,3 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# نسخة الأسئلة ونتائج المراجعة: فيها الأجوبة، والريبو عام، فتبقى على جهازك بس
+/data/questions/
+/reviews/*
+!/reviews/README.md
