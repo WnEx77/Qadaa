@@ -498,6 +498,27 @@ export default function HostApp() {
     status === "playing"
       ? roster.filter((r) => !present.some((p) => p.id === r.id))
       : [];
+  // إشعار الانقطاع: يطلع ٥ ثواني بس لكل واحد ينقطع، عشان ما يغطي أزرار اللعبة
+  const [dropped, setDropped] = useState<string | null>(null);
+  const announcedRef = useRef(new Set<string>());
+  const missingKey = missing.map((m) => m.id).join(",");
+  useEffect(() => {
+    const gone = new Set(missingKey ? missingKey.split(",") : []);
+    // اللي رجع ننساه، عشان لو انقطع مرة ثانية يطلع الإشعار من جديد
+    for (const id of announcedRef.current) if (!gone.has(id)) announcedRef.current.delete(id);
+    const fresh = roster.filter((r) => gone.has(r.id) && !announcedRef.current.has(r.id));
+    if (!fresh.length) return;
+    for (const r of fresh) announcedRef.current.add(r.id);
+    const t = setTimeout(() => setDropped(fresh.map((m) => `${m.emoji} ${m.name}`).join("، ")), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey]);
+  useEffect(() => {
+    if (!dropped) return;
+    const t = setTimeout(() => setDropped(null), 5000);
+    return () => clearTimeout(t);
+  }, [dropped]);
+
   const wrap = (el: React.ReactNode) => (
     <LeaveGuard value={guard}>
       <PauseCtl value={pauseCtl}>
@@ -506,11 +527,9 @@ export default function HostApp() {
           {lab && <TestLab code={code} pin={pin} />}
         </div>
         {paywall && <Paywall game={paywall} onClose={() => setPaywall(null)} />}
-        {missing.length > 0 && (
+        {dropped && (
           <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
-            <span className="font-bold">
-              📴 انقطع: {missing.map((m) => `${m.emoji} ${m.name}`).join("، ")}
-            </span>
+            <span className="font-bold">📴 انقطع: {dropped}</span>
             <span className="block text-sm opacity-80">
               يفتحون الموقع من نفس الجوال ويرجعون للعبة تلقائياً
             </span>

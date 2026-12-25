@@ -27,10 +27,25 @@ export type NightSummary = {
 };
 export type NightTitle = { key: string; emoji: string; title: string; why: string };
 
-export const SOLO_POINTS = [5, 3, 2];
-export const TEAM_WIN = 4;
-export const TEAM_TIE = 2;
-export const TAKE_PART = 1;
+/** نقاط السهرة من ١ (الأخير) لين ٥ (الأول) */
+export const TOP = 5;
+export const BOTTOM = 1;
+export const MIDDLE = 3;
+
+/**
+ * نقاط مركز من الأول للأخير، بخط مستقيم حسب عدد اللاعبين:
+ * ٤ لاعبين = ٥، ٤، ٢، ١. ونفس الفكرة لكل الألعاب عشان ما فيه لعبة تعطي أكثر من غيرها.
+ * rank يبدأ من ١ (والمتعادلين ياخذون نفس المركز).
+ */
+export function placePoints(rank: number, n: number) {
+  return blockPoints(rank, rank, n);
+}
+/** فريق ياخذ المراكز من «from» لين «to»: كل واحد فيه ياخذ متوسط نقاطها */
+function blockPoints(from: number, to: number, n: number) {
+  if (n <= 1) return MIDDLE;
+  const mid = (from + to) / 2;
+  return Math.round(BOTTOM + ((TOP - BOTTOM) * (n - mid)) / (n - 1));
+}
 
 export const emptyNight = (): Night => ({ started: Date.now(), games: [], players: {} });
 
@@ -72,26 +87,40 @@ export function addResults(night: Night, r: Results): Night {
     if (win) winners.push(k);
   };
 
-  if (r.solo) {
+  const n = list.length;
+  /** مجموعتين (فايزين وخاسرين): الفايزين ياخذون متوسط المراكز الأولى والخاسرين الباقي */
+  const split = (won: (p: Results["players"][number]) => boolean) => {
+    const w = list.filter(won);
+    const l = list.filter((p) => !won(p));
+    const wp = blockPoints(1, w.length, n);
+    const lp = blockPoints(w.length + 1, n, n);
+    for (const p of w) touch(p, wp, true);
+    for (const p of l) touch(p, lp, false);
+  };
+
+  if (r.solo && r.kind === "mafia") {
     // المافيا: النقطة تعني فريقه فاز
-    if (r.kind === "mafia") for (const p of list) touch(p, p.score ? TEAM_WIN : TAKE_PART, !!p.score);
-    else if (!list.some((p) => p.score > 0)) for (const p of list) touch(p, TAKE_PART, false);
+    if (list.some((p) => p.score) && list.some((p) => !p.score)) split((p) => !!p.score);
+    else for (const p of list) touch(p, MIDDLE, false);
+  } else if (r.solo) {
+    if (!list.some((p) => p.score > 0)) for (const p of list) touch(p, MIDDLE, false);
     else {
-      const scores = [...new Set(list.map((p) => p.score))].sort((a, b) => b - a);
-      const lowest = scores[scores.length - 1];
+      // المتعادلين يتقاسمون المراكز اللي ياخذونها (مثلاً اثنين على الثاني = متوسط الثاني والثالث)،
+      // واللي ما جابوا شي كلهم متعادلين على آخر المراكز
+      const lastScore = Math.min(...list.map((q) => q.score));
       for (const p of list) {
-        // اللي ما جاب ولا نقطة ياخذ نقطة المشاركة بس
-        const place = p.score > 0 ? scores.indexOf(p.score) : -1;
-        touch(p, place >= 0 ? (SOLO_POINTS[place] ?? TAKE_PART) : TAKE_PART, place === 0, list.length >= 3 && scores.length > 1 && p.score === lowest);
+        const key = Math.max(p.score, 0);
+        const above = list.filter((q) => Math.max(q.score, 0) > key).length;
+        const same = list.filter((q) => Math.max(q.score, 0) === key).length;
+        const won = above === 0 && key > 0;
+        touch(p, blockPoints(above + 1, above + same, n), won, n >= 3 && p.score === lastScore && above > 0);
       }
     }
   } else {
     const w = winnerTeam(r);
-    for (const p of list) {
-      if (w === "none") touch(p, TAKE_PART, false);
-      else if (w === "tie") touch(p, TEAM_TIE, false);
-      else touch(p, p.team === w ? TEAM_WIN : TAKE_PART, p.team === w);
-    }
+    if (w === "none" || w === "tie" || !list.some((p) => p.team === w) || list.every((p) => p.team === w))
+      for (const p of list) touch(p, MIDDLE, false);
+    else split((p) => p.team === w);
   }
   return { ...night, players, games: [...night.games, { kind: r.kind, at: Date.now(), winners }] };
 }
