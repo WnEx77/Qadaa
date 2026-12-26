@@ -29,6 +29,7 @@ import {
   supabase,
 } from "@/lib/room";
 import LobbyView from "./LobbyView";
+import Dallool from "@/components/Dallool";
 import GamePicker, { type GameChoice } from "./GamePicker";
 import FastestHost from "./FastestHost";
 import BoardHost from "./BoardHost";
@@ -93,6 +94,9 @@ function loadTeams(): { teams: Team[]; assign: Record<string, TeamId> } {
 }
 
 /** السهرة: ترتيب كل ألعاب القعدة، ينحفظ للتبويب لين تسكّر الغرفة */
+/** الغرفة تتسكّر بعد نص ساعة بدون نشاط، والتنبيه قبلها بدقيقتين */
+const IDLE_CLOSE = 30 * 60_000;
+const IDLE_WARN = 2 * 60_000;
 const NIGHT_KEY = "qadaa-night";
 function loadNight(): Night {
   try {
@@ -144,6 +148,10 @@ export default function HostApp() {
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
   const [present, setPresent] = useState<PlayerPresence[]>([]);
+  // إقفال الغرفة تلقائياً لو ما فيه نشاط (IDLE_CLOSE): آخر نشاط، وحالة التنبيه
+  const activityRef = useRef(0); // يتعبّى أول ما تفتح الصفحة (تأثير status تحت)
+  const [idle, setIdle] = useState<{ warn: boolean; left: number } | null>(null);
+  const [expired, setExpired] = useState(false);
   const [saved] = useState(loadTeams);
   const [teams, setTeams] = useState<Team[]>(saved.teams);
   const [assign, setAssign] = useState<Record<string, TeamId>>(saved.assign);
@@ -239,6 +247,7 @@ export default function HostApp() {
         ch.presenceState<Meta>() as unknown as Record<string, Meta[]>,
       );
       const list = all.filter((m): m is PlayerPresence => m.role === "player");
+      activityRef.current = Date.now();
       setPresent(list);
       // اللي يدخل جديد يروح للفريق الأقل، والمضيف يقدر يسحبه بعدين
       setAssign((prev) => {
@@ -274,6 +283,7 @@ export default function HostApp() {
       // وقت الإيقاف المؤقت ما نستقبل أفعال الجوالات
       .on("broadcast", { event: "action" }, ({ payload }) => {
         if (isPaused()) return;
+        activityRef.current = Date.now();
         log.action(payload as PlayerAction & Record<string, unknown>);
         actionRef.current?.(payload as PlayerAction);
       })
@@ -343,12 +353,12 @@ export default function HostApp() {
     liveRef.current = { status, kind: status === "playing" || status === "teams" || status === "results" ? (choice?.kind ?? null) : null, players: roster.length };
   });
   useEffect(() => {
-    if (lab || !firebaseReady) return;
+    if (lab || !firebaseReady || expired) return;
     const ping = () => authedPost("/api/live", { code, ...liveRef.current }).catch(() => {});
     ping();
     const t = setInterval(ping, 60_000);
     return () => clearInterval(t);
-  }, [code, lab, status, choice?.kind, roster.length]);
+  }, [code, lab, status, choice?.kind, roster.length, expired]);
   useEffect(() => {
     if (status === "results" && results && !lab)
       track("game_end", { game: results.kind });
@@ -447,6 +457,38 @@ export default function HostApp() {
       ]).catch(() => {});
     }
   }, [endSession, code, lab]);
+  // إقفال تلقائي: ٣٠ دقيقة بدون ما أحد يدخل أو يضغط شي (على الشاشة أو الجوالات)، وتنبيه قبلها بدقيقتين
+  useEffect(() => {
+    activityRef.current = Date.now();
+  }, [status]);
+  useEffect(() => {
+    if (lab || expired) return;
+    // للتجربة: ?idle=60 يخلّي المدة دقيقة بدل نص ساعة
+    const test = Number(new URLSearchParams(location.search).get("idle")) * 1000;
+    const closeAfter = test > 0 ? test : IDLE_CLOSE;
+    const warnAt = Math.min(IDLE_WARN, closeAfter / 2);
+    const bump = () => {
+      activityRef.current = Date.now();
+      setIdle(null);
+    };
+    window.addEventListener("pointerdown", bump);
+    window.addEventListener("keydown", bump);
+    const t = setInterval(() => {
+      const left = closeAfter - (Date.now() - activityRef.current);
+      if (left <= 0) {
+        setIdle(null);
+        setExpired(true);
+        void closeRoom().then(() => channelRef.current?.unsubscribe());
+      } else if (left <= warnAt) setIdle({ warn: true, left });
+      else setIdle((v) => (v ? null : v));
+    }, 5000);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("pointerdown", bump);
+      window.removeEventListener("keydown", bump);
+    };
+  }, [lab, expired, closeRoom]);
+
   // لو المتصفح رجّع الصفحة القديمة من ذاكرته (زر الرجوع) بعد الخروج: نحمّلها من جديد بغرفة جديدة
   useEffect(() => {
     const back = (e: PageTransitionEvent) => {
@@ -527,6 +569,28 @@ export default function HostApp() {
           {lab && <TestLab code={code} pin={pin} />}
         </div>
         {paywall && <Paywall game={paywall} onClose={() => setPaywall(null)} />}
+        {idle?.warn && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-coffee/60 p-6">
+            <div className="pop-in flex max-w-[520px] flex-col items-center gap-3 rounded-[28px] bg-paper px-8 py-7 text-center shadow-xl">
+              <Dallool mood="think" className="h-[150px] w-[127px]" />
+              <div className="font-display text-4xl">فيه أحد هنا؟ 👀</div>
+              <p className="text-xl leading-relaxed">
+                الغرفة صار لها نص ساعة بدون لعب، وبتتسكّر بعد{" "}
+                <b>{idle.left > 60_000 ? "دقيقتين" : "أقل من دقيقة"}</b>.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  activityRef.current = Date.now();
+                  setIdle(null);
+                }}
+                className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white"
+              >
+                لا، نكمّل ⏯️
+              </button>
+            </div>
+          </div>
+        )}
         {dropped && (
           <div className="pop-in fixed bottom-4 start-4 z-40 max-w-[420px] rounded-[20px] bg-coffee px-5 py-3 text-paper shadow-lg">
             <span className="font-bold">📴 انقطع: {dropped}</span>
@@ -538,6 +602,23 @@ export default function HostApp() {
       </PauseCtl>
     </LeaveGuard>
   );
+
+  if (expired) {
+    return (
+      <main className="mx-auto flex min-h-[90vh] max-w-[640px] flex-col items-center justify-center gap-4 px-6 text-center">
+        <Dallool mood="sad" className="h-[230px] w-[195px]" />
+        <h1 className="font-display text-5xl">الغرفة تسكّرت 😴</h1>
+        <p className="text-xl leading-relaxed">صار لها نص ساعة بدون ما أحد يلعب، فسكّرناها. تبون تكمّلون؟ افتحوا غرفة جديدة.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="rounded-[18px] bg-shemagh px-8 py-3 font-display text-2xl text-white"
+        >
+          افتح غرفة جديدة 🎲
+        </button>
+      </main>
+    );
+  }
 
   if (status === "lobby") {
     return wrap(
