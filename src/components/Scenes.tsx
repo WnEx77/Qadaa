@@ -1407,6 +1407,31 @@ const scenes: Record<string, React.ReactNode> = {
     </>
   ),
 
+  /* رمضان: هلال وفانوس معلّق وصحن تمر */
+  ramadan: (
+    <>
+      <rect width="320" height="200" fill={C.night} />
+      <Sparkles pts={[[24, 30, 2], [150, 22, 3], [300, 26, 2], [210, 70, 2], [12, 130, 2], [296, 150, 3]]} color={C.saffron} />
+      <path d="M262 22 A30 30 0 1 0 288 70 A24 24 0 1 1 262 22 Z" fill={C.saffron} {...line} strokeWidth={3} />
+      <g {...line} strokeWidth={3}>
+        <path d="M200 0 L200 40" fill="none" />
+        <path d="M188 46 L212 46 L206 40 L194 40 Z" fill={C.shemagh} />
+        <path d="M186 46 L214 46 L218 96 L182 96 Z" fill={C.saffron} />
+        <path d="M193 52 L207 52 L209 90 L191 90 Z" fill={C.paper} strokeWidth={2} />
+        <path d="M200 60 Q194 72 200 82 Q206 72 200 60 Z" fill={C.rose} strokeWidth={1.5} />
+        <path d="M180 96 L220 96 L214 104 L186 104 Z" fill={C.shemagh} />
+      </g>
+      <g {...line} strokeWidth={3}>
+        <ellipse cx="240" cy="168" rx="46" ry="12" fill={C.paper} />
+        {[[218, 158], [234, 155], [250, 156], [264, 159], [226, 164], [244, 163], [258, 165]].map(([x, y], i) => (
+          <ellipse key={i} cx={x} cy={y} rx="9" ry="5" fill="#7A3E1D" strokeWidth={2} transform={`rotate(${i % 2 ? 15 : -15} ${x} ${y})`} />
+        ))}
+      </g>
+      <D x={36} y={60} w={116} mood="happy" />
+      <rect y="186" width="320" height="14" fill="#1A100A" />
+    </>
+  ),
+
   /* اكشف الحقيقة: مكبّرة على ٤ بطاقات */
   truth: (
     <>
