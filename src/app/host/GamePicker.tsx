@@ -457,7 +457,7 @@ export default function GamePicker({
                     ? setMode(g.mode)
                     : onChoose({ kind: g.kind } as GameChoice)
                 }
-                className={`pop-in relative flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:opacity-50 disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
+                className={`pop-in relative flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:[filter:grayscale(0.6)_opacity(0.5)] disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <Scene

@@ -71,7 +71,7 @@ function Podium({ podium, rest }: { podium: (Row | undefined)[]; rest: Row[] }) 
 
   return (
     <div className="flex min-w-[340px] flex-col items-center gap-5">
-      <div className="h-12">
+      <div className="flex min-h-[110px] items-end justify-center">
         {stage === 3 && <span className="drum inline-block font-display text-4xl">🥁 والبطل هو…</span>}
         {stage >= 4 && podium[0] && (
           <div className="pop-in text-center">
@@ -89,7 +89,7 @@ function Podium({ podium, rest }: { podium: (Row | undefined)[]; rest: Row[] }) 
         <div className="anim-in flex w-full max-w-[560px] flex-wrap justify-center gap-2">
           {rest.map((p, i) => (
             <span key={(p.id ?? p.name) + i} className="rounded-full bg-white px-4 py-2 text-xl">
-              {ar(i + 4)}. {p.emoji} {p.name} – {ar(p.score)}
+              {ar(i + 1 + podium.filter(Boolean).length)}. {p.emoji} {p.name} – {ar(p.score)}
             </span>
           ))}
         </div>
@@ -135,7 +135,7 @@ export default function ResultsHost({
   const scorers = results.players.filter((p) => p.score > 0);
   const usePodium = !!results.solo && results.kind !== "mafia" && !!champ && scorers.length >= 2;
   const podium = usePodium ? [scorers[0], scorers[1], scorers[2]] : [];
-  const restRows = usePodium ? results.players.slice(3, 10) : [];
+  const restRows = usePodium ? results.players.slice(Math.min(scorers.length, 3), 10) : [];
   // فيه فايز؟ دلّول يرقص والكونفيتي يطلع (المنصة تطلق كونفيتها بنفسها)
   const hasWinner = results.solo ? (results.kind === "mafia" ? results.players.some((p) => p.score > 0) : !!champ) : w === "a" || w === "b";
 

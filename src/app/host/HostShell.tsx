@@ -1,5 +1,7 @@
 "use client";
 
+import { useDialogOpen } from "@/components/Dialogs";
+
 import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
 import Dallool from "@/components/Dallool";
@@ -81,6 +83,7 @@ export function PauseToggle({ className = "" }: { className?: string }) {
 /** زر الإيقاف المؤقت، وشاشة «اللعبة واقفة» فوق كل شي */
 function PauseButton() {
   const pause = use(PauseCtl);
+  const dialog = useDialogOpen();
   if (!pause) return null;
   return (
     <>
@@ -91,7 +94,7 @@ function PauseButton() {
       >
         ⏸️ وقّف شوي
       </button>
-      {pause.paused && (
+      {pause.paused && !dialog && (
         <div
           role="dialog"
           aria-modal="true"

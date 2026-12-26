@@ -216,6 +216,11 @@ export function DialogHost() {
   );
 }
 
+/** فيه نافذة مفتوحة الحين؟ (عشان شاشة «اللعبة واقفة» ما تطلع فوقها) */
+export function useDialogOpen(): boolean {
+  return useSyncExternalStore(subscribe, () => current !== null, () => false);
+}
+
 /** زر «إنهاء»: يتأكد قبل ما ينهي اللعبة، عشان الضغطة بالغلط ما تضيّعها */
 export function confirmEnd(fn: () => void) {
   return () => {

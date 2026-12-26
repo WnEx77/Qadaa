@@ -127,7 +127,7 @@ export function BalootPlayer({ game, secret, myId, send }: { game: BalootState; 
               type="button"
               disabled={busy}
               onClick={() => act("declare")}
-              className="pop-in rounded-[18px] bg-saffron px-5 py-2.5 font-display text-2xl disabled:opacity-50"
+              className="pop-in rounded-[18px] bg-saffron px-5 py-2.5 font-display text-2xl disabled:[filter:opacity(0.5)]"
             >
               ✋ مشروع: {mine.declare!.join(" + ")}
             </button>
@@ -137,7 +137,7 @@ export function BalootPlayer({ game, secret, myId, send }: { game: BalootState; 
               type="button"
               disabled={busy}
               onClick={() => act("baloot")}
-              className="pop-in rounded-[18px] bg-saffron px-5 py-2.5 font-display text-2xl disabled:opacity-50"
+              className="pop-in rounded-[18px] bg-saffron px-5 py-2.5 font-display text-2xl disabled:[filter:opacity(0.5)]"
             >
               👑 بلوت
             </button>

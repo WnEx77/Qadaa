@@ -359,7 +359,7 @@ export default function FastestHost({
                 return (
                   <div
                     key={o}
-                    className={`pop-in flex min-h-[92px] items-center gap-4 rounded-[26px] px-7 ${st.cls} ${faded ? "opacity-30" : ""} ${isCorrect ? "scale-[1.03] ring-8 ring-coffee/30" : ""} transition`}
+                    className={`pop-in flex min-h-[92px] items-center gap-4 rounded-[26px] px-7 ${st.cls} ${faded ? "scale-[0.97] [filter:grayscale(1)_opacity(0.35)]" : ""} ${isCorrect ? "scale-[1.03] ring-8 ring-coffee/30" : ""} transition`}
                     style={{ animationDelay: `${i * 70}ms` }}
                   >
                     <span className="text-5xl">{st.mark}</span>
