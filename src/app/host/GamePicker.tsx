@@ -321,7 +321,11 @@ export default function GamePicker({
   }, []);
   const [cats, setCats] = useState<Category[] | null>(null);
   const [error, setError] = useState(false);
-  const [mode, setMode] = useState<Mode | null>(null);
+  // جاي من صفحة لعبة (/host?game=fastest): نفتح لعبتها على طول، أو نبرزها في القائمة
+  const [preferred] = useState(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("game"),
+  );
+  const [mode, setMode] = useState<Mode | null>(() => GAMES.find((g) => g.kind === preferred)?.mode ?? null);
   // فلتر فوق قائمة الألعاب
   const [filter, setFilter] = useState<"all" | "teams" | "solo" | "fits">("all");
   const [picked, setPicked] = useState<string[]>([]);
@@ -440,7 +444,7 @@ export default function GamePicker({
                       : players.length >= g.min && !(g.kind === "baloot" && players.length > 4),
               ),
             (g) => g.kind,
-            order,
+            preferred ? [preferred, ...order] : order,
           ).map((g, i) => {
             const off = hidden.includes(g.kind);
             const badge = badges[g.kind];
@@ -457,7 +461,7 @@ export default function GamePicker({
                     ? setMode(g.mode)
                     : onChoose({ kind: g.kind } as GameChoice)
                 }
-                className={`pop-in relative flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:[filter:grayscale(0.6)_opacity(0.5)] disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
+                className={`pop-in relative flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:[filter:grayscale(0.6)_opacity(0.5)] disabled:hover:scale-100 ${g.bg} ${g.kind === preferred ? "ring-4 ring-shemagh" : ""} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <Scene

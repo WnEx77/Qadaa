@@ -428,7 +428,13 @@ export default function JoinRoom() {
             connect();
           }}
         >
-          <h1 className="font-display text-4xl">ادخل القعدة 📱</h1>
+          <div className="flex items-center gap-3">
+            <Dallool mood="happy" className="h-[90px] w-[76px] flex-none" />
+            <div className="flex flex-col gap-1">
+              <h1 className="font-display text-4xl">ادخل القعدة 📱</h1>
+              <span className="text-[15px] text-coffee/80">الكود مكتوب على التلفزيون تحت الباركود</span>
+            </div>
+          </div>
 
           <label className="flex flex-col gap-2">
             <span className="font-medium">كود الغرفة (على التلفزيون)</span>
@@ -460,15 +466,6 @@ export default function JoinRoom() {
             <AvatarGrid value={emoji} onPick={setEmoji} />
           </fieldset>
 
-          <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={isPresenter}
-              onChange={(e) => setIsPresenter(e.target.checked)}
-              className="h-6 w-6 accent-shemagh"
-            />
-            <span>🎤 أنا المقدّم (عندي رمز من الشاشة)</span>
-          </label>
           {isPresenter && (
             <input
               dir="ltr"
@@ -488,6 +485,14 @@ export default function JoinRoom() {
             className="mt-2 h-16 rounded-[18px] bg-shemagh font-display text-3xl text-white shadow-[0_6px_0_var(--color-shemagh-dark)] disabled:opacity-50"
           >
             يلا ندخل 🎲
+          </button>
+          {/* المقدّم: رابط صغير بدل مربع اختيار يلخبط اللاعب العادي */}
+          <button
+            type="button"
+            onClick={() => setIsPresenter((v) => !v)}
+            className="self-center text-[15px] text-coffee/80 underline"
+          >
+            {isPresenter ? "لا، أنا لاعب عادي" : "🎤 أنا المقدّم (عندي رمز من الشاشة)"}
           </button>
         </form>
       </Shell>

@@ -146,9 +146,12 @@ export default function LobbyView({
         <section className="flex flex-col items-center gap-4">
           <h2 className="flex items-center gap-3 font-display text-[30px] leading-tight">
             اللي دخلوا
-            <span className="rounded-full bg-white px-3.5 py-1 font-sans text-lg font-bold">
-              {ar(players.length)}
-            </span>
+            {/* الصفر العربي «٠» يبان نقطة، فما نعرض العدد إلا لو فيه أحد */}
+            {players.length > 0 && (
+              <span className="rounded-full bg-white px-3.5 py-1 font-sans text-lg font-bold">
+                {ar(players.length)}
+              </span>
+            )}
           </h2>
           {players.length === 0 ? (
             <p className="text-xl text-coffee/70">ننتظر أول لاعب…</p>

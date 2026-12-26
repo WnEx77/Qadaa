@@ -25,8 +25,21 @@ export default function LegalPage({
             <p className="text-lg leading-relaxed">{intro}</p>
           </div>
         </section>
+        {/* فهرس: روابط للأقسام */}
+        <nav aria-label="المحتوى" className="rounded-[26px] border-2 border-dashed border-sand px-6 py-4">
+          <h2 className="mb-2 font-display text-2xl">المحتوى</h2>
+          <ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+            {sections.map((s, i) => (
+              <li key={s.h}>
+                <a href={`#s${i + 1}`} className="hover:text-shemagh hover:underline">
+                  {(i + 1).toLocaleString("ar-SA")}. {s.h}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
         {sections.map((s, i) => (
-          <section key={s.h} className={`flex flex-col gap-2 rounded-[26px] px-6 py-5 ${i % 2 ? "bg-white" : "bg-sand"}`}>
+          <section id={`s${i + 1}`} key={s.h} className={`flex scroll-mt-6 flex-col gap-2 rounded-[26px] px-6 py-5 ${i % 2 ? "bg-white" : "bg-sand"}`}>
             <h2 className="font-display text-3xl">{s.h}</h2>
             <div className="flex flex-col gap-2 leading-relaxed [&_li]:ms-5 [&_li]:list-disc">{s.body}</div>
           </section>

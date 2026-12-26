@@ -40,7 +40,7 @@ export default async function Home() {
               >
                 يلا نبدأ 🎲
               </Link>
-              <form action="/join" method="get" className="flex items-center gap-1.5 rounded-[18px] bg-paper p-1.5">
+              <form action="/join" method="get" className="order-first flex w-full items-center gap-1.5 rounded-[18px] bg-paper p-1.5 sm:order-none sm:w-auto">
                 <label htmlFor="code" className="sr-only">
                   كود الغرفة
                 </label>
@@ -49,7 +49,7 @@ export default async function Home() {
                   name="code"
                   inputMode="numeric"
                   placeholder="عندك كود؟"
-                  className="h-[46px] w-[130px] bg-transparent px-3 text-[17px] outline-none"
+                  className="h-[46px] min-w-0 flex-1 bg-transparent px-3 text-[17px] outline-none sm:w-[130px] sm:flex-none"
                 />
                 <button type="submit" className="h-[46px] rounded-[14px] bg-cardamom px-4 font-bold text-white">
                   ادخل
@@ -63,7 +63,61 @@ export default async function Home() {
               <br />
               صبّوا القهوة وخلونا نبدأ
             </span>
-            <Dallool mood="happy" className="wiggle h-[354px] w-[300px]" />
+            <Dallool mood="happy" className="wiggle h-[190px] w-[160px] md:h-[354px] md:w-[300px]" />
+          </div>
+        </section>
+
+        {/* أرقام سريعة */}
+        <section aria-label="قعدة بالأرقام" className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            [`+${shown.length.toLocaleString("ar-SA")}`, "لعبة 🎲"],
+            ["+٣٬٥٠٠", "سؤال ❓"],
+            ["+٣٠", "فئة 🗂️"],
+            ["٠", "تحميل ولا حساب 📱"],
+          ].map(([n, l]) => (
+            <div key={l} className="flex flex-col items-center rounded-[24px] bg-white px-4 py-4 text-center">
+              <span className="font-display text-4xl text-shemagh md:text-5xl">{n}</span>
+              <span className="text-[15px] font-medium md:text-lg">{l}</span>
+            </div>
+          ))}
+        </section>
+
+        {/* كذا تبان: الشاشة والجوالات */}
+        <section className="flex flex-col items-center gap-6 pt-16">
+          <h2 className="text-center font-display text-4xl md:text-[54px]">الشاشة للكل، والجوال لك 👀</h2>
+          <div className="flex w-full flex-wrap items-end justify-center gap-6" aria-hidden="true">
+            <div className="flex w-full max-w-[560px] flex-col items-center">
+              <div className="w-full rounded-[24px] bg-coffee p-3 shadow-xl">
+                <div className="flex flex-col gap-3 rounded-[16px] bg-paper p-4">
+                  <div className="flex items-center justify-between text-[13px] font-bold">
+                    <span>⚡ الأسرع يكسب</span>
+                    <span className="rounded-full bg-coffee px-2.5 py-0.5 text-paper">⏱️ ٧</span>
+                  </div>
+                  <div className="text-center font-display text-2xl md:text-3xl">وش عاصمة اليابان؟</div>
+                  <div className="grid grid-cols-2 gap-2 text-[15px] font-bold">
+                    <span className="rounded-[12px] bg-saffron px-3 py-2">🐪 سيول</span>
+                    <span className="rounded-[12px] bg-cardamom px-3 py-2 text-white ring-4 ring-coffee/30">🌴 طوكيو ✅</span>
+                    <span className="rounded-[12px] bg-shemagh px-3 py-2 text-white opacity-40">☕ بكين</span>
+                    <span className="rounded-[12px] bg-coffee px-3 py-2 text-white opacity-40">🌙 بانكوك</span>
+                  </div>
+                </div>
+              </div>
+              <div className="h-4 w-24 bg-coffee/80" />
+              <div className="h-2 w-44 rounded-full bg-coffee/80" />
+            </div>
+            {[
+              ["😎", "بو فهد", "🌴 طوكيو", "+٩٢٠"],
+              ["🤓", "نوره", "🌴 طوكيو", "+٧٤٠"],
+            ].map(([e, n, a, p], i) => (
+              <div key={n} className={`flex w-[130px] flex-col gap-2 rounded-[26px] bg-coffee p-2 shadow-lg ${i ? "rotate-3" : "-rotate-3"}`}>
+                <div className="flex flex-col items-center gap-1.5 rounded-[20px] bg-mint px-2 py-4 text-center">
+                  <span className="text-2xl">{e}</span>
+                  <span className="text-[13px] font-bold">{n}</span>
+                  <span className="rounded-[10px] bg-cardamom px-2 py-1 text-[13px] font-bold text-white">{a}</span>
+                  <span className="font-display text-xl">صح! {p}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -100,7 +154,7 @@ export default async function Home() {
               ) : (
                 <Link
                   key={g.slug}
-                  href={g.slug === "daily" ? "/daily" : g.slug === "duel" ? "/duel" : "/host"}
+                  href={g.slug === "daily" ? "/daily" : g.slug === "duel" ? "/duel" : `/games/${g.slug}`}
                   className={`${cls} transition hover:-translate-y-1 hover:ring-4 hover:ring-coffee`}
                 >
                   {body}
@@ -112,7 +166,12 @@ export default async function Home() {
 
         {/* كيف نلعب */}
         <section className="flex flex-col gap-7 pb-20">
-          <h2 className="font-display text-4xl md:text-[54px]">كيف نلعب؟ سهلة!</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-4xl md:text-[54px]">كيف نلعب؟ سهلة!</h2>
+            <Link href="/how" className="font-bold text-shemagh underline">
+              كل التفاصيل والأسئلة ←
+            </Link>
+          </div>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-6">
             {steps.map((s) => (
               <div key={s.title} className="flex items-start gap-4">

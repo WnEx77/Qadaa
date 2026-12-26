@@ -41,7 +41,7 @@ export async function Header() {
               واحد ضد واحد ⚔️
             </Link>
           )}
-          <Link href="/about" className="hover:text-shemagh">
+          <Link href="/how" className="hover:text-shemagh">
             كيف نلعب؟
           </Link>
           <Link
@@ -63,6 +63,9 @@ export function Footer() {
       <span className="flex flex-wrap gap-5">
         <Link href="/about">
           عن قعدة
+        </Link>
+        <Link href="/how">
+          كيف نلعب؟
         </Link>
         <Link href="/suggest">
           💡 اقترح سؤال

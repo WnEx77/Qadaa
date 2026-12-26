@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import Dallool from "@/components/Dallool";
+import Scene from "@/components/Scenes";
 import { sendFeedback } from "@/lib/feedback";
 
-const CATEGORIES = ["جغرافيا", "عواصم", "السعودية", "كورة", "تاريخ إسلامي", "علوم", "أكلات", "أمثال", "سيارات", "معلومات عامة", "ألعاب فيديو", "مسلسلات خليجية", "مارفل", "مدن ومعالم", "الدوري السعودي", "دول وأعلام", "تقنية", "ألغاز", "جسم الإنسان", "فئة جديدة"];
+const NEW_CAT = { id: "mix", name: "فئة جديدة ✨" };
 
 /** نموذج اقتراح سؤال: يوصل لجدول feedback، أو بالإيميل لو ما ضبط */
-export default function SuggestForm() {
-  const [category, setCategory] = useState(CATEGORIES[0]);
+export default function SuggestForm({ categories }: { categories: { id: string; name: string }[] }) {
+  const CATEGORIES = [...categories, NEW_CAT];
+  const [category, setCategory] = useState(CATEGORIES[0].name);
+  const [openCats, setOpenCats] = useState(false);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [wrong, setWrong] = useState(["", "", ""]);
@@ -77,14 +80,40 @@ export default function SuggestForm() {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4 rounded-[28px] bg-sand p-6">
-          <label className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <span className="font-medium">الفئة</span>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className={input}>
-              {CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
+            {/* قائمة مخصصة برسومات الفئات بدل قائمة المتصفح */}
+            <button
+              type="button"
+              aria-expanded={openCats}
+              onClick={() => setOpenCats((v) => !v)}
+              className={`${input} flex items-center gap-3 text-start`}
+            >
+              <Scene id={CATEGORIES.find((c) => c.name === category)?.id ?? "mix"} className="h-10 w-16 flex-none rounded-lg" />
+              <span className="flex-1 font-medium">{category}</span>
+              <span className={`transition ${openCats ? "rotate-180" : ""}`}>▾</span>
+            </button>
+            {openCats && (
+              <div role="listbox" aria-label="الفئة" className="pop-in grid max-h-[360px] grid-cols-2 gap-2 overflow-y-auto rounded-2xl bg-white p-2 sm:grid-cols-3">
+                {CATEGORIES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="option"
+                    aria-selected={c.name === category}
+                    onClick={() => {
+                      setCategory(c.name);
+                      setOpenCats(false);
+                    }}
+                    className={`flex flex-col gap-1 rounded-xl p-1.5 text-center text-[15px] font-medium transition hover:bg-sand ${c.name === category ? "bg-saffron" : ""}`}
+                  >
+                    <Scene id={c.id} className="aspect-[16/10] w-full rounded-lg" />
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <label className="flex flex-col gap-2">
             <span className="font-medium">السؤال</span>
             <textarea
@@ -107,10 +136,10 @@ export default function SuggestForm() {
                 <input
                   key={i}
                   value={w}
-                  aria-label={`خيار غلط ${i + 1}`}
+                  aria-label={`خيار غلط ${["١", "٢", "٣"][i]}`}
                   onChange={(e) => setWrong((ws) => ws.map((x, j) => (j === i ? e.target.value : x)))}
                   maxLength={120}
-                  placeholder={`❌ ${i + 1}`}
+                  placeholder={`❌ خيار غلط ${["١", "٢", "٣"][i]}`}
                   className={input}
                 />
               ))}
