@@ -12,7 +12,7 @@ const STALE = 3 * 3600e3; // لعبة ما خلصت بعد ٣ ساعات = ان�
 /** تتبّع نهاية الألعاب بدأ هنا: الأقدم ما نعرف كيف خلصت، فما تنحسب «انقفلت» */
 const TRACK_FROM = "2026-12-23T08:30:00.000Z";
 
-type Session = { id: number; host_uid: string; kind: string; players: number; created_at: string; ended_at: string | null; outcome: string | null };
+type Session = { id: number; host_uid: string; kind: string; players: number; created_at: string; ended_at: string | null; outcome: string | null; roster: { id?: string }[] | null };
 type Feedback = { kind: string; message: string; category: string | null; question_text: string | null; status: string | null; created_at: string };
 type SiteError = { source: string; place: string | null; message: string };
 
@@ -43,24 +43,46 @@ export async function weeklyReport(db: SupabaseClient, now = new Date()) {
   const prevStart = new Date(end - 14 * DAY).toISOString();
   const endIso = now.toISOString();
 
-  const [sessions, newHosts, prevNewHosts, feedback, pending, errors] = await Promise.all([
+  // لعب الإدارة نفسها (تجارب من حساب الأدمن) ما ينحسب
+  const admins = adminEmails();
+  const { data: adminHosts } = admins.length ? await db.from("hosts").select("uid").in("email", admins) : { data: [] };
+  const adminUids = new Set((adminHosts ?? []).map((h) => h.uid as string));
+  const notAdmin = <T extends { uid?: string; host_uid?: string }>(r: T) => !adminUids.has(r.host_uid ?? r.uid ?? "");
+
+  const [allSessions, hostRows, feedback, pending, errors] = await Promise.all([
     rows<Session>((f) =>
-      db.from("game_sessions").select("id, host_uid, kind, players, created_at, ended_at, outcome").eq("lab", false).gte("created_at", prevStart).lt("created_at", endIso).range(f, f + 999),
+      db.from("game_sessions").select("id, host_uid, kind, players, created_at, ended_at, outcome, roster").eq("lab", false).gte("created_at", prevStart).lt("created_at", endIso).range(f, f + 999),
     ),
-    db.from("hosts").select("uid", { count: "exact", head: true }).gte("first_seen", start).lt("first_seen", endIso),
-    db.from("hosts").select("uid", { count: "exact", head: true }).gte("first_seen", prevStart).lt("first_seen", start),
+    rows<{ uid: string; first_seen: string }>((f) => db.from("hosts").select("uid, first_seen").gte("first_seen", prevStart).lt("first_seen", endIso).range(f, f + 999)),
     rows<Feedback>((f) => db.from("feedback").select("kind, message, category, question_text, status, created_at").gte("created_at", start).order("created_at", { ascending: false }).range(f, f + 999)),
     db.from("feedback").select("id", { count: "exact", head: true }).neq("status", "done"),
     rows<SiteError>((f) => db.from("site_errors").select("source, place, message").gte("at", start).range(f, f + 999)),
   ]);
 
+  const sessions = allSessions.filter(notAdmin);
+  const hostsNew = hostRows.filter(notAdmin);
+  const newHosts = { count: hostsNew.filter((h) => h.first_seen >= start).length };
+  const prevNewHosts = { count: hostsNew.filter((h) => h.first_seen < start).length };
   const week = sessions.filter((s) => s.created_at >= start);
   const prev = sessions.filter((s) => s.created_at < start);
-  const sum = (l: Session[]) => ({
-    games: l.length,
-    players: l.reduce((a, s) => a + (s.players || 0), 0),
-    hosts: new Set(l.map((s) => s.host_uid)).size,
-  });
+  // اللاعبين بدون تكرار: كل جوال له رقم ثابت في قائمة اللاعبين (تنحفظ من ٢٦ ديسمبر).
+  // الألعاب الأقدم ما لها قائمة، فنحسب عدد اللي دخلوها (ممكن يتكرر نفس الشخص)
+  const sum = (l: Session[]) => {
+    const ids = new Set<string>();
+    let unknown = 0;
+    for (const s of l) {
+      const r = Array.isArray(s.roster) ? s.roster.filter((p) => p?.id) : null;
+      if (r && r.length) for (const p of r) ids.add(p.id!);
+      else unknown += s.players || 0;
+    }
+    return {
+      games: l.length,
+      players: ids.size + unknown,
+      exact: unknown === 0,
+      entries: l.reduce((a, s) => a + (s.players || 0), 0),
+      hosts: new Set(l.map((s) => s.host_uid)).size,
+    };
+  };
   const w = sum(week);
   const p = sum(prev);
 
@@ -158,7 +180,7 @@ export async function weeklyReport(db: SupabaseClient, now = new Date()) {
   <div style="text-align:center;padding:8px 0 14px"><div style="font-size:30px;font-weight:bold;color:#C8102E">قعدة</div><div style="font-size:16px;margin-top:4px">تقرير الأسبوع · ${range}</div></div>
   <table style="width:100%;border-collapse:collapse"><tr>
     ${card("لعبة انلعبت", w.games, change(w.games, p.games))}
-    ${card("لاعب", w.players, change(w.players, p.players))}
+    ${card(w.exact ? "لاعب (بدون تكرار)" : "لاعب (تقريبي)", w.players, w.exact ? change(w.players, p.players) : "بعضهم ممكن انحسب أكثر من مرة")}
     ${card("شاشة لعبت", w.hosts, change(w.hosts, p.hosts))}
     ${card("مستخدم جديد", newHosts.count ?? 0, change(newHosts.count ?? 0, prevNewHosts.count ?? 0))}
   </tr></table>
@@ -167,7 +189,7 @@ export async function weeklyReport(db: SupabaseClient, now = new Date()) {
   ${section("💬 البلاغات والملاحظات", fbHtml)}
   ${section("🛠️ الأعطال", errHtml)}
   <div style="text-align:center;margin:18px 0 6px"><a href="https://qaada.app/admin" style="background:#C8102E;color:#fff;text-decoration:none;padding:12px 26px;border-radius:14px;font-size:16px;font-weight:bold">افتح لوحة الإدارة</a></div>
-  <div style="text-align:center;font-size:12px;opacity:.55;margin-top:14px">ما ينحسب فيه اللعب التجريبي من لوحة التجربة. يوصلك كل أحد الصبح.</div>
+  <div style="text-align:center;font-size:12px;opacity:.55;margin-top:14px">ما ينحسب فيه لعب الإدارة ولا لوحة التجربة. «شاشة لعبت» = حسابات فتحت غرفة ولعبت. يوصلك كل أحد الصبح.</div>
 </div></body></html>`;
 
   const text = [
