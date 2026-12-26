@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Dallool from "@/components/Dallool";
+import HowDemo from "@/components/HowDemo";
 import Scene from "@/components/Scenes";
 import { Footer, Header, SupportButton } from "@/components/SiteChrome";
 import { games } from "@/lib/games";
@@ -82,43 +83,10 @@ export default async function Home() {
           ))}
         </section>
 
-        {/* كذا تبان: الشاشة والجوالات */}
+        {/* مقطع قصير ينعاد: رحلة القعدة على التلفزيون والجوالات */}
         <section className="flex flex-col items-center gap-6 pt-16">
           <h2 className="text-center font-display text-4xl md:text-[54px]">الشاشة للكل، والجوال لك 👀</h2>
-          <div className="flex w-full flex-wrap items-end justify-center gap-6" aria-hidden="true">
-            <div className="flex w-full max-w-[560px] flex-col items-center">
-              <div className="w-full rounded-[24px] bg-coffee p-3 shadow-xl">
-                <div className="flex flex-col gap-3 rounded-[16px] bg-paper p-4">
-                  <div className="flex items-center justify-between text-[13px] font-bold">
-                    <span>⚡ الأسرع يكسب</span>
-                    <span className="rounded-full bg-coffee px-2.5 py-0.5 text-paper">⏱️ ٧</span>
-                  </div>
-                  <div className="text-center font-display text-2xl md:text-3xl">وش عاصمة اليابان؟</div>
-                  <div className="grid grid-cols-2 gap-2 text-[15px] font-bold">
-                    <span className="rounded-[12px] bg-saffron px-3 py-2">🐪 سيول</span>
-                    <span className="rounded-[12px] bg-cardamom px-3 py-2 text-white ring-4 ring-coffee/30">🌴 طوكيو ✅</span>
-                    <span className="rounded-[12px] bg-shemagh px-3 py-2 text-white opacity-40">☕ بكين</span>
-                    <span className="rounded-[12px] bg-coffee px-3 py-2 text-white opacity-40">🌙 بانكوك</span>
-                  </div>
-                </div>
-              </div>
-              <div className="h-4 w-24 bg-coffee/80" />
-              <div className="h-2 w-44 rounded-full bg-coffee/80" />
-            </div>
-            {[
-              ["😎", "بو فهد", "🌴 طوكيو", "+٩٢٠"],
-              ["🤓", "نوره", "🌴 طوكيو", "+٧٤٠"],
-            ].map(([e, n, a, p], i) => (
-              <div key={n} className={`flex w-[130px] flex-col gap-2 rounded-[26px] bg-coffee p-2 shadow-lg ${i ? "rotate-3" : "-rotate-3"}`}>
-                <div className="flex flex-col items-center gap-1.5 rounded-[20px] bg-mint px-2 py-4 text-center">
-                  <span className="text-2xl">{e}</span>
-                  <span className="text-[13px] font-bold">{n}</span>
-                  <span className="rounded-[10px] bg-cardamom px-2 py-1 text-[13px] font-bold text-white">{a}</span>
-                  <span className="font-display text-xl">صح! {p}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <HowDemo />
         </section>
 
         {/* الألعاب */}

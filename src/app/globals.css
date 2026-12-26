@@ -111,6 +111,10 @@ body {
   .drop-in {
     animation: drop-in 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
+  /* قصاصات تطيح (مقطع الرئيسية) */
+  .fall {
+    animation: fall 1.6s ease-in infinite;
+  }
   /* «طبول…» تنبض */
   .drum {
     animation: drum 0.45s ease-in-out infinite;
@@ -140,6 +144,19 @@ body {
   }
   100% {
     translate: 0 0;
+  }
+}
+
+@keyframes fall {
+  from {
+    translate: 0 -10px;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  to {
+    translate: 0 160px;
+    rotate: 300deg;
+    opacity: 0;
   }
 }
 
