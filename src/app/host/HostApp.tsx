@@ -152,6 +152,7 @@ export default function HostApp() {
   const activityRef = useRef(0); // يتعبّى أول ما تفتح الصفحة (تأثير status تحت)
   const [idle, setIdle] = useState<{ warn: boolean; left: number } | null>(null);
   const [expired, setExpired] = useState(false);
+  const presentIdsRef = useRef("");
   const [saved] = useState(loadTeams);
   const [teams, setTeams] = useState<Team[]>(saved.teams);
   const [assign, setAssign] = useState<Record<string, TeamId>>(saved.assign);
@@ -247,7 +248,12 @@ export default function HostApp() {
         ch.presenceState<Meta>() as unknown as Record<string, Meta[]>,
       );
       const list = all.filter((m): m is PlayerPresence => m.role === "player");
-      activityRef.current = Date.now();
+      // نشاط بس لو أحد دخل أو طلع فعلاً (مو كل تحديث للاتصال)
+      const ids = list.map((m) => m.id).sort().join(",");
+      if (ids !== presentIdsRef.current) {
+        presentIdsRef.current = ids;
+        activityRef.current = Date.now();
+      }
       setPresent(list);
       // اللي يدخل جديد يروح للفريق الأقل، والمضيف يقدر يسحبه بعدين
       setAssign((prev) => {
@@ -606,7 +612,7 @@ export default function HostApp() {
   if (expired) {
     return (
       <main className="mx-auto flex min-h-[90vh] max-w-[640px] flex-col items-center justify-center gap-4 px-6 text-center">
-        <Dallool mood="sad" className="h-[230px] w-[195px]" />
+        <Dallool mood="think" className="h-[230px] w-[195px]" />
         <h1 className="font-display text-5xl">الغرفة تسكّرت 😴</h1>
         <p className="text-xl leading-relaxed">صار لها نص ساعة بدون ما أحد يلعب، فسكّرناها. تبون تكمّلون؟ افتحوا غرفة جديدة.</p>
         <button
