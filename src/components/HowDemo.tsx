@@ -53,7 +53,7 @@ export default function HowDemo() {
   // الكود ينكتب حرف حرف في الجوالات
   const typed = Math.max(0, Math.min(4, Math.floor((t - 26) / 4)));
   const joined = (i: number) => t >= 44 + i * 3;
-  const timer = Math.max(0, 10 - Math.floor((t - 54) / 5));
+  const timer = Math.min(10, Math.max(0, 10 - Math.floor((t - 54) / 5)));
 
   return (
     <div ref={box} className="flex w-full flex-col items-center gap-5">
