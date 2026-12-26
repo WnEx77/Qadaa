@@ -50,6 +50,7 @@ export class SessionLog {
   private count = 0;
   private lastSummary = "";
   private lastResult = "";
+  private lastCats = "";
   private state: unknown = null;
   private stateDirty = false;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -62,6 +63,7 @@ export class SessionLog {
     this.count = 0;
     this.lastSummary = "";
     this.lastResult = "";
+    this.lastCats = "";
     this.state = null;
     this.stateDirty = false;
     this.who = new Map(roster.map((p) => [p.id, p]));
@@ -120,6 +122,16 @@ export class SessionLog {
     if (change && key !== this.lastSummary) {
       this.lastSummary = key;
       this.push({ kind: "state", data: summarize(g) ?? change });
+    }
+    // فئات اللعبة كلها مرة وحدة (لوحة التحدي تختار فئاتها بالبداية): للتقرير الأسبوعي
+    const cats = (g as { categories?: unknown }).categories;
+    if (Array.isArray(cats) && cats.length) {
+      const names = cats.map((c) => (c && typeof c === "object" ? `${(c as { emoji?: string }).emoji ?? ""} ${(c as { name?: string }).name ?? ""}`.trim() : String(c)));
+      const ck = names.join("|");
+      if (ck !== this.lastCats) {
+        this.lastCats = ck;
+        this.push({ kind: "state", data: { categories: names } });
+      }
     }
     // نتيجة السؤال: الجواب الصح ونقاط الجولة (الألعاب اللي فيها خيارات)
     const x = g as { correctIndex?: unknown; roundPoints?: unknown; question?: unknown };

@@ -9,6 +9,8 @@ import { GAME_TITLES } from "./room";
 
 const DAY = 864e5;
 const STALE = 3 * 3600e3; // لعبة ما خلصت بعد ٣ ساعات = انسكرت الصفحة بالنص
+/** تتبّع نهاية الألعاب بدأ هنا: الأقدم ما نعرف كيف خلصت، فما تنحسب «انقفلت» */
+const TRACK_FROM = "2026-12-23T08:30:00.000Z";
 
 type Session = { id: number; host_uid: string; kind: string; players: number; created_at: string; ended_at: string | null; outcome: string | null };
 type Feedback = { kind: string; message: string; category: string | null; question_text: string | null; status: string | null; created_at: string };
@@ -70,7 +72,7 @@ export async function weeklyReport(db: SupabaseClient, now = new Date()) {
     k.players += s.players || 0;
     if (s.outcome === "done") k.done++;
     else if (s.outcome === "quit") k.quit++;
-    else if (end - new Date(s.created_at).getTime() > STALE) k.closed++;
+    else if (s.created_at >= TRACK_FROM && end - new Date(s.created_at).getTime() > STALE) k.closed++;
     byKind.set(s.kind, k);
   }
   const kinds = [...byKind.entries()].sort((a, b) => b[1].n - a[1].n);
@@ -81,15 +83,17 @@ export async function weeklyReport(db: SupabaseClient, now = new Date()) {
   const catCount = new Map<string, number>();
   for (let i = 0; i < ids.length; i += 200) {
     const chunk = ids.slice(i, i + 200);
-    const ev = await rows<{ session_id: number; data: { category?: string } | null }>((f) =>
-      db.from("session_events").select("session_id, data").in("session_id", chunk).eq("kind", "state").not("data->category", "is", null).range(f, f + 999),
+    const ev = await rows<{ session_id: number; data: { category?: unknown; categories?: unknown } | null }>((f) =>
+      db.from("session_events").select("session_id, data").in("session_id", chunk).eq("kind", "state").or("data->category.not.is.null,data->categories.not.is.null").range(f, f + 999),
     );
     const seen = new Set<string>();
     for (const e of ev) {
-      const c = e.data?.category;
-      if (!c || seen.has(`${e.session_id}|${c}`)) continue;
-      seen.add(`${e.session_id}|${c}`);
-      catCount.set(c, (catCount.get(c) ?? 0) + 1);
+      const list = [e.data?.category, ...(Array.isArray(e.data?.categories) ? e.data.categories : [])];
+      for (const c of list) {
+        if (typeof c !== "string" || !c || seen.has(`${e.session_id}|${c}`)) continue;
+        seen.add(`${e.session_id}|${c}`);
+        catCount.set(c, (catCount.get(c) ?? 0) + 1);
+      }
     }
   }
   const cats = [...catCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -133,7 +137,7 @@ export async function weeklyReport(db: SupabaseClient, now = new Date()) {
     worst && worst[1].quit + worst[1].closed > worst[1].done
       ? `<div style="margin-top:10px;font-size:14px">⚠️ أكثر لعبة يطلعون منها قبل النهاية: <b>${esc(title(worst[0]))}</b> (${ar(worst[1].quit + worst[1].closed)} من ${ar(worst[1].n)}).</div>`
       : "";
-  const catsHtml = cats.length ? table(["الفئة", "انلعبت في"], cats.map(([c, n]) => [esc(c), `${ar(n)} لعبة`])) : empty("ما فيه فئات مسجّلة هالأسبوع.");
+  const catsHtml = cats.length ? table(["الفئة", "انلعبت في"], cats.map(([c, n]) => [esc(c), `${ar(n)} لعبة`])) : empty("ما فيه فئات مسجّلة هالأسبوع (تسجيل الفئات بدأ ٢٦ ديسمبر).");
   const fbHtml =
     `<div style="font-size:14px;margin-bottom:8px">🚩 بلاغات أسئلة: <b>${ar(reports.length)}</b> · 💡 اقتراحات وآراء: <b>${ar(suggestions.length)}</b> · ⏳ تنتظر ردك (الكل): <b>${ar(pending.count ?? 0)}</b></div>` +
     (latest.length
