@@ -180,7 +180,7 @@ function Intro({ s }: { s: DuelState }) {
       <h1 className="font-display text-5xl">{gameTitle(s.game)}</h1>
       <p className="text-xl">{s.pickNote}</p>
       <p className="opacity-70">
-        {ar(s.rounds)} {s.game === "top10" ? "قوائم" : "جولات"} · استعدوا…
+        {ar(s.rounds)} {s.game === "top10" ? "قوائم" : "جولات"} – استعدوا…
       </p>
     </div>
   );
@@ -245,7 +245,7 @@ function Over({ api, onNewOpponent, onHome }: { api: MatchApi; onNewOpponent: ()
 function RoundHead({ s }: { s: DuelState }) {
   return (
     <p className="text-center text-[15px] opacity-80">
-      {gameTitle(s.game)} · {s.game === "top10" ? "قائمة" : "جولة"} {ar(s.round + 1)} من {ar(s.rounds)}
+      {gameTitle(s.game)} – {s.game === "top10" ? "قائمة" : "جولة"} {ar(s.round + 1)} من {ar(s.rounds)}
     </p>
   );
 }

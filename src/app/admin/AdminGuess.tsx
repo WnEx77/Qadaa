@@ -102,8 +102,8 @@ export default function GuessTab() {
             <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-1">
               <span className="font-medium leading-relaxed">{r.question}</span>
               <span className="text-sm opacity-70">
-                {r.category} · {DIFF[r.difficulty]} · {r.as_of ? `${r.as_of.toLocaleString("ar-SA", { useGrouping: false })}` : "بدون سنة"}
-                {stale(r) ? " ⏰" : ""} {r.active ? "" : "· مخفي"}
+                {r.category} – {DIFF[r.difficulty]} – {r.as_of ? `${r.as_of.toLocaleString("ar-SA", { useGrouping: false })}` : "بدون سنة"}
+                {stale(r) ? " ⏰" : ""} {r.active ? "" : "– مخفي"}
               </span>
             </div>
             <span className="font-display text-2xl">

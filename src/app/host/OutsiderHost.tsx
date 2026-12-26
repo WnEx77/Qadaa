@@ -504,7 +504,7 @@ function OutsiderRound({
         <div className="flex min-w-[340px] max-w-[640px] flex-1 flex-col gap-4">
           <span className="self-start rounded-full bg-coffee px-4 py-1.5 text-lg text-paper">
             الفئة: {category.emoji} {category.name}
-            {outsiderIds.length > 1 && " · 🕵️🕵️ فيه اثنين برا السالفة"}
+            {outsiderIds.length > 1 && " – 🕵️🕵️ فيه اثنين برا السالفة"}
           </span>
 
           {phase === "cards" && (

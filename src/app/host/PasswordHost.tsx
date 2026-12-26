@@ -244,7 +244,7 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
           key={t}
           className={`rounded-[20px] px-5 py-2 font-display text-2xl ${phase !== "reveal" && phase !== "over" && turn === t ? "bg-saffron ring-4 ring-coffee" : "bg-white"}`}
         >
-          {teamName(t)} · {ar(scores[t])}
+          {teamName(t)} – {ar(scores[t])}
         </span>
       ))}
     </div>

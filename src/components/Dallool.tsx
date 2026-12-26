@@ -152,7 +152,7 @@ export default function Dallool({
           <rect x="3.5" y="3.5" width="3" height="3" fill="#D62839" />
         </pattern>
       </defs>
-      {/* hop: قفزة صغيرة كل ما تغيّر تعبيره · float: يطفو بهدوء */}
+      {/* hop: قفزة صغيرة كل ما تغيّر تعبيره – float: يطفو بهدوء */}
       <g key={mood} className="dallool-hop">
         <g
           className="dallool-float"

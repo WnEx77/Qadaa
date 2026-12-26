@@ -301,7 +301,7 @@ export class UnoTable {
     if (this.hands[id].length === 1 && this.rules.callOn) {
       if (call) {
         this.called = [...this.called.filter((x) => x !== id), id];
-        text += " · باقي وحدة! ☝️";
+        text += " – باقي وحدة! ☝️";
       } else this.exposed = id;
     }
     const two = this.order.length === 2;

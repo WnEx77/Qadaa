@@ -216,7 +216,7 @@ function SessionList({ onOpen }: { onOpen: (id: number) => void }) {
               → الأحدث
             </button>
             <span className="text-[15px]">
-              صفحة {ar(page + 1)} من {ar(pages)} · {ar(data.total)} لعبة
+              صفحة {ar(page + 1)} من {ar(pages)} – {ar(data.total)} لعبة
             </span>
             <button type="button" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)} className="rounded-[12px] bg-sand px-4 py-2 disabled:opacity-40">
               الأقدم ←
@@ -243,7 +243,7 @@ function describe(e: Ev, teamName: Record<string, string> = {}, names: Record<st
     sc && typeof sc === "object"
       ? Object.entries(sc as Record<string, number>)
           .map(([k, v]) => `${teamName[k] ?? names[k] ?? k} ${v > 0 && d.result ? "+" : ""}${ar(Number(v) || 0)}`)
-          .join(" · ")
+          .join(" – ")
       : "";
   if (e.kind === "state" && d.result) {
     const pts = score(d.roundPoints);
@@ -311,7 +311,7 @@ function describe(e: Ev, teamName: Record<string, string> = {}, names: Record<st
   const rest = Object.entries(d)
     .filter(([k]) => k !== "type")
     .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
-    .join(" · ");
+    .join(" – ");
   return { icon: "•", text: `${t || e.kind}${rest ? ` — ${rest}` : ""}` };
 }
 
@@ -430,7 +430,7 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
                         {p.presenter && <span className="ms-1 text-[13px] opacity-70">(المقدّم)</span>}
                       </span>
                       <span className="whitespace-nowrap text-[13px] opacity-70">
-                        {teamGame && p.team && teamName[p.team] && !p.presenter ? `${teamName[p.team]} · ` : ""}
+                        {teamGame && p.team && teamName[p.team] && !p.presenter ? `${teamName[p.team]} – ` : ""}
                         {ar(counts[p.id] ?? 0)}
                       </span>
                     </button>
@@ -535,7 +535,7 @@ function SessionView({ id, onBack }: { id: number; onBack: () => void }) {
               <button type="button" onClick={() => setRaw(!raw)} className="flex w-full items-center justify-between text-lg font-bold">
                 <span>📺 آخر شي كان على الشاشة</span>
                 <span className="text-[14px] font-normal opacity-70">
-                  {session.state_at ? `${clock(session.state_at)} · ` : ""}
+                  {session.state_at ? `${clock(session.state_at)} – ` : ""}
                   {raw ? "خبّه" : "اعرضه"}
                 </span>
               </button>

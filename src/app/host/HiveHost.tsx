@@ -455,7 +455,7 @@ export default function HiveHost({
                     x={x}
                     y={y + 16}
                     textAnchor="middle"
-                    fontFamily="Lalezar"
+                    fontFamily="QNums, Lalezar"
                     fontSize="46"
                     fill="#3B2418"
                     pointerEvents="none"

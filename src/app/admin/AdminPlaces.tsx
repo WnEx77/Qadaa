@@ -117,7 +117,7 @@ export default function PlacesTab() {
                 <b>{p.name}</b> <span className="text-sm text-ink/60">{p.kind}</span>
                 {p.used && <span className="ms-2 rounded-full bg-mint px-2 text-xs">مضاف</span>}
                 <div className="text-sm">
-                  الحي: <b>{p.hood ?? "ما لقيته"}</b> · {p.photos} صور
+                  الحي: <b>{p.hood ?? "ما لقيته"}</b> – {p.photos} صور
                 </div>
                 <div className="text-xs text-ink/50">{p.address}</div>
               </button>
@@ -144,7 +144,7 @@ export default function PlacesTab() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={ph.uri} alt="" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />
-                <span className="block truncate text-[10px] text-ink/60">📷 {ph.author} · Google Maps</span>
+                <span className="block truncate text-[10px] text-ink/60">📷 {ph.author} – Google Maps</span>
               </button>
             ))}
           </div>

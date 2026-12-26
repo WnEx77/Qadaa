@@ -206,7 +206,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
     <span className="flex items-center gap-2">
       {view && (
         <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          {target ? `جولة ${ar(view.roundNo)} · الهدف ${ar(target)}` : "جولة وحدة"}
+          {target ? `جولة ${ar(view.roundNo)} – الهدف ${ar(target)}` : "جولة وحدة"}
         </span>
       )}
       {view?.phase === "play" && (
@@ -323,7 +323,7 @@ export default function UnoHost({ ctx, code, options }: { ctx: HostContext; code
                 </div>
               ))}
           </div>
-          <p className="text-lg opacity-70">الرقم بقيمته · ⊘ ⇄ +٢ بـ٢٠ · الملوّنة بـ٥٠</p>
+          <p className="text-lg opacity-70">الرقم بقيمته – ⊘ ⇄ +٢ بـ٢٠ – الملوّنة بـ٥٠</p>
           {s.phase === "roundover" ? (
             <button
               type="button"

@@ -47,7 +47,7 @@ type Engine = {
 };
 
 const contractText = (k: BalootState["contract"], mult = 1) =>
-  !k ? "" : `${k.type === "sun" ? "صن ☀️" : `حكم ${SUIT_SYM[k.trump!]} ${SUIT_NAME[k.trump!]}`}${mult > 1 ? ` · ${MULT_NAME[mult]}` : ""}`;
+  !k ? "" : `${k.type === "sun" ? "صن ☀️" : `حكم ${SUIT_SYM[k.trump!]} ${SUIT_NAME[k.trump!]}`}${mult > 1 ? ` – ${MULT_NAME[mult]}` : ""}`;
 
 export default function BalootHost({ ctx, code, options }: { ctx: HostContext; code: string; options?: GameOptions }) {
   const { onAction, publish, finish, sendPrivate } = ctx;
@@ -319,7 +319,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
     <span className="flex items-center gap-2">
       {view && view.phase !== "seat" && (
         <span className="rounded-full bg-white px-4 py-2 text-[17px] font-medium">
-          توزيعة {ar(view.handNo)} · على {ar(target)}
+          توزيعة {ar(view.handNo)} – على {ar(target)}
         </span>
       )}
       <button type="button" onClick={() => confirmEnd(finishGame)()} className="rounded-full bg-white px-4 py-2 text-[15px] font-medium transition hover:bg-sand">
@@ -465,7 +465,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
       )}
       {s.phase === "play" && (
         <div className="rounded-[20px] bg-white px-4 py-2 text-center text-lg">
-          الأكلات: {ar(s.tricks.a)} · {ar(s.tricks.b)}
+          الأكلات: {ar(s.tricks.a)} – {ar(s.tricks.b)}
         </div>
       )}
       {s.projects && (s.projects.length > 0 || s.balootSeat !== null) && s.phase === "play" && (
@@ -506,7 +506,7 @@ export default function BalootHost({ ctx, code, options }: { ctx: HostContext; c
           <h1 className="text-center font-display text-5xl">{s.phase === "over" ? `🏆 ${names[s.winner!]} كسبوا!` : head}</h1>
           {s.phase === "over" && <p className="text-2xl">{head}</p>}
           <p className="text-xl opacity-70">
-            {contractText(s.contract, r.mult)} · اشتراها {s.contract ? seatName(s.contract.buyer) : ""}
+            {contractText(s.contract, r.mult)} – اشتراها {s.contract ? seatName(s.contract.buyer) : ""}
           </p>
           <div className="w-full max-w-[640px] rounded-[24px] bg-white px-6 py-3">
             <div className="grid grid-cols-[1fr_120px_120px] gap-2 pb-1 text-center text-lg font-bold">

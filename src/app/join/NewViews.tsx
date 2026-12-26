@@ -112,7 +112,7 @@ export function EmojiPlayer({ game, myId, send }: { game: EmojiState; myId: stri
     <div className="anim-in flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex items-center justify-between text-[15px]">
         <span>
-          لغز {ar(game.index + 1)} من {ar(game.total)} · {game.puzzle.category}
+          لغز {ar(game.index + 1)} من {ar(game.total)} – {game.puzzle.category}
         </span>
         <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>
           ⏱️ {ar(game.secsLeft)}
@@ -294,7 +294,7 @@ export function LiesPlayer({
       <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
         <div className="flex items-center justify-between text-[15px]">
           <span>
-            {trap ? "جولة" : "سؤال"} {ar(game.index + 1)} من {ar(game.total)} · {game.question.category}
+            {trap ? "جولة" : "سؤال"} {ar(game.index + 1)} من {ar(game.total)} – {game.question.category}
           </span>
           <span className={`rounded-full px-3 py-1 font-display text-xl ${game.secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(game.secsLeft)}</span>
         </div>

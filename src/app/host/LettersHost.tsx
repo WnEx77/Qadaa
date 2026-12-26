@@ -221,7 +221,7 @@ export default function LettersHost({ ctx, code, options, preload }: { ctx: Host
           <div className="pop-in flex h-[clamp(160px,22vw,280px)] w-[clamp(160px,22vw,280px)] items-center justify-center rounded-full bg-shemagh font-display text-[clamp(110px,15vw,200px)] leading-none text-white shadow-[0_10px_0_var(--color-shemagh-dark)]">
             {letter}
           </div>
-          <p className="text-[clamp(22px,2.4vw,34px)]">{cats.join(" · ")}</p>
+          <p className="text-[clamp(22px,2.4vw,34px)]">{cats.join(" – ")}</p>
           <span className={`rounded-full px-6 py-2 font-display text-5xl ${secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>⏱️ {ar(secsLeft)}</span>
           {stopBy && <p className="pop-in rounded-[20px] bg-saffron px-6 py-2 font-display text-3xl">✋ {nameOf(stopBy)} خلّص! باقي {countAr(secsLeft, SECS)}</p>}
           <div className="flex flex-wrap justify-center gap-2">
@@ -302,7 +302,7 @@ export default function LettersHost({ ctx, code, options, preload }: { ctx: Host
               </tbody>
             </table>
           </div>
-          <p className="text-center text-lg opacity-70">🟩 مقبول · 🟨 مكرر · 🟥 مرفوض</p>
+          <p className="text-center text-lg opacity-70">🟩 مقبول – 🟨 مكرر – 🟥 مرفوض</p>
         </div>
       )}
 

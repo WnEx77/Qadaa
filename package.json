@@ -10,6 +10,8 @@
     "seed": "node scripts/build-seed.mjs"
   },
   "dependencies": {
+    "@fontsource/lalezar": "^6.0.0",
+    "@fontsource/rubik": "^6.0.0",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1",
     "firebase": "^13.5.1",

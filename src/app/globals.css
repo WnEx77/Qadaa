@@ -8,6 +8,14 @@
   font-display: block;
 }
 
+/* خط Lalezar يرسم «١» مثل الألف: نجيب الأرقام العربية بس من Rubik العريض */
+@font-face {
+  font-family: "QNums";
+  src: url("/fonts-nums.woff2") format("woff2");
+  unicode-range: U+0660-0669, U+06F0-06F9, U+066B-066C;
+  font-display: block;
+}
+
 @theme {
   --color-saffron: #ffc93c;
   --color-saffron-dark: #c9951a;
@@ -20,8 +28,13 @@
   --color-rose: #ffd9dd;
   --color-sand: #f3e6d1;
 
-  --font-display: "QDots", "Lalezar", system-ui, sans-serif;
+  --font-display: "QDots", "QNums", "Lalezar", system-ui, sans-serif;
   --font-sans: "QDots", "Rubik", system-ui, sans-serif;
+}
+
+html {
+  /* مكان شريط التمرير محجوز دايم: عشان الهيدر ما يتحرك بين الصفحات */
+  scrollbar-gutter: stable;
 }
 
 html,

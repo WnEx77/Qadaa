@@ -72,7 +72,7 @@ export function UnoPlayer({
         body={
           won
             ? `+${ar(Object.values(game.handPts ?? {}).reduce((a, b) => a + b, 0))} نقطة`
-            : `أوراقك كانت بـ${ar(pts)} نقطة · مجموعك ${ar(game.scores[myId] ?? 0)}`
+            : `أوراقك كانت بـ${ar(pts)} نقطة – مجموعك ${ar(game.scores[myId] ?? 0)}`
         }
       />
     );
@@ -149,7 +149,7 @@ export function UnoPlayer({
             </div>
           </div>
           <span className="rounded-full bg-coffee/80 px-4 py-1 font-display text-xl text-paper">
-            {myTurn ? "دورك! 🎯" : `دور ${arena.oppName}…`} ·{" "}
+            {myTurn ? "دورك! 🎯" : `دور ${arena.oppName}…`} –{" "}
             {COLOR_NAMES[game.color]}
           </span>
         </div>
@@ -170,7 +170,7 @@ export function UnoPlayer({
             </span>
             <span className="text-[15px] opacity-70">
               اللون {COLOR_NAMES[game.color]}
-              {game.secsLeft !== null && ` · ⏱️ ${ar(game.secsLeft)}`}
+              {game.secsLeft !== null && ` – ⏱️ ${ar(game.secsLeft)}`}
             </span>
           </div>
         </div>

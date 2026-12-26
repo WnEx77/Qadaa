@@ -466,6 +466,8 @@ export default function HostApp() {
   // إقفال تلقائي: ٣٠ دقيقة بدون ما أحد يدخل أو يضغط شي (على الشاشة أو الجوالات)، وتنبيه قبلها بدقيقتين
   useEffect(() => {
     activityRef.current = Date.now();
+    // كل مرحلة جديدة تبدأ من أعلى الصفحة
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [status]);
   useEffect(() => {
     if (lab || expired) return;

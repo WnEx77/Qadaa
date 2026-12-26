@@ -7,7 +7,7 @@ import { track } from "@vercel/analytics";
 import Dallool from "@/components/Dallool";
 import ReportButton from "@/components/ReportButton";
 import QuestionImage from "@/components/QuestionImage";
-import { SupportButton } from "@/components/SiteChrome";
+import { SupportButton } from "@/components/SupportButton";
 import {
   DAILY_COUNT,
   type DailyItem,

@@ -297,7 +297,7 @@ export default function GuessHost({
         <div className="anim-in flex flex-1 flex-col justify-center gap-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="rounded-full bg-white px-4 py-1.5 text-xl font-medium">
-              {modeTag ? `${modeTag} · ` : ""}
+              {modeTag ? `${modeTag} – ` : ""}
               {q.category}
             </span>
             <span className={`rounded-full px-5 py-2 font-display text-3xl ${secsLeft <= 10 ? "bg-shemagh text-white" : "bg-white"}`}>

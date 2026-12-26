@@ -12,10 +12,8 @@ const FACES = [
   { v: 1, e: "😕", t: "ما عجبتني" },
 ];
 
-const GAMES = ["الأسرع يكسب", "لوحة التحدي", "برا السالفة", "ولا كلمة", "توب ١٠", "تلميحة", "وصّلها", "المافيا", "ارسمها", "مين فينا؟", "كمّل المثل", "تحدي اليوم"];
-
 /** رأي التجربة المغلقة: تقييم سريع + وش عجبك + وش نحسّن */
-export default function FeedbackForm() {
+export default function FeedbackForm({ games: GAMES }: { games: string[] }) {
   const [rating, setRating] = useState<number | null>(null);
   const [games, setGames] = useState<string[]>([]);
   const [liked, setLiked] = useState("");

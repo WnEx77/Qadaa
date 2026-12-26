@@ -107,8 +107,8 @@ export default function GeoTab() {
             <span className="font-display text-2xl">{r.place}</span>
             <span className="text-sm">
               {DIFF[r.difficulty]}
-              {!r.active && " · ⏸️ موقوفة"}
-              {r.credit && ` · 📷 ${r.credit}`}
+              {!r.active && " – ⏸️ موقوفة"}
+              {r.credit && ` – 📷 ${r.credit}`}
             </span>
             <div className="flex gap-1.5">
               <button type="button" onClick={() => setEditing(r)} className="rounded-full bg-sand px-3 py-1.5">
@@ -313,7 +313,7 @@ function PlaceForm({ initial, onClose, onSaved }: { initial: Place; onClose: () 
         </label>
         <label className="flex flex-col gap-1">
           <span className="font-medium">حقوق الصورة (اختياري)</span>
-          <input value={p.credit} onChange={set("credit")} maxLength={200} className={input} placeholder="اسم المصوّر · الرخصة" />
+          <input value={p.credit} onChange={set("credit")} maxLength={200} className={input} placeholder="اسم المصوّر – الرخصة" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="font-medium">رابط المصدر (اختياري)</span>

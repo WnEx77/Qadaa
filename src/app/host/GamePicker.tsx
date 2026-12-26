@@ -324,6 +324,7 @@ export default function GamePicker({
   const [picked, setPicked] = useState<string[]>([]);
   /** كم فئة في لوحة التحدي: ٦ (الأصل) أو ٤ (لعبة أقصر) */
   const [catCount, setCatCount] = useState(6);
+  const [spinning, setSpinning] = useState(false);
   const [played, setPlayed] = useState(() => seenCount());
   // اللعبة اللي انختارت وتنتظر إعداداتها
   const [setup, setSetup] = useState<GameChoice | null>(null);
@@ -333,6 +334,11 @@ export default function GamePicker({
     setOptions(loadOptions(c.kind));
     setSetup(c);
   };
+
+  // كل خطوة جديدة (اللعبة، الفئات، الإعدادات) تبدأ من فوق
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [mode, setup]);
 
   useEffect(() => {
     fetchCategories()
@@ -537,24 +543,35 @@ export default function GamePicker({
               );
             })}
           </div>
-          <div className="flex flex-wrap gap-3">
+          {/* شريط ثابت تحت: العداد والأزرار يبانون دايم مهما نزلتوا */}
+          <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-[24px] bg-paper/90 p-3 shadow-[0_8px_30px_rgba(59,36,24,0.18)] backdrop-blur">
+            <span className="px-2 font-display text-2xl">
+              {ar(picked.length)}/{ar(catCount)}
+            </span>
             <button
               type="button"
-              onClick={() =>
-                setPicked(
-                  cats.filter((c) => !CHOICES_ONLY.has(c.id))
-                    .sort(() => Math.random() - 0.5)
-                    .slice(0, catCount)
-                    .map((c) => c.id),
-                )
-              }
-              className="rounded-[18px] bg-white px-6 py-3 text-lg font-medium"
+              disabled={spinning}
+              onClick={() => {
+                // دلّول يلف على الفئات شوي قبل ما يوقف (مثل الحظ)
+                const pool = cats.filter((c) => !CHOICES_ONLY.has(c.id));
+                const roll = () => [...pool].sort(() => Math.random() - 0.5).slice(0, catCount).map((c) => c.id);
+                setSpinning(true);
+                let n = 0;
+                const t = setInterval(() => {
+                  setPicked(roll());
+                  if (++n >= 9) {
+                    clearInterval(t);
+                    setSpinning(false);
+                  }
+                }, 110);
+              }}
+              className="rounded-[18px] bg-white px-6 py-3 text-lg font-medium disabled:opacity-60"
             >
-              🎰 دلّول يختار
+              {spinning ? "🎰 يلف…" : "🎰 دلّول يختار"}
             </button>
             <button
               type="button"
-              disabled={picked.length !== catCount}
+              disabled={picked.length !== catCount || spinning}
               onClick={() =>
                 onChoose({
                   kind: "board",
@@ -703,7 +720,7 @@ function SetupView({
         <span className="px-1 font-medium">
           {players === null
             ? "📺 من الشاشة بس"
-            : `${game.who} · ${countAr(players, PLAYERS)}`}
+            : `${game.who} – ${countAr(players, PLAYERS)}`}
         </span>
         {picks.length > 0 && (
           <div className="flex flex-wrap gap-2 px-1">

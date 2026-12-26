@@ -2,21 +2,12 @@ import Link from "next/link";
 import Dallool from "./Dallool";
 import AuthButton from "./AuthButton";
 import { SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/games";
+export { SupportButton } from "./SupportButton";
+import { hiddenGames } from "@/lib/hidden-games";
 
-export function SupportButton({ className = "" }: { className?: string }) {
-  return (
-    <a
-      href={SUPPORT_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`inline-flex items-center gap-2 rounded-full bg-saffron px-5 py-2.5 font-medium text-coffee hover:brightness-95 ${className}`}
-    >
-      ☕ قهووا دلّول
-    </a>
-  );
-}
-
-export function Header() {
+export async function Header() {
+  // اللعبة المخفية من لوحة الإدارة ما تطلع في القائمة (مثل تحدي اليوم وهو مطفي)
+  const hidden = await hiddenGames();
   return (
     <>
       <div className="shemagh h-3.5" />
@@ -40,18 +31,25 @@ export function Header() {
           <Link href="/#games" className="hover:text-shemagh">
             الألعاب 🎲
           </Link>
-          <Link href="/daily" className="hover:text-shemagh">
-            تحدي اليوم 📅
-          </Link>
-          <Link href="/duel" className="hover:text-shemagh">
-            ١ ضد ١ ⚔️
-          </Link>
+          {!hidden.includes("daily") && (
+            <Link href="/daily" className="hover:text-shemagh">
+              تحدي اليوم 📅
+            </Link>
+          )}
+          {!hidden.includes("duel") && (
+            <Link href="/duel" className="hover:text-shemagh">
+              ١ ضد ١ ⚔️
+            </Link>
+          )}
           <Link href="/about" className="hover:text-shemagh">
             كيف نلعب؟
           </Link>
-          <span className="hidden sm:inline-flex">
-            <SupportButton />
-          </span>
+          <Link
+            href="/host"
+            className="hidden rounded-full bg-shemagh px-5 py-2.5 font-bold text-white shadow-[0_3px_0_var(--color-shemagh-dark)] transition hover:-translate-y-0.5 sm:inline-flex"
+          >
+            ابدأ قعدة 🎲
+          </Link>
         </nav>
       </header>
     </>
@@ -60,7 +58,7 @@ export function Header() {
 
 export function Footer() {
   return (
-    <footer className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-4 px-6 pb-10 pt-6 text-[15px] md:px-8">
+    <footer className="mx-auto mt-auto flex w-full max-w-[1200px] flex-wrap justify-between gap-4 px-6 pb-10 pt-6 text-[15px] md:px-8">
       <span>سوّيناه بحب للجمعات ☕ – © ٢٠٢٦ قعدة</span>
       <span className="flex flex-wrap gap-5">
         <Link href="/about">

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Dallool from "@/components/Dallool";
-import { Header } from "@/components/SiteChrome";
+import { Footer, Header } from "@/components/SiteChrome";
 import Link from "next/link";
 import { hiddenGames } from "@/lib/hidden-games";
 import DailyChallenge from "./DailyChallenge";
@@ -24,6 +24,7 @@ export default async function DailyPage() {
             شوف الألعاب الثانية
           </Link>
         </main>
+        <Footer />
       </div>
     );
   return (

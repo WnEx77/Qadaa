@@ -6,6 +6,11 @@ import { Analytics } from "@vercel/analytics/next";
 import { ReportModal } from "@/components/ReportButton";
 import SiteBanner from "@/components/SiteBanner";
 import { siteBanner } from "@/lib/hidden-games";
+// الخطوط من الموقع نفسه (بدل Google Fonts): أسرع وما توقّف عرض الصفحة
+import "@fontsource/lalezar/400.css";
+import "@fontsource/rubik/400.css";
+import "@fontsource/rubik/500.css";
+import "@fontsource/rubik/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -39,16 +44,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Lalezar&family=Rubik:wght@400;500;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-screen antialiased">
+      <body className="flex min-h-screen flex-col antialiased">
         <SiteBanner banner={await siteBanner()} />
         {children}
         <ReportModal />

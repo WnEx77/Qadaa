@@ -45,7 +45,7 @@ function PlaceImage({ src, className }: { src: string; className: string }) {
         ) : (
           place.author
         )}{" "}
-        · Google Maps
+        – Google Maps
       </figcaption>
     </figure>
   );

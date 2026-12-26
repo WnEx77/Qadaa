@@ -43,7 +43,7 @@ export function BalootPlayer({ game, secret, myId, send }: { game: BalootState; 
       <Center
         mood={won ? "wow" : "sad"}
         title={game.phase === "over" ? (won ? "كسبتوا البلوت! 🏆" : "خسرتوا هالمرة 😅") : r.kaboot === myTeam ? "كبوت! 🔥" : won ? "جبتوها ✅" : "راحت عليكم 😬"}
-        body={`هالتوزيعة: ${ar(r.total[myTeam])} · الصكّة: لكم ${ar(game.scores[myTeam])} ولهم ${ar(game.scores[myTeam === "a" ? "b" : "a"])}`}
+        body={`هالتوزيعة: ${ar(r.total[myTeam])} – الصكّة: لكم ${ar(game.scores[myTeam])} ولهم ${ar(game.scores[myTeam === "a" ? "b" : "a"])}`}
       />
     );
   }
@@ -76,7 +76,7 @@ export function BalootPlayer({ game, secret, myId, send }: { game: BalootState; 
         {k ? (
           <span className="rounded-full bg-coffee px-3 py-0.5 font-bold text-paper">
             {k.type === "sun" ? "صن ☀️" : `حكم ${SUIT_SYM[k.trump!]}`}
-            {game.mult > 1 ? ` · ${MULT_NAME[game.mult]}` : ""}
+            {game.mult > 1 ? ` – ${MULT_NAME[game.mult]}` : ""}
           </span>
         ) : (
           game.flip && (

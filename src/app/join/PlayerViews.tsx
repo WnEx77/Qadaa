@@ -313,7 +313,7 @@ export function BoardPlayer({
         title={title}
         body={
           game.phase === "reveal" && lost.length
-            ? lost.map((t) => `${name(t)} −${ar(-(game.lastResult!.deltas![t]))}`).join(" · ") + " 🕳️"
+            ? lost.map((t) => `${name(t)} −${ar(-(game.lastResult!.deltas![t]))}`).join(" – ") + " 🕳️"
             : "عيونكم على التلفزيون 📺"
         }
       />
@@ -982,7 +982,7 @@ export function Top10Player({
       </div>
       {!game.teams && meRank >= 4 && (
         <p className="text-center text-sm">
-          ترتيبك {ar(meRank + 1)} من {ar(board.length)} · {ar(game.scores[myId] ?? 0)} نقطة
+          ترتيبك {ar(meRank + 1)} من {ar(board.length)} – {ar(game.scores[myId] ?? 0)} نقطة
         </p>
       )}
     </>

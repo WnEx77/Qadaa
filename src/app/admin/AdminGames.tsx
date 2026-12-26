@@ -147,7 +147,7 @@ export default function GamesTab() {
                 <span className="font-display text-2xl">{g.name}</span>
                 <span className="text-sm">
                   {off ? "🙈 مخفية عن الناس" : "👀 ظاهرة للكل"}
-                  {badge ? ` · ${BADGES[badge]}` : ""}
+                  {badge ? ` – ${BADGES[badge]}` : ""}
                 </span>
               </div>
               <label className="flex items-center gap-2 text-sm">

@@ -525,7 +525,7 @@ export default function Top10Host({ ctx, code, options }: { ctx: HostContext; co
                     ? `✅ ${last.name}: «${last.text}» +${ar(points[last.slot])}`
                     : last.dup
                       ? `🔁 ${last.name}: «${last.text}» انقالت قبل`
-                      : `❌ ${last.name}: «${last.text}»${!TEAMS && (core.strikesBy[last.side] ?? 0) >= MAX_STRIKES ? " · طلع من الجولة 👋" : ""}`}
+                      : `❌ ${last.name}: «${last.text}»${!TEAMS && (core.strikesBy[last.side] ?? 0) >= MAX_STRIKES ? " – طلع من الجولة 👋" : ""}`}
               </span>
             )}
             <Dallool mood={mood} className="h-[180px] w-[152px]" />

@@ -33,7 +33,7 @@ export default function PricingView() {
       <section className="flex flex-wrap items-center gap-5">
         <Dallool mood="happy" className="h-[150px] w-[128px]" />
         <div className="flex flex-[1_1_340px] flex-col gap-2">
-          <h1 className="font-display text-5xl leading-tight">🎟️ الأسعار</h1>
+          <h1 className="font-display text-5xl leading-tight">{plans?.on === false ? "🎁 الأسعار" : "🎟️ الأسعار"}</h1>
           {plans?.on !== false && (
             <p className="text-lg leading-relaxed">
               أول مرة تلعبون كل لعبة مجانية. وإذا عجبتكم، تذكرة وحدة تفتح كل
@@ -54,9 +54,36 @@ export default function PricingView() {
       ) : plans.on ? (
         <PlanCards plans={plans.plans} />
       ) : (
-        <div className="rounded-[28px] bg-mint p-6 text-lg">
-          كل الألعاب مجانية حالياً 🎉 العبوا براحتكم.
-        </div>
+        <section className="anim-in flex flex-col gap-5 rounded-[32px] bg-mint p-6 md:p-8">
+          <h2 className="font-display text-4xl">كل شي ببلاش 🎉</h2>
+          <ul className="grid gap-3 text-lg sm:grid-cols-2">
+            {[
+              ["🎲", "كل الألعاب مفتوحة", "أكثر من ٢٠ لعبة وآلاف الأسئلة"],
+              ["📱", "اللاعبين ما يحتاجون شي", "بدون تحميل ولا حساب، يمسحون الباركود بس"],
+              ["🚫", "بدون إعلانات", "ولا شي يقطع عليكم السهرة"],
+              ["♾️", "بدون حد", "العبوا قد ما تبون"],
+            ].map(([e, t, b]) => (
+              <li key={t} className="flex items-start gap-3 rounded-[20px] bg-paper p-4">
+                <span className="text-3xl" aria-hidden>
+                  {e}
+                </span>
+                <span>
+                  <b className="block">{t}</b>
+                  <span className="text-base opacity-75">{b}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/host"
+              className="rounded-[18px] bg-shemagh px-7 py-3 font-display text-2xl text-white shadow-[0_5px_0_var(--color-shemagh-dark)]"
+            >
+              يلا نبدأ 🎲
+            </Link>
+            <span className="text-base opacity-75">وإذا حبيتوا تدعمونا، تقدرون «تقهوون دلّول» ☕</span>
+          </div>
+        </section>
       )}
 
       {plans?.on && (
