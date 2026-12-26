@@ -73,7 +73,7 @@ export default async function Home() {
             [`+${shown.length.toLocaleString("ar-SA")}`, "لعبة 🎲"],
             ["+٣٬٥٠٠", "سؤال ❓"],
             ["+٣٠", "فئة 🗂️"],
-            ["٠", "تحميل ولا حساب 📱"],
+            ["بدون", "تحميل ولا حساب 📱"],
           ].map(([n, l]) => (
             <div key={l} className="flex flex-col items-center rounded-[24px] bg-white px-4 py-4 text-center">
               <span className="font-display text-4xl text-shemagh md:text-5xl">{n}</span>
