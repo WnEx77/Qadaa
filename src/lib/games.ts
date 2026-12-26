@@ -246,7 +246,7 @@ export const games: Game[] = [
   {
     slug: "duel",
     scene: "duel",
-    name: "١ ضد ١",
+    name: "واحد ضد واحد",
     emoji: "⚔️",
     description: "العب من جوالك ضد شخص عشوائي أو ضد دلّول. تصوّتون على اللعبة، والأعلى نقاط يكسب.",
     players: "📱 جوالك بس – يحتاج تسجيل دخول",

@@ -709,6 +709,7 @@ export default function JoinRoom() {
             <BoardPlayer
               game={g}
               room={room}
+              myTeam={myTeam?.id ?? null}
               isPresenter={!!amPresenter}
               presenter={presenter}
               myId={myId}

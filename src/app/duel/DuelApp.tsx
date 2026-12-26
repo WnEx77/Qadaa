@@ -118,7 +118,7 @@ function Home({ me, onSearch, onBot }: { me: Me; onSearch: () => void; onBot: (l
   return (
     <div className="anim-in flex flex-1 flex-col items-center justify-center gap-5 text-center">
       <Dallool mood="happy" className="h-[200px] w-[170px]" />
-      <h1 className="font-display text-5xl">⚔️ ١ ضد ١</h1>
+      <h1 className="font-display text-5xl">⚔️ واحد ضد واحد</h1>
       <p className="text-lg leading-relaxed">
         تلعب ضد شخص عشوائي من جوالك. تصوّتون على اللعبة، و{DUEL_GAMES.filter((g) => !g.adminOnly).length.toLocaleString("ar-SA")} ألعاب تختارون منها.
       </p>

@@ -2,7 +2,7 @@
 
 import { clueHitsBoard } from "@/lib/codenames-clue";
 import { sfx } from "@/lib/sound";
-import { useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import Dallool from "@/components/Dallool";
 import { SUPPORT_URL } from "@/lib/games";
 import { CN_STYLE } from "@/lib/codenames";
@@ -116,6 +116,11 @@ export function FastestPlayer({
     const correct = myPick !== null && myPick === game.correctIndex;
     return (
       <>
+        <RevealBuzz key={game.questionId} good={correct} />
+        <div
+          aria-hidden
+          className={`pointer-events-none fixed inset-0 -z-10 transition-colors duration-500 ${correct ? "bg-mint" : myPick === null ? "" : "bg-rose"}`}
+        />
         <Center
           mood={correct ? "wow" : "sad"}
           title={
@@ -137,13 +142,20 @@ export function FastestPlayer({
   }
 
   if (answered) {
+    const st = myPick !== null ? OPTION_STYLES[myPick] : null;
     return (
       <>
-        <Center
-          mood="think"
-          title="تم! ✅"
-          body="ننتظر الباقين… عيونك على التلفزيون."
-        />
+        <div className="anim-in flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <span className="font-display text-3xl">تم! ✅</span>
+          {st && myPick !== null && (
+            <div className={`pop-in flex w-full max-w-[320px] flex-col items-center gap-1 rounded-[26px] p-5 ${st.cls}`}>
+              <span className="text-sm opacity-80">اخترت</span>
+              <span className="text-4xl leading-none">{st.mark}</span>
+              <span className="font-display text-2xl leading-tight">{game.options[myPick]}</span>
+            </div>
+          )}
+          <span className="text-lg">ننتظر الباقين… عيونك على التلفزيون.</span>
+        </div>
         <MyScore score={myTotal} />
       </>
     );
@@ -185,6 +197,14 @@ export function FastestPlayer({
   );
 }
 
+/** اهتزاز لحظة كشف الجواب: قصير للصح، ونبضتين للغلط */
+function RevealBuzz({ good }: { good: boolean }) {
+  useEffect(() => {
+    navigator.vibrate?.(good ? [40] : [60, 80, 60]);
+  }, [good]);
+  return null;
+}
+
 function MyScore({ score }: { score: number }) {
   return (
     <div className="flex items-center justify-between rounded-[18px] bg-mint px-4 py-2.5">
@@ -201,6 +221,7 @@ export function BoardPlayer({
   presenter,
   myId,
   send,
+  myTeam = null,
 }: {
   game: BoardState;
   room: RoomState;
@@ -208,6 +229,8 @@ export function BoardPlayer({
   presenter: PresenterInfo | null;
   myId: string;
   send: Send;
+  /** فريق هالجوال (عشان الفريق الخسران ما يشوف وجه فرحان) */
+  myTeam?: TeamId | null;
 }) {
   const name = (t: TeamId) => {
     const x = room.teams.find((y) => y.id === t)!;
@@ -309,8 +332,20 @@ export function BoardPlayer({
         </div>
       )}
       <Center
-        mood={game.phase === "reveal" ? "wow" : "think"}
-        title={title}
+        mood={
+          game.phase !== "reveal"
+            ? "think"
+            : !myTeam || !game.lastResult || game.lastResult.winner === "none"
+              ? "wow"
+              : game.lastResult.winner === myTeam
+                ? "wow"
+                : "sad"
+        }
+        title={
+          game.phase === "reveal" && myTeam && game.lastResult?.winner && game.lastResult.winner !== "none" && game.lastResult.winner !== myTeam
+            ? `${name(game.lastResult.winner)} أخذوها 😤 +${ar(game.lastResult.points)}`
+            : title
+        }
         body={
           game.phase === "reveal" && lost.length
             ? lost.map((t) => `${name(t)} −${ar(-(game.lastResult!.deltas![t]))}`).join(" – ") + " 🕳️"
