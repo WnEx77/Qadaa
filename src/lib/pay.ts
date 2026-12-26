@@ -1,4 +1,5 @@
 import { HttpError, adminDb, type Account } from "@/lib/server";
+import { siteFlags } from "@/lib/codes";
 
 /** للسيرفر بس: الدفع عن طريق فواتير ميسر. المفتاح السري يضيفه صاحب الموقع في Vercel */
 
@@ -7,6 +8,12 @@ const API = "https://api.moyasar.com/v1";
 
 /** الدفع يشتغل بس لما يكون مفتاح ميسر موجود. بدونه كل الألعاب مفتوحة مثل قبل */
 export const paymentsOn = () => Boolean(MOYASAR_KEY);
+
+/** الألعاب تحتاج تذكرة؟ إيه لو ميسر شغال، أو الإدارة شغّلت الدفع بأكواد متجر سلة */
+export async function paywallOn() {
+  if (paymentsOn()) return true;
+  return (await siteFlags().catch(() => ({ codes: false }))).codes;
+}
 
 export type Plan = { id: string; name: string; hours: number; price: number; sort: number; active: boolean };
 
@@ -58,7 +65,7 @@ export async function activePass(uid: string) {
 
 /** يقدر يبدأ هاللعبة؟ الإدارة والتذكرة الفعّالة وأول مرة لكل لعبة = إيه */
 export async function canPlay(a: Account, kind: string) {
-  if (!paymentsOn() || a.admin) return { ok: true as const, why: "open" as const };
+  if (a.admin || !(await paywallOn())) return { ok: true as const, why: "open" as const };
   if (await activePass(a.uid)) return { ok: true as const, why: "pass" as const };
   const { data } = await adminDb().from("free_plays").select("kind").eq("uid", a.uid).eq("kind", kind).limit(1);
   if (data?.length) return { ok: false as const, why: "paywall" as const };

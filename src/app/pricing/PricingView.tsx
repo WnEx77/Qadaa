@@ -5,6 +5,7 @@ import Link from "next/link";
 import Dallool from "@/components/Dallool";
 import {
   PlanCards,
+  RedeemLink,
   untilText,
   usePlans,
   type PassInfo,
@@ -52,7 +53,15 @@ export default function PricingView() {
       {plans === null ? (
         <p className="text-lg">لحظة…</p>
       ) : plans.on ? (
-        <PlanCards plans={plans.plans} />
+        <>
+          <PlanCards plans={plans.plans} buy={plans.buy} store={plans.store} />
+          {!plans.buy && (
+            <p className="rounded-[20px] bg-white p-4 text-center leading-relaxed">
+              تشتري التذكرة من متجرنا في سلة (مدى وApple Pay)، ويوصلك كود تفعّله هنا بضغطة.
+            </p>
+          )}
+          <RedeemLink />
+        </>
       ) : (
         <section className="anim-in flex flex-col gap-5 rounded-[32px] bg-mint p-6 md:p-8">
           <h2 className="font-display text-4xl">كل شي ببلاش 🎉</h2>
@@ -90,7 +99,7 @@ export default function PricingView() {
         <ul className="flex flex-col gap-2 rounded-[28px] bg-sand p-6 leading-relaxed">
           <li>• التذكرة تبدأ من لحظة الدفع، وما تتجدد تلقائياً.</li>
           <li>• لو عندك تذكرة شغالة، الجديدة تبدأ بعد ما تخلص.</li>
-          <li>• الدفع عن طريق ميسر: مدى والبطاقات الائتمانية.</li>
+          <li>{plans.buy ? "• الدفع عن طريق ميسر: مدى والبطاقات الائتمانية." : "• الدفع من متجرنا في سلة، والكود ينستخدم مرة وحدة."}</li>
           <li>
             • تفاصيل أكثر في{" "}
             <Link

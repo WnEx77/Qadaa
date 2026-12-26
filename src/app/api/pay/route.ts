@@ -1,12 +1,18 @@
 import { HttpError, accountFrom, adminDb, handler } from "@/lib/server";
-import { activePass, canPlay, createInvoice, listPlans, paymentsOn, settle } from "@/lib/pay";
+import { activePass, canPlay, createInvoice, listPlans, paymentsOn, paywallOn, settle } from "@/lib/pay";
+import { siteFlags } from "@/lib/codes";
 
 type Body = { action?: string; plan?: string; ref?: string; kind?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** الباقات والأسعار: للكل بدون تسجيل */
-export const GET = handler(async () => ({ on: paymentsOn(), plans: paymentsOn() ? await listPlans() : [] }));
+export const GET = handler(async () => {
+  const on = await paywallOn();
+  const flags = await siteFlags().catch(() => ({ codes: false, store: null }));
+  // buy: الدفع داخل الموقع (ميسر). store: رابط متجر سلة لشراء كود
+  return { on, buy: paymentsOn(), store: flags.codes ? flags.store : null, plans: on ? await listPlans() : [] };
+});
 
 export const POST = handler(async (req) => {
   const a = await accountFrom(req);
@@ -15,7 +21,7 @@ export const POST = handler(async (req) => {
   switch (body.action) {
     // حالة الحساب: التذكرة الحالية
     case "status": {
-      if (!paymentsOn()) return { on: false };
+      if (!(await paywallOn())) return { on: false };
       return { on: true, admin: a.admin, pass: await activePass(a.uid) };
     }
 

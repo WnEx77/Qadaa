@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidateTag } from "next/cache";
 import { BANNER_TAG, GAMES_TAG, badgeExpired } from "@/lib/hidden-games";
+import { newCode, normalizeCode, setFlags, siteFlags } from "@/lib/codes";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import { inBounds, mapOf } from "@/lib/geo";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
@@ -796,6 +797,65 @@ export const POST = handler(async (req) => {
         .update({ name, price, hours, active: body.active !== false, updated_at: new Date().toISOString() })
         .eq("id", id);
       if (error) throw new HttpError(500, error.message);
+      return { ok: true };
+    }
+    // أكواد التفعيل (متجر سلة)
+    case "codes": {
+      const [flags, rows, recent] = await Promise.all([
+        siteFlags(),
+        db.from("redeem_codes").select("plan, used_at, disabled"),
+        db.from("redeem_codes").select("code, plan, used_email, used_at").not("used_at", "is", null).order("used_at", { ascending: false }).limit(30),
+      ]);
+      if (rows.error) throw new HttpError(500, rows.error.message);
+      const stats: Record<string, { total: number; used: number; left: number; disabled: number }> = {};
+      for (const r of rows.data ?? []) {
+        const s = (stats[r.plan] ??= { total: 0, used: 0, left: 0, disabled: 0 });
+        s.total++;
+        if (r.disabled) s.disabled++;
+        else if (r.used_at) s.used++;
+        else s.left++;
+      }
+      return { flags, stats, recent: recent.data ?? [] };
+    }
+    case "codes-generate": {
+      const plan = String(body.plan ?? "");
+      const count = Math.round(Number(body.count));
+      if (!(count >= 1 && count <= 2000)) throw new HttpError(400, "العدد لازم بين ١ و ٢٠٠٠");
+      const { data: p } = await db.from("plans").select("id").eq("id", plan).single();
+      if (!p) throw new HttpError(400, "الباقة مو موجودة");
+      const batch = `${plan}-${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
+      const set = new Set<string>();
+      while (set.size < count) set.add(newCode());
+      const codes = [...set];
+      for (let i = 0; i < codes.length; i += 500) {
+        const { error } = await db.from("redeem_codes").insert(codes.slice(i, i + 500).map((code) => ({ code, plan, batch })));
+        if (error) throw new HttpError(500, error.message);
+      }
+      return { batch, codes };
+    }
+    case "codes-export": {
+      const plan = String(body.plan ?? "");
+      const { data, error } = await db.from("redeem_codes").select("code").eq("plan", plan).is("used_at", null).eq("disabled", false).order("created_at").limit(5000);
+      if (error) throw new HttpError(500, error.message);
+      return { codes: (data ?? []).map((r) => r.code) };
+    }
+    case "codes-disable": {
+      const code = normalizeCode(String(body.code ?? ""));
+      if (!code) throw new HttpError(400, "الكود غلط");
+      const { data, error } = await db.from("redeem_codes").update({ disabled: body.on !== true }).eq("code", code).select("code, used_by");
+      if (error) throw new HttpError(500, error.message);
+      if (!data?.length) throw new HttpError(404, "الكود مو موجود");
+      // لو الكود انستخدم: نوقف التذكرة اللي فعّلها بعد (مثلاً لو استرجع فلوسه من سلة)
+      if (body.on !== true && data[0].used_by) await db.from("passes").update({ ends_at: new Date().toISOString() }).eq("code", code).gt("ends_at", new Date().toISOString());
+      return { ok: true };
+    }
+    case "codes-flags": {
+      const store = body.store === null || body.store === "" ? null : String(body.store ?? "").trim();
+      if (store && !/^https:\/\/[^\s]+$/.test(store)) throw new HttpError(400, "رابط المتجر لازم يبدأ بـ https://");
+      await setFlags({
+        ...(typeof body.codes === "boolean" ? { codes: body.codes } : {}),
+        ...(body.store !== undefined ? { store } : {}),
+      });
       return { ok: true };
     }
     case "fb-list": {

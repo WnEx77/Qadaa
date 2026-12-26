@@ -32,14 +32,20 @@ const LOOK: Record<string, { emoji: string; bg: string; note: string }> = {
 };
 
 /** الباقات وأسعارها من السيرفر (الأسعار تتعدّل من لوحة الإدارة) */
+export type PlansState = { on: boolean; buy: boolean; store: string | null; plans: Plan[] };
+
 export function usePlans() {
-  const [state, setState] = useState<{ on: boolean; plans: Plan[] } | null>(null);
+  const [state, setState] = useState<PlansState | null>(null);
   useEffect(() => {
     let alive = true;
     fetch("/api/pay")
       .then((r) => r.json())
-      .then((d) => alive && setState({ on: Boolean(d.on), plans: d.plans ?? [] }))
-      .catch(() => alive && setState({ on: false, plans: [] }));
+      .then(
+        (d) =>
+          alive &&
+          setState({ on: Boolean(d.on), buy: Boolean(d.buy), store: typeof d.store === "string" ? d.store : null, plans: d.plans ?? [] }),
+      )
+      .catch(() => alive && setState({ on: false, buy: false, store: null, plans: [] }));
     return () => {
       alive = false;
     };
@@ -57,7 +63,7 @@ export async function buy(plan: string) {
 }
 
 /** بطاقات الباقات مع زر الشراء */
-export function PlanCards({ plans }: { plans: Plan[] }) {
+export function PlanCards({ plans, buy: canBuy = true, store = null }: { plans: Plan[]; buy?: boolean; store?: string | null }) {
   const user = useUser();
   const [busy, setBusy] = useState<string | null>(null);
   return (
@@ -73,7 +79,19 @@ export function PlanCards({ plans }: { plans: Plan[] }) {
             <p className="text-lg">كل الألعاب لمدة {lengthText(p.hours)}</p>
             {look.note && <p className="text-sm opacity-80">{look.note}</p>}
             <p className="font-display text-4xl">{priceText(p.price)}</p>
-            {user ? (
+            {!canBuy ? (
+              // الدفع من متجر سلة: يشتري كود ويفعّله عندنا
+              store ? (
+                <a
+                  href={store}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 w-full rounded-2xl bg-coffee px-5 py-3 text-lg font-bold text-paper transition hover:bg-shemagh"
+                >
+                  اشترِ من المتجر 🛍️
+                </a>
+              ) : null
+            ) : user ? (
               <button
                 type="button"
                 disabled={busy !== null}
@@ -119,7 +137,8 @@ export function Paywall({ game, onClose }: { game: string; onClose: () => void }
           </h2>
           <p className="mt-2 text-lg">عشان تكمّلون، تذكرة وحدة تفتح كل الألعاب لشاشتك:</p>
         </div>
-        {plans?.plans.length ? <PlanCards plans={plans.plans} /> : <p className="text-center">لحظة…</p>}
+        {plans?.plans.length ? <PlanCards plans={plans.plans} buy={plans.buy} store={plans.store} /> : <p className="text-center">لحظة…</p>}
+        <RedeemLink />
         <p className="text-center text-sm opacity-80">
           الألعاب اللي ما جرّبتوها للحين، أول مرة فيها مجانية.
         </p>
@@ -128,5 +147,14 @@ export function Paywall({ game, onClose }: { game: string; onClose: () => void }
         </button>
       </div>
     </div>
+  );
+}
+
+/** «عندك كود؟» يودّي لصفحة التفعيل */
+export function RedeemLink() {
+  return (
+    <Link href="/redeem" className="self-center rounded-full bg-mint px-5 py-2 text-lg font-bold text-coffee">
+      🎟️ عندك كود تفعيل؟ فعّله هنا
+    </Link>
   );
 }
