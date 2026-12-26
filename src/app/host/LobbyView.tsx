@@ -96,14 +96,10 @@ export default function LobbyView({
         {/* بطاقة الدخول */}
         <div className="relative w-full max-w-[1080px]">
           <section className="flex flex-wrap items-center justify-center gap-x-9 gap-y-5 rounded-[36px] bg-white px-10 py-7">
-            <QRCodeSVG
-              value={joinUrl}
-              size={190}
-              fgColor="#3B2418"
-              bgColor="#FFFFFF"
-              level="M"
-              className="flex-none"
-            />
+            {/* الباركود دايم على أبيض مع حاشية، حتى في الوضع الداكن، عشان الكاميرا تقراه */}
+            <div className="flex-none rounded-[20px] bg-[#fff] p-3">
+              <QRCodeSVG value={joinUrl} size={180} fgColor="#3B2418" bgColor="#FFFFFF" level="M" />
+            </div>
             <div className="hidden w-0.5 self-stretch bg-sand md:block" />
             <div className="flex min-w-[340px] flex-1 flex-col gap-3">
               <h1 className="whitespace-nowrap font-display text-[40px] leading-tight">

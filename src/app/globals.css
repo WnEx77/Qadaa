@@ -49,6 +49,16 @@ html.night .bg-white {
 html.night [class*="bg-white/"] {
   background-color: rgb(255 255 255 / 0.08);
 }
+/* البني الغامق يبقى غامق (أزرار وشارات وخيار ٤)، والكلام اللي فوقه يبقى فاتح */
+html.night .bg-coffee {
+  background-color: #5a3d2e;
+  --color-paper: #fff6e9;
+}
+/* الخلفيات الشفافة ورا النوافذ تبقى معتمة */
+html.night [class*="bg-coffee/"] {
+  background-color: rgb(0 0 0 / 0.65);
+  --color-paper: #fff6e9;
+}
 html.night .bg-saffron,
 html.night .bg-saffron\/90,
 html.night [class*="bg-saffron/"] {
