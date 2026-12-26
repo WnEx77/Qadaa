@@ -177,6 +177,7 @@ export function FastestPlayer({
               onClick={() => {
                 setPicked({ q: game.questionId, option: i });
                 navigator.vibrate?.(30);
+                sfx.tap();
                 send({
                   type: "answer",
                   from: myId,

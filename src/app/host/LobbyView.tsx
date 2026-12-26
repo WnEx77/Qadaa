@@ -1,7 +1,8 @@
 "use client";
 
 import { countAr, PLAYERS } from "@/lib/room";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { sfx } from "@/lib/sound";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
 import Dallool from "@/components/Dallool";
@@ -72,6 +73,12 @@ export default function LobbyView({
   const joinUrl = `${origin}/join?code=${code}`;
   const host = origin.replace(/^https?:\/\//, "");
   const canStart = players.length >= 1;
+  // «بوب» لما أحد يدخل
+  const countRef = useRef(players.length);
+  useEffect(() => {
+    if (players.length > countRef.current) sfx.pop();
+    countRef.current = players.length;
+  }, [players.length]);
 
   const newRoom = () => {
     sessionStorage.removeItem("qadaa-host");

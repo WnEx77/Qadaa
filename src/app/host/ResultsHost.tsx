@@ -45,7 +45,12 @@ function Podium({ podium, rest }: { podium: (Row | undefined)[]; rest: Row[] }) 
     const timers = steps.map((at, i) =>
       setTimeout(() => {
         setStage(i + 1);
-        if (i === 3) confetti(true);
+        if (i < 2) sfx.pop();
+        if (i === 2) sfx.drum();
+        if (i === 3) {
+          confetti(true);
+          sfx.win();
+        }
       }, at),
     );
     return () => timers.forEach(clearTimeout);
@@ -115,7 +120,6 @@ export default function ResultsHost({
   /** نفس اللعبة مرة ثانية بنفس الإعدادات والفرق */
   onReplay: () => void;
 }) {
-  useEffect(() => sfx.win(), []);
   const w = winnerOf(results);
   const team = (t: TeamId) => teams.find((x) => x.id === t)!;
   const top =
@@ -138,6 +142,13 @@ export default function ResultsHost({
   const restRows = usePodium ? results.players.slice(Math.min(scorers.length, 3), 10) : [];
   // فيه فايز؟ دلّول يرقص والكونفيتي يطلع (المنصة تطلق كونفيتها بنفسها)
   const hasWinner = results.solo ? (results.kind === "mafia" ? results.players.some((p) => p.score > 0) : !!champ) : w === "a" || w === "b";
+  // المنصة تشغّل أصواتها بالتدريج. غيرها: «تا-دا» لو فيه فايز، وهبّة لو تعادل
+  useEffect(() => {
+    if (usePodium) return;
+    if (hasWinner) sfx.win();
+    else sfx.whoosh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <HostShell title={GAME_TITLES[results.kind]}>

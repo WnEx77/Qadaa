@@ -30,6 +30,7 @@ import {
 } from "@/lib/room";
 import LobbyView from "./LobbyView";
 import Dallool from "@/components/Dallool";
+import { sfx } from "@/lib/sound";
 import { useApplyDarkMode } from "@/lib/night-mode";
 import { games as GAME_LIST } from "@/lib/games";
 import GamePicker, { type GameChoice } from "./GamePicker";
@@ -890,6 +891,10 @@ export default function HostApp() {
 
 /** شاشة ٣-٢-١ قبل اللعبة. كل رقم يظهر ثانية وبعدين onTick */
 function Countdown({ n, title, onTick }: { n: number; title: string; onTick: () => void }) {
+  useEffect(() => {
+    if (n === 1) sfx.go();
+    else sfx.count();
+  }, [n]);
   useEffect(() => {
     const t = setTimeout(onTick, 900);
     return () => clearTimeout(t);
