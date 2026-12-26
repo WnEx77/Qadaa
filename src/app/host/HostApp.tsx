@@ -30,6 +30,7 @@ import {
 } from "@/lib/room";
 import LobbyView from "./LobbyView";
 import Dallool from "@/components/Dallool";
+import { games as GAME_LIST } from "@/lib/games";
 import GamePicker, { type GameChoice } from "./GamePicker";
 import FastestHost from "./FastestHost";
 import BoardHost from "./BoardHost";
@@ -160,6 +161,12 @@ export default function HostApp() {
     sessionStorage.setItem(TEAMS_KEY, JSON.stringify({ teams, assign }));
   }, [teams, assign]);
   const [status, setStatus] = useState<RoomState["status"]>("lobby");
+  // عدّ ٣-٢-١ قبل ما تبدأ اللعبة (اللعبة ما تنفتح إلا بعده، عشان مؤقتها ما يمشي)
+  const [intro, setIntro] = useState(0);
+  const play = () => {
+    setIntro(3);
+    setStatus("playing");
+  };
   const [choice, setChoice] = useState<GameChoice | null>(null);
   const [screenOnly, setScreenOnly] = useState(false);
   const [game, setGame] = useState<GameState | null>(null);
@@ -667,11 +674,11 @@ export default function HostApp() {
           setResults(null);
           if (screenOnly) {
             setRoster([]);
-            setStatus("playing");
+            play();
           } else if (needsTeams(c)) setStatus("teams");
           else {
             setRoster(players);
-            setStatus("playing");
+            play();
           }
         }}
       />,
@@ -702,7 +709,7 @@ export default function HostApp() {
         }}
         onStart={() => {
           setRoster(players);
-          setStatus("playing");
+          play();
         }}
         onBack={() => {
           setChoice(null);
@@ -712,6 +719,10 @@ export default function HostApp() {
     );
   }
 
+  if (status === "playing" && intro > 0 && choice) {
+    const g = GAME_LIST.find((x) => x.scene === choice.kind);
+    return wrap(<Countdown key={intro} n={intro} title={g ? `${g.emoji} ${g.name}` : "جاهزين؟"} onTick={() => setIntro((v) => v - 1)} />);
+  }
   if (status === "playing" && choice?.kind === "fastest") {
     return wrap(
       <FastestHost
@@ -833,7 +844,7 @@ export default function HostApp() {
           if (newcomer) setStatus("teams");
           else {
             setRoster(screenOnly ? [] : players);
-            setStatus("playing");
+            play();
           }
         }}
       />,
@@ -861,4 +872,20 @@ export default function HostApp() {
   }
 
   return null;
+}
+
+/** شاشة ٣-٢-١ قبل اللعبة. كل رقم يظهر ثانية وبعدين onTick */
+function Countdown({ n, title, onTick }: { n: number; title: string; onTick: () => void }) {
+  useEffect(() => {
+    const t = setTimeout(onTick, 900);
+    return () => clearTimeout(t);
+  }, [onTick]);
+  const labels = ["", "يلا! 🎉", "٢", "٣"];
+  return (
+    <main className="flex min-h-[80vh] flex-col items-center justify-center gap-6 text-center">
+      <div className="font-display text-4xl opacity-80">{title}</div>
+      <div className="pop-in font-display text-[180px] leading-none text-shemagh">{labels[n]}</div>
+      <div className="text-2xl opacity-70">جهّزوا جوالاتكم 📱</div>
+    </main>
+  );
 }

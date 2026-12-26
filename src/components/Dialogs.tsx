@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import Dallool, { type Mood } from "@/components/Dallool";
+import { isPaused, setPaused } from "@/lib/clock";
 
 /** نوافذ قعدة بدل نوافذ المتصفح (confirm و alert): نفس شكل «تطلعون من اللعبة؟» */
 
@@ -218,12 +219,18 @@ export function DialogHost() {
 /** زر «إنهاء»: يتأكد قبل ما ينهي اللعبة، عشان الضغطة بالغلط ما تضيّعها */
 export function confirmEnd(fn: () => void) {
   return () => {
+    // المؤقت يوقف وهم يقررون، ويرجع يمشي لو كمّلوا
+    const wasPaused = isPaused();
+    setPaused(true);
     void ask({
       title: "ننهي اللعبة؟",
       body: "بتروحون للنتيجة على طول، وما تقدرون ترجعون.",
       yes: "إيه، ننهيها",
       no: "لا، نكمّل",
       danger: true,
-    }).then((ok) => ok && fn());
+    }).then((ok) => {
+      if (!wasPaused) setPaused(false);
+      if (ok) fn();
+    });
   };
 }

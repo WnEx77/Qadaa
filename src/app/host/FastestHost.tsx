@@ -78,6 +78,8 @@ export default function FastestHost({
   const [phase, setPhase] = useState<FastestState["phase"]>("loading");
   const [answeredIds, setAnsweredIds] = useState<string[]>([]);
   const [roundPoints, setRoundPoints] = useState<Record<string, number>>({});
+  // مين اختار وش (يبان تحت كل خيار وقت الكشف)
+  const [picks, setPicks] = useState<Record<number, string[]>>({});
   const [scores, setScores] = useState<Record<string, number>>({});
   const [remaining, setRemaining] = useState(DURATION_MS);
   const [count, setCount] = useState(COUNTDOWN);
@@ -114,6 +116,12 @@ export default function FastestHost({
       } else pts[id] = 0;
     });
     setRoundPoints(pts);
+    const byOption: Record<number, string[]> = {};
+    answers.current.forEach((a, id) => {
+      const p = playersRef.current.find((x) => x.id === id);
+      (byOption[a.option] ??= []).push(p?.emoji ?? "🙂");
+    });
+    setPicks(byOption);
     // للوحة الإدارة: اللي ما جاوب ينحسب غلط
     const seen = Math.max(answers.current.size, playersRef.current.length);
     recordAnswers([{ id: item.id, answers: seen, correct: Object.values(pts).filter((p) => p > 0).length }]);
@@ -356,7 +364,15 @@ export default function FastestHost({
                   >
                     <span className="text-5xl">{st.mark}</span>
                     <span className="font-display text-4xl">{o}</span>
-                    {isCorrect && <span className="ms-auto text-4xl">✅</span>}
+                    <span className="ms-auto flex items-center gap-1">
+                      {phase === "reveal" && picks[i]?.length ? (
+                        <span className="pop-in flex flex-wrap gap-0.5 text-3xl" style={{ animationDelay: "250ms" }}>
+                          {picks[i].slice(0, 8).join("")}
+                          {picks[i].length > 8 && <span className="text-2xl">+{ar(picks[i].length - 8)}</span>}
+                        </span>
+                      ) : null}
+                      {isCorrect && <span className="text-4xl">✅</span>}
+                    </span>
                   </div>
                 );
               })}
@@ -377,9 +393,15 @@ export default function FastestHost({
             <div className="mt-auto flex flex-wrap items-center gap-2">
               <ReportButton questionId={item.id} questionText={item.question} page="fastest" />
               {leaderboard.map((p, i) => (
-                <span key={p.id} className={`rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}>
+                <span
+                  key={p.id}
+                  className={`pop-in rounded-2xl px-4 py-2 text-xl ${i === 0 ? "bg-saffron" : "bg-white"}`}
+                  style={{ animationDelay: `${300 + i * 90}ms` }}
+                >
                   {p.emoji} {p.name} – <b>{ar(p.total)}</b>
-                  {p.round ? <span className="text-cardamom"> +{ar(p.round)}</span> : null}
+                  {p.round ? (
+                    <bdi dir="ltr" className="text-cardamom"> +{ar(p.round)}</bdi>
+                  ) : null}
                 </span>
               ))}
             </div>

@@ -57,6 +57,53 @@ body {
   .wiggle:hover {
     animation: wiggle 0.5s ease-in-out;
   }
+  /* دلّول يرقص لما أحد يفوز */
+  .dance {
+    animation: dance 0.9s ease-in-out infinite;
+    transform-origin: 50% 90%;
+  }
+  /* عمود المنصة يطلع من تحت */
+  .rise {
+    animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+    transform-origin: bottom;
+  }
+  /* «طبول…» تنبض */
+  .drum {
+    animation: drum 0.45s ease-in-out infinite;
+  }
+}
+
+@keyframes dance {
+  0%,
+  100% {
+    rotate: -6deg;
+    translate: 0 0;
+  }
+  50% {
+    rotate: 6deg;
+    translate: 0 -10px;
+  }
+}
+
+@keyframes rise {
+  from {
+    scale: 1 0;
+    opacity: 0;
+  }
+  to {
+    scale: 1 1;
+    opacity: 1;
+  }
+}
+
+@keyframes drum {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.08;
+  }
 }
 
 @keyframes wiggle {
