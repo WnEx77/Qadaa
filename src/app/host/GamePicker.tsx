@@ -10,6 +10,7 @@ import { CHOICES_ONLY, type Category, fetchCategories } from "@/lib/questions";
 import { DEFAULT_TEAMS, type PlayerMeta, ar } from "@/lib/room";
 import { resetSeen, seenCount } from "@/lib/seen";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
+import { groupCategories } from "@/lib/category-groups";
 import {
   GAME_OPTIONS,
   GROUP_TITLES,
@@ -321,6 +322,8 @@ export default function GamePicker({
   const [cats, setCats] = useState<Category[] | null>(null);
   const [error, setError] = useState(false);
   const [mode, setMode] = useState<Mode | null>(null);
+  // فلتر فوق قائمة الألعاب
+  const [filter, setFilter] = useState<"all" | "teams" | "solo" | "fits">("all");
   const [picked, setPicked] = useState<string[]>([]);
   /** كم فئة في لوحة التحدي: ٦ (الأصل) أو ٤ (لعبة أقصر) */
   const [catCount, setCatCount] = useState(6);
@@ -399,10 +402,43 @@ export default function GamePicker({
       {!setup && !mode && <SiteBanner banner={banner} inGame />}
       {!setup && !mode && night && onNight && <NightStrip night={night} onOpen={onNight} />}
 
+      {!setup && !mode && hidden && !screenOnly && (
+        <div role="radiogroup" aria-label="فلتر الألعاب" className="flex flex-wrap gap-2">
+          {(
+            [
+              ["all", "كلها"],
+              ["teams", "👥 فرق"],
+              ["solo", "🧍 كل واحد لحاله"],
+              ["fits", `✅ تناسب ${countAr(players.length, PLAYERS)}`],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={filter === id}
+              onClick={() => setFilter(id)}
+              className={`rounded-full px-5 py-2 font-display text-xl transition ${filter === id ? "bg-coffee text-paper" : "bg-white hover:bg-sand"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {!setup && !mode && hidden && (
         <div className="anim-in grid flex-1 grid-cols-1 content-start gap-5 md:grid-cols-2 xl:grid-cols-4">
           {sortGames(
-            GAMES.filter((g) => (!screenOnly || g.screen) && (admin || !hidden.includes(g.kind))),
+            GAMES.filter((g) => (!screenOnly || g.screen) && (admin || !hidden.includes(g.kind)))
+              .filter((g) =>
+                screenOnly || filter === "all"
+                  ? true
+                  : filter === "teams"
+                    ? g.who.includes("👥")
+                    : filter === "solo"
+                      ? g.who.includes("🧍")
+                      : players.length >= g.min && !(g.kind === "baloot" && players.length > 4),
+              ),
             (g) => g.kind,
             order,
           ).map((g, i) => {
@@ -421,27 +457,27 @@ export default function GamePicker({
                     ? setMode(g.mode)
                     : onChoose({ kind: g.kind } as GameChoice)
                 }
-                className={`pop-in flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:opacity-50 disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
+                className={`pop-in relative flex flex-col items-start gap-2 rounded-[30px] p-4 text-start transition hover:scale-[1.02] hover:ring-4 hover:ring-coffee disabled:opacity-50 disabled:hover:scale-100 ${g.bg} ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <Scene
                   id={g.scene}
                   className="aspect-[16/10] w-full rounded-[22px] ring-4 ring-coffee/10"
                 />
-                <span className="flex flex-wrap items-center gap-2 px-1">
-                  <span className="font-display text-4xl">{g.title}</span>
-                  {badge && (
-                    <span className={`rounded-full px-3 py-1 text-sm font-bold ${badge === "soon" ? "bg-coffee text-paper" : "bg-shemagh text-white"}`}>
-                      {BADGES[badge]}
-                    </span>
-                  )}
-                </span>
+                {/* العلامة بمكان ثابت: ركن البطاقة فوق */}
+                {badge && (
+                  <span className={`absolute end-6 top-6 rounded-full px-3 py-1 text-sm font-bold shadow-md ${badge === "soon" ? "bg-coffee text-paper" : "bg-shemagh text-white"}`}>
+                    {BADGES[badge]}
+                  </span>
+                )}
+                <span className="px-1 font-display text-4xl">{g.title}</span>
                 {off && (
                   <span className="rounded-full bg-coffee px-3 py-1 text-sm font-bold text-paper">
                     🙈 مخفية عن الناس، تشوفها لأنك أدمن
                   </span>
                 )}
-                <span className="px-1 text-lg leading-relaxed">{g.desc}</span>
+                {/* سطرين بس: التفاصيل كاملة في الخطوة اللي بعدها */}
+                <span className="line-clamp-2 px-1 text-lg leading-relaxed" title={g.desc}>{g.desc}</span>
                 <span className="mt-auto px-1 font-medium">
                   {soon
                     ? "⏳ نجهّزها لكم، قريب تنفتح"
@@ -489,15 +525,22 @@ export default function GamePicker({
               highlight
               onClick={() => onChoose({ kind: "fastest", category: null })}
             />
-            {cats.map((c) => (
-              <CategoryCard
-                key={c.id}
-                scene={c.id}
-                label={c.name}
-                onClick={() => onChoose({ kind: "fastest", category: c })}
-              />
-            ))}
           </div>
+          {groupCategories(cats).map((g) => (
+            <div key={g.title} className="flex flex-col gap-3">
+              <h3 className="px-1 font-display text-3xl">{g.title}</h3>
+              <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                {g.items.map((c) => (
+                  <CategoryCard
+                    key={c.id}
+                    scene={c.id}
+                    label={c.name}
+                    onClick={() => onChoose({ kind: "fastest", category: c })}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
         </section>
       )}
 
@@ -529,20 +572,22 @@ export default function GamePicker({
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
-            {cats.filter((c) => !CHOICES_ONLY.has(c.id)).map((c) => {
-              const on = picked.includes(c.id);
-              return (
-                <CategoryCard
-                  key={c.id}
-                  scene={c.id}
-                  label={c.name}
-                  pressed={on}
-                  onClick={() => toggle(c.id)}
-                />
-              );
-            })}
-          </div>
+          {groupCategories(cats.filter((c) => !CHOICES_ONLY.has(c.id))).map((g) => (
+            <div key={g.title} className="flex flex-col gap-3">
+              <h3 className="px-1 font-display text-3xl">{g.title}</h3>
+              <div className="grid grid-cols-2 gap-5 lg:grid-cols-3 xl:grid-cols-4">
+                {g.items.map((c) => (
+                  <CategoryCard
+                    key={c.id}
+                    scene={c.id}
+                    label={c.name}
+                    pressed={picked.includes(c.id)}
+                    onClick={() => toggle(c.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
           {/* شريط ثابت تحت: العداد والأزرار يبانون دايم مهما نزلتوا */}
           <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-[24px] bg-paper/90 p-3 shadow-[0_8px_30px_rgba(59,36,24,0.18)] backdrop-blur">
             <span className="px-2 font-display text-2xl">

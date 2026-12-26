@@ -25,16 +25,16 @@ export async function gameSettings(): Promise<GameSettings> {
   cacheTag(GAMES_TAG);
   cacheLife("hours");
   try {
-    const { data, error } = await supabase().from("game_settings").select("kind, hidden, sort, badge");
+    const { data, error } = await supabase().from("game_settings").select("kind, hidden, sort, badge, badge_at");
     if (error) return { hidden: [], order: [], badges: {} };
-    const rows = (data ?? []) as { kind: string; hidden: boolean; sort: number | null; badge: Badge | null }[];
+    const rows = (data ?? []) as { kind: string; hidden: boolean; sort: number | null; badge: Badge | null; badge_at: string | null }[];
     return {
       hidden: rows.filter((r) => r.hidden).map((r) => r.kind),
       order: rows
         .filter((r) => r.sort !== null)
         .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
         .map((r) => r.kind),
-      badges: Object.fromEntries(rows.filter((r) => r.badge).map((r) => [r.kind, r.badge as Badge])),
+      badges: Object.fromEntries(rows.filter((r) => r.badge && !badgeExpired(r.badge, r.badge_at)).map((r) => [r.kind, r.badge as Badge])),
     };
   } catch {
     return { hidden: [], order: [], badges: {} };
@@ -59,3 +59,9 @@ export async function siteBanner(): Promise<Banner | null> {
   }
 }
 
+
+/** علامة «جديدة» تختفي بروحها بعد ٣٠ يوم من وضعها («قريباً» تبقى لين تنشال) */
+export function badgeExpired(badge: string | null, at: string | null): boolean {
+  if (badge !== "new" || !at) return false;
+  return Date.now() - new Date(at).getTime() > 30 * 24 * 3600_000;
+}

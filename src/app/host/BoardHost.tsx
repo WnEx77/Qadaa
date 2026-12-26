@@ -438,9 +438,8 @@ export default function BoardHost({
             ))}
           </div>
 
-          <section className="flex flex-1 flex-col gap-3 rounded-[28px] bg-white p-4">
+          <section className={`flex flex-col gap-3 rounded-[28px] p-4 ${mine.length > 0 ? "flex-1 bg-white" : ""}`}>
             {mine.length > 0 && <h2 className="px-1 font-display text-2xl leading-tight">وسائل {teamName(turn)}</h2>}
-            {mine.length === 0 && phase !== "choose" && <p className="px-1 text-[15px] opacity-70">ما عندهم وسائل</p>}
             {phase !== "choose" &&
               mine.map((x) => {
                 const st = stateOf(x.id);
@@ -554,7 +553,7 @@ export default function BoardHost({
                       <div className="h-[clamp(64px,10dvh,112px)] w-full flex-none overflow-hidden rounded-t-[18px]">
                         <Scene id={c.id} className="block h-full w-full" />
                       </div>
-                      <span className="truncate px-2 py-1.5 text-center font-display text-[17px] xl:text-[19px] leading-tight text-paper">
+                      <span className="line-clamp-2 flex min-h-[2.6em] items-center justify-center px-2 py-1.5 text-center font-display text-[17px] xl:text-[19px] leading-tight text-paper">
                         {c.name}
                       </span>
                     </div>
@@ -751,6 +750,7 @@ function TeamCard({
   onAdjust: (d: number) => void;
 }) {
   const mine = HELPERS.filter((x) => helpers[x.id] !== undefined);
+  const [fixing, setFixing] = useState(false);
   return (
     <div
       className={`relative flex flex-col gap-1 rounded-[24px] px-5 py-3 transition ${id === "a" ? "bg-saffron" : "bg-mint"} ${
@@ -766,9 +766,7 @@ function TeamCard({
         <span className="truncate font-display text-[26px] leading-tight">
           {team.emoji} {team.name}
         </span>
-        <span key={score} className="pop-in font-display text-[40px] leading-none" dir="ltr">
-          {ar(score)}
-        </span>
+        <CountUp value={score} className="font-display text-[56px] leading-none" />
       </div>
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5" aria-label="الوسائل الباقية">
@@ -778,23 +776,36 @@ function TeamCard({
             </span>
           ))}
         </div>
-        {/* تعديل يدوي لو انحسبت لفريق غلط */}
-        <div className="flex flex-none gap-1">
+        {/* تعديل يدوي لو انحسبت لفريق غلط: مخفي ورا ⋯ عشان ما يزحم الشاشة */}
+        <div className="flex flex-none items-center gap-1">
+          {fixing && (
+            <>
+              <button
+                type="button"
+                onClick={() => onAdjust(-100)}
+                aria-label={`نقص ١٠٠ من ${team.name}`}
+                className="pop-in rounded-full bg-white/70 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
+              >
+                −١٠٠
+              </button>
+              <button
+                type="button"
+                onClick={() => onAdjust(100)}
+                aria-label={`زد ١٠٠ لـ${team.name}`}
+                className="pop-in rounded-full bg-white/70 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
+              >
+                +١٠٠
+              </button>
+            </>
+          )}
           <button
             type="button"
-            onClick={() => onAdjust(-100)}
-            aria-label={`نقص ١٠٠ من ${team.name}`}
-            className="rounded-full bg-white/70 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
+            onClick={() => setFixing((v) => !v)}
+            aria-label={fixing ? "خلاص" : `تعديل نقاط ${team.name}`}
+            title="تعديل النقاط"
+            className="rounded-full bg-white/50 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
           >
-            −١٠٠
-          </button>
-          <button
-            type="button"
-            onClick={() => onAdjust(100)}
-            aria-label={`زد ١٠٠ لـ${team.name}`}
-            className="rounded-full bg-white/70 px-2.5 py-0.5 text-[15px] font-bold transition hover:bg-white"
-          >
-            +١٠٠
+            {fixing ? "✓" : "⋯"}
           </button>
         </div>
       </div>
@@ -918,6 +929,37 @@ function Countdown({ seconds, total }: { seconds: number; total: number }) {
       <span className={`font-display text-xl ${done ? "text-shemagh" : ""}`}>
         {done ? "⏰" : ar(seconds)}
       </span>
+    </span>
+  );
+}
+
+/** رقم يعدّ لين يوصل للقيمة الجديدة (نقاط الفريق) */
+function CountUp({ value, className }: { value: number; className?: string }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const t0 = performance.now();
+    const dur = reduce ? 0 : 700;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = dur ? Math.min((t - t0) / dur, 1) : 1;
+      const eased = 1 - (1 - k) ** 3;
+      setShown(Math.round(start + (value - start) * eased));
+      if (k < 1) raf = requestAnimationFrame(step);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(raf);
+      from.current = value;
+    };
+  }, [value]);
+  return (
+    <span className={`${className ?? ""} ${shown !== value ? "scale-110" : ""} inline-block transition-transform`} dir="ltr">
+      {ar(shown)}
     </span>
   );
 }

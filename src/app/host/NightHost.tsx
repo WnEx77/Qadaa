@@ -126,6 +126,13 @@ export function NightStrip({ night, onOpen }: { night: NightSummary; onOpen: () 
       <span className="text-[15px] opacity-80">
         {night.games === 1 ? "لعبة وحدة" : `${ar(night.games)} ألعاب`}
       </span>
+      <span
+        className="cursor-help rounded-full bg-paper/15 px-2 text-[15px]"
+        title="كل لعبة توزّع نقاط على حسب المركز: الأول ياخذ ٥ والأخير ١، والمتعادلين يتقاسمون. ومجموعها يحدد بطل السهرة."
+        aria-label="كيف تنحسب نقاط السهرة"
+      >
+        ℹ️ الأول ٥ نقاط… والأخير ١
+      </span>
       <span className="flex flex-wrap gap-2">
         {top.map((p, i) => (
           <span key={p.key} className="rounded-full bg-paper/15 px-3 py-1 text-lg">

@@ -149,6 +149,7 @@ export default function HostApp() {
   const [origin] = useState(() => window.location.origin);
   const [conn, setConn] = useState<Conn>("connecting");
   const [present, setPresent] = useState<PlayerPresence[]>([]);
+  const joinOrderRef = useRef(new Map<string, number>());
   // إقفال الغرفة تلقائياً لو ما فيه نشاط (IDLE_CLOSE): آخر نشاط، وحالة التنبيه
   const activityRef = useRef(0); // يتعبّى أول ما تفتح الصفحة (تأثير status تحت)
   const [idle, setIdle] = useState<{ warn: boolean; left: number } | null>(null);
@@ -254,7 +255,15 @@ export default function HostApp() {
       const all = flattenPresence(
         ch.presenceState<Meta>() as unknown as Record<string, Meta[]>,
       );
-      const list = all.filter((m): m is PlayerPresence => m.role === "player");
+      // ترتيب الدخول: أول من دخل أول (الاتصال ما يضمن الترتيب)
+      const order = joinOrderRef.current;
+      const list = all
+        .filter((m): m is PlayerPresence => m.role === "player")
+        .map((m) => {
+          if (!order.has(m.id)) order.set(m.id, order.size);
+          return m;
+        })
+        .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
       // نشاط بس لو أحد دخل أو طلع فعلاً (مو كل تحديث للاتصال)
       const ids = list.map((m) => m.id).sort().join(",");
       if (ids !== presentIdsRef.current) {
@@ -580,7 +589,10 @@ export default function HostApp() {
     <LeaveGuard value={guard}>
       <PauseCtl value={pauseCtl}>
         <div className="flex">
-          <div className="min-w-0 flex-1 overflow-x-clip">{el}</div>
+          {/* كل خطوة (الانتظار، الاختيار، الفرق، اللعبة، النتيجة) تدخل بحركة خفيفة */}
+          <div key={`${status}-${intro > 0 ? "intro" : ""}`} className="anim-in min-w-0 flex-1 overflow-x-clip">
+            {el}
+          </div>
           {lab && <TestLab code={code} pin={pin} />}
         </div>
         {paywall && <Paywall game={paywall} onClose={() => setPaywall(null)} />}

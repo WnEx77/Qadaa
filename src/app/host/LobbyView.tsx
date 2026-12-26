@@ -157,7 +157,7 @@ export default function LobbyView({
               {players.map((p) => (
                 <div
                   key={p.id}
-                  className="pop-in flex w-24 flex-col items-center gap-2"
+                  className="drop-in flex w-24 flex-col items-center gap-2"
                 >
                   <div className="relative grid h-[88px] w-[88px] place-items-center rounded-full bg-white text-[44px] shadow-[0_4px_0_var(--color-sand)]">
                     {p.emoji}

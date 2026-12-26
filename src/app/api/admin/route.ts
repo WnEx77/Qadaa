@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidateTag } from "next/cache";
-import { BANNER_TAG, GAMES_TAG } from "@/lib/hidden-games";
+import { BANNER_TAG, GAMES_TAG, badgeExpired } from "@/lib/hidden-games";
 import { OUTSIDER_CATEGORIES } from "@/lib/words";
 import { inBounds, mapOf } from "@/lib/geo";
 import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
@@ -620,7 +620,7 @@ export const POST = handler(async (req) => {
     }
     // إخفاء وإظهار الألعاب للناس
     case "games-list": {
-      const { data, error } = await db.from("game_settings").select("kind, hidden, sort, badge");
+      const { data, error } = await db.from("game_settings").select("kind, hidden, sort, badge, badge_at");
       if (error) throw new HttpError(500, error.message);
       const rows = data ?? [];
       return {
@@ -629,7 +629,7 @@ export const POST = handler(async (req) => {
           .filter((r) => r.sort !== null)
           .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
           .map((r) => r.kind),
-        badges: Object.fromEntries(rows.filter((r) => r.badge).map((r) => [r.kind, r.badge])),
+        badges: Object.fromEntries(rows.filter((r) => r.badge && !badgeExpired(r.badge, r.badge_at)).map((r) => [r.kind, r.badge])),
       };
     }
     case "game-order": {
@@ -646,7 +646,7 @@ export const POST = handler(async (req) => {
       const kind = String(body.kind ?? "");
       if (!/^[a-z0-9-]{2,30}$/.test(kind)) throw new HttpError(400, "اللعبة غلط");
       const badge = body.badge === "new" || body.badge === "soon" ? body.badge : null;
-      const { error } = await db.from("game_settings").upsert({ kind, badge, updated_at: new Date().toISOString() });
+      const { error } = await db.from("game_settings").upsert({ kind, badge, badge_at: badge ? new Date().toISOString() : null, updated_at: new Date().toISOString() });
       if (error) throw new HttpError(500, error.message);
       revalidateTag(GAMES_TAG, { expire: 0 });
       return { ok: true };

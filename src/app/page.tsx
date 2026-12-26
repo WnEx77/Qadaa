@@ -79,19 +79,20 @@ export default async function Home() {
               const body = (
                 <>
                   <Scene id={g.scene} label={g.name} className={`mb-1 aspect-[16/10] w-full rounded-[24px] ${soon ? "grayscale-[60%]" : ""}`} />
+                  {/* العلامة بمكان ثابت: ركن البطاقة فوق */}
+                  {badge && (
+                    <span className={`absolute end-6 top-6 rounded-full px-3 py-1 text-sm font-bold shadow-md ${soon ? "bg-coffee text-paper" : "bg-shemagh text-white"}`}>
+                      {BADGES[badge]}
+                    </span>
+                  )}
                   <div className="flex flex-wrap items-center gap-2 px-2">
                     <h3 className={`font-display text-4xl ${g.slug === "daily" ? "text-saffron" : ""}`}>{g.name}</h3>
-                    {badge && (
-                      <span className={`rounded-full px-3 py-1 text-sm font-bold ${soon ? "bg-coffee text-paper" : "bg-shemagh text-white"}`}>
-                        {BADGES[badge]}
-                      </span>
-                    )}
                   </div>
                   <p className="px-2 leading-relaxed">{g.description}</p>
                   <span className="px-2 text-[15px] font-medium">{soon ? "⏳ نجهّزها لكم، قريب تنفتح" : g.players}</span>
                 </>
               );
-              const cls = `flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 ${g.bg} ${g.text ?? ""} ${g.tilt}`;
+              const cls = `relative flex flex-col gap-2.5 rounded-[32px] p-4 pb-6 ${g.bg} ${g.text ?? ""} ${g.tilt}`;
               return soon ? (
                 <div key={g.slug} className={`${cls} opacity-80`} aria-disabled="true">
                   {body}
