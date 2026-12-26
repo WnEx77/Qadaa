@@ -38,7 +38,7 @@ export async function Header() {
           )}
           {!hidden.includes("duel") && (
             <Link href="/duel" className="hover:text-shemagh">
-              واحد ضد واحد ⚔️
+              العب مع دلّول 🤖
             </Link>
           )}
           <Link href="/how" className="hover:text-shemagh">

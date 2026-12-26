@@ -145,7 +145,7 @@ export default function AuthButton() {
             className="rounded-[14px] px-3 py-2 hover:bg-sand"
             onClick={() => setOpen(false)}
           >
-            ⚔️ واحد ضد واحد
+            🤖 العب مع دلّول
           </Link>
           <button
             type="button"

@@ -29,6 +29,12 @@ export const gameTitle = (k: DuelGame | null) => DUEL_GAMES.find((g) => g.kind =
 
 export const BOT_NAMES: Record<BotLevel, string> = { 1: "سهل", 2: "متوسط", 3: "صعب" };
 
+/**
+ * اللعب ضد ناس عشوائيين: مطفي لين يكثر المستخدمين (ما نبي أحد ينتظر خصم ما يجي).
+ * الحين الصفحة «طفشان؟ العب مع دلّول»: ضد الكمبيوتر بس. نرجّعها بتغيير هذا لـ true.
+ */
+export const DUEL_ONLINE = false;
+
 /** التصويت على اللعبة */
 export const VOTE_MS = 15_000;
 /** بعدها يطلع زر «العب ضد دلّول» */

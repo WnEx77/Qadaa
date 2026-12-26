@@ -3,6 +3,7 @@
 import { countAr, SECS } from "@/lib/room";
 import { useEffect, useState } from "react";
 import Dallool from "@/components/Dallool";
+import { DUEL_ONLINE } from "@/lib/duel";
 import { useAccount } from "@/components/SignInGate";
 import QuestionImage from "@/components/QuestionImage";
 import SaudiMap, { Pin, Star, fullView } from "@/components/SaudiMap";
@@ -195,7 +196,7 @@ function Left({ opp, onNewOpponent, onBot, onHome }: { opp: DuelPlayer; onNewOpp
         🤖 كمّل ضد دلّول
       </button>
       <button type="button" onClick={onNewOpponent} className="h-14 w-full rounded-[20px] bg-shemagh font-display text-2xl text-white">
-        🎲 خصم جديد
+        {DUEL_ONLINE ? "🎲 خصم جديد" : "🎚️ غيّر مستوى دلّول"}
       </button>
       <button type="button" onClick={onHome} className="opacity-70">
         رجوع
@@ -231,7 +232,7 @@ function Over({ api, onNewOpponent, onHome }: { api: MatchApi; onNewOpponent: ()
         </button>
       )}
       <button type="button" onClick={onNewOpponent} className="h-14 w-full rounded-[20px] bg-shemagh font-display text-2xl text-white">
-        🎲 خصم جديد
+        {DUEL_ONLINE ? "🎲 خصم جديد" : "🎚️ غيّر مستوى دلّول"}
       </button>
       <button type="button" onClick={onHome} className="opacity-70">
         رجوع

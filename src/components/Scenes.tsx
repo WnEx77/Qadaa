@@ -407,7 +407,7 @@ const scenes: Record<string, React.ReactNode> = {
         </g>
       </g>
       <text x="160" y="186" textAnchor="middle" fontFamily="QDots, QNums, Lalezar" fontSize="34" fill={C.paper} stroke={INK} strokeWidth="5" paintOrder="stroke">
-        {ar(1)} ضد {ar(1)}
+        ضد دلّول
       </text>
       <D x={8} y={52} w={104} mood="happy" />
       <g transform="translate(320 0) scale(-1 1)">

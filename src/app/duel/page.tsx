@@ -4,15 +4,15 @@ import SignInGate from "@/components/SignInGate";
 import DuelApp from "./DuelApp";
 
 export const metadata: Metadata = {
-  title: "قعدة | واحد ضد واحد",
-  description: "العب ضد شخص عشوائي أو ضد دلّول، كل واحد من جواله.",
+  title: "قعدة | طفشان؟ العب مع دلّول",
+  description: "العب من جوالك ضد دلّول (الكمبيوتر) بثلاث مستويات: سهل ومتوسط وصعب.",
 };
 
 export default function DuelPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <Header />
-      <SignInGate title="سجّل دخولك عشان تلعب واحد ضد واحد" body="اللعب ضد ناس ما تعرفهم يحتاج حساب، عشان نحافظ على اللعب نظيف.">
+      <SignInGate title="سجّل دخولك عشان تلعب مع دلّول" body="عشان دلّول يعرف اسمك 😄 وتقدر تلعب من أي جوال.">
         <DuelApp />
       </SignInGate>
     </div>

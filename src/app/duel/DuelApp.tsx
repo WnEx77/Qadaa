@@ -6,7 +6,7 @@ import Dallool from "@/components/Dallool";
 import { useAccount } from "@/components/SignInGate";
 import {
   type BotLevel,
-  BOT_NAMES,
+  BOT_NAMES, DUEL_ONLINE,
   type DuelAction,
   type DuelPlayer,
   type DuelState,
@@ -82,7 +82,7 @@ export default function DuelApp() {
 
   return (
     <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-4 px-4 pb-8">
-      {mode === "home" && <Home me={me} onSearch={() => setMode("search")} onBot={playBot} />}
+      {mode === "home" && (DUEL_ONLINE ? <Home me={me} onSearch={() => setMode("search")} onBot={playBot} /> : <BotHome me={me} onBot={playBot} />)}
       {mode === "search" && (
         <Search
           me={me}
@@ -101,7 +101,7 @@ export default function DuelApp() {
           found={found}
           onNewOpponent={() => {
             setFound(null);
-            setMode("search");
+            setMode(DUEL_ONLINE ? "search" : "home");
           }}
           onBot={playBot}
           onHome={() => {
@@ -136,6 +136,41 @@ function Home({ me, onSearch, onBot }: { me: Me; onSearch: () => void; onBot: (l
         🔎 دوّر لي خصم
       </button>
       <BotButtons onBot={onBot} />
+    </div>
+  );
+}
+
+/** «طفشان؟ العب مع دلّول»: ضد الكمبيوتر بس (لين يرجع اللعب ضد الناس) */
+function BotHome({ me, onBot }: { me: Me; onBot: (l: BotLevel) => void }) {
+  const looks: Record<BotLevel, string> = { 1: "bg-mint", 2: "bg-saffron", 3: "bg-rose" };
+  const notes: Record<BotLevel, string> = { 1: "يغلط كثير 😅", 2: "يعطيك تحدي", 3: "ما يرحم 😤" };
+  return (
+    <div className="anim-in flex flex-1 flex-col items-center justify-center gap-5 text-center">
+      <Dallool mood="happy" className="h-[200px] w-[170px]" />
+      <h1 className="font-display text-5xl leading-tight">طفشان؟ العب مع دلّول</h1>
+      <p className="text-lg leading-relaxed">
+        من جوالك بس، بدون تلفزيون ولا ربع. تختارون اللعبة بالتصويت من {DUEL_GAMES.filter((g) => !g.adminOnly).length.toLocaleString("ar-SA")} ألعاب، والأعلى نقاط يكسب.
+      </p>
+      <p className="rounded-full bg-white px-4 py-2 text-lg">
+        تلعب باسم: {me.emoji} <b>{me.name}</b>
+      </p>
+      <p className="font-bold">اختار مستوى دلّول:</p>
+      <div className="flex w-full flex-col gap-3">
+        {([1, 2, 3] as BotLevel[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            onClick={() => {
+              sfx.pop();
+              onBot(l);
+            }}
+            className={`flex h-16 items-center justify-between rounded-[22px] px-6 text-start ${looks[l]}`}
+          >
+            <span className="font-display text-3xl">{BOT_NAMES[l]}</span>
+            <span className="text-lg">{notes[l]}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
