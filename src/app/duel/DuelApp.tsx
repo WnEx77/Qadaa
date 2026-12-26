@@ -149,7 +149,7 @@ function BotHome({ me, onBot }: { me: Me; onBot: (l: BotLevel) => void }) {
       <Dallool mood="happy" className="h-[200px] w-[170px]" />
       <h1 className="font-display text-5xl leading-tight">طفشان؟ العب مع دلّول</h1>
       <p className="text-lg leading-relaxed">
-        من جوالك بس، بدون تلفزيون ولا ربع. تختارون اللعبة بالتصويت من {DUEL_GAMES.filter((g) => !g.adminOnly).length.toLocaleString("ar-SA")} ألعاب، والأعلى نقاط يكسب.
+        من جوالك بس، بدون تلفزيون ولا ربع. تختارون اللعبة بالتصويت، والأعلى نقاط يكسب.
       </p>
       <p className="rounded-full bg-white px-4 py-2 text-lg">
         تلعب باسم: {me.emoji} <b>{me.name}</b>
