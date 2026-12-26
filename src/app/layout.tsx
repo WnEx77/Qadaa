@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DialogHost } from "@/components/Dialogs";
 import AuthToasts from "@/components/AuthToasts";
+import InstallApp from "@/components/InstallApp";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
 import { ReportModal } from "@/components/ReportButton";
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ReportModal />
         <DialogHost />
         <AuthToasts />
+        <InstallApp />
         <Analytics />
       </body>
     </html>
