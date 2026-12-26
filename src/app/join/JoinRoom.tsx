@@ -8,6 +8,7 @@ import { browser } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import Dallool from "@/components/Dallool";
+import { useApplyDarkMode } from "@/lib/night-mode";
 import {
   BoardPlayer,
   CodenamesPlayer,
@@ -180,6 +181,7 @@ function EditProfile({
 }
 
 export default function JoinRoom() {
+  useApplyDarkMode();
   use(browser("الاسم والصورة ينحفظون في المتصفح."));
   const params = useSearchParams();
   const [profile] = useState(savedProfile);

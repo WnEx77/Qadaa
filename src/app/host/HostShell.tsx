@@ -1,6 +1,7 @@
 "use client";
 
 import { useDialogOpen } from "@/components/Dialogs";
+import { setDark, useDarkMode } from "@/lib/night-mode";
 
 import { createContext, use, useEffect, useState } from "react";
 import Link from "next/link";
@@ -61,6 +62,7 @@ export default function HostShell({
         {children}
       </div>
       <SoundToggle />
+      <DarkToggle />
     </div>
   );
 }
@@ -198,6 +200,22 @@ function HomeLink() {
 }
 
 /** زر الصوت: يبان بزاوية الشاشة */
+/** زر الوضع الداكن (جنب زر الصوت) */
+export function DarkToggle({ className = "fixed bottom-4 end-[72px] z-40" }: { className?: string }) {
+  const dark = useDarkMode();
+  return (
+    <button
+      type="button"
+      onClick={() => setDark(!dark)}
+      className={`grid h-12 w-12 place-items-center rounded-full bg-white text-2xl shadow-md hover:scale-105 ${className}`}
+      aria-label={dark ? "الوضع الفاتح" : "الوضع الداكن"}
+      title={dark ? "الوضع الفاتح" : "الوضع الداكن (أريح بالليل)"}
+    >
+      {dark ? "☀️" : "🌙"}
+    </button>
+  );
+}
+
 function SoundToggle() {
   const [on, setOn] = useState(soundEnabled);
   return (

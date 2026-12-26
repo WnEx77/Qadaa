@@ -32,6 +32,36 @@
   --font-sans: "QDots", "Rubik", system-ui, sans-serif;
 }
 
+/* ───── الوضع الداكن («وضع السهرة»): شاشة المضيف والجوالات بس ─────
+   نقلب ألوان الخلفية والكلام، والبطاقات البيضاء تصير داكنة.
+   الأصفر يبقى أصفر، فاللي داخله يرجع للألوان الفاتحة عشان الكلام ينقرا */
+html.night {
+  color-scheme: dark;
+  --color-paper: #1d1411;
+  --color-coffee: #f7ead8;
+  --color-sand: #3a2b22;
+  --color-mint: #1f3d27;
+  --color-rose: #47212a;
+}
+html.night .bg-white {
+  background-color: #2b1f19;
+}
+html.night [class*="bg-white/"] {
+  background-color: rgb(255 255 255 / 0.08);
+}
+html.night .bg-saffron,
+html.night .bg-saffron\/90,
+html.night [class*="bg-saffron/"] {
+  --color-paper: #fff6e9;
+  --color-coffee: #3b2418;
+  --color-sand: #f3e6d1;
+  color: #3b2418;
+}
+html.night .bg-saffron .bg-white,
+html.night .bg-saffron [class*="bg-white/"] {
+  background-color: rgb(255 255 255 / 0.6);
+}
+
 html {
   /* مكان شريط التمرير محجوز دايم: عشان الهيدر ما يتحرك بين الصفحات */
   scrollbar-gutter: stable;

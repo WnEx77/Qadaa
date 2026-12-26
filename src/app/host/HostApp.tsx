@@ -30,6 +30,7 @@ import {
 } from "@/lib/room";
 import LobbyView from "./LobbyView";
 import Dallool from "@/components/Dallool";
+import { useApplyDarkMode } from "@/lib/night-mode";
 import { games as GAME_LIST } from "@/lib/games";
 import GamePicker, { type GameChoice } from "./GamePicker";
 import FastestHost from "./FastestHost";
@@ -125,6 +126,7 @@ export type HostContext = {
 export default function HostApp() {
   use(browser("رمز الغرفة ينولد وينحفظ في المتصفح."));
   const [{ code, pin }] = useState(loadOrCreateRoom);
+  useApplyDarkMode();
   // وضع التجربة: /host?lab=1 للإدارة بس، مع لاعبين افتراضيين
   const { admin } = useAccount();
   const [labAsked] = useState(
