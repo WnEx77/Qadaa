@@ -7,6 +7,7 @@ import { HttpError, adminDb, adminFrom, handler } from "@/lib/server";
 import { type NewQuestion, validateQuestion } from "@/lib/qvalidate";
 import { placeThumbs, searchPlaces } from "@/lib/places";
 import { BULK, type BulkSet, cleanRow, toSheetRow, uniqueKey } from "@/lib/bulk";
+import { adminEmails, sendReport, weeklyReport } from "@/lib/weekly-report";
 
 type Body = Record<string, unknown> & { action?: string };
 
@@ -126,6 +127,20 @@ export const POST = handler(async (req) => {
   switch (body.action) {
     case "stats":
       return stats(db);
+
+    // التقرير الأسبوعي: معاينة، أو إرسال الحين لإيميلات الإدارة
+    case "weekly-report": {
+      const r = await weeklyReport(db);
+      if (body.send === true) {
+        try {
+          const sent = await sendReport(r);
+          return { sent: true, to: sent.to };
+        } catch (e) {
+          throw new HttpError(400, e instanceof Error ? e.message : "ما انرسل");
+        }
+      }
+      return { html: r.html, subject: r.subject, to: adminEmails().length, ready: !!process.env.RESEND_API_KEY && !!process.env.CRON_SECRET };
+    }
 
     /* ——— الأسئلة ——— */
     case "q-search": {

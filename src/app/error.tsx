@@ -9,6 +9,14 @@ import { SUPPORT_EMAIL } from "@/lib/games";
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    // نسجّل الخطأ عشان يطلع في التقرير الأسبوعي للإدارة
+    const message = error instanceof globalThis.Error ? `${error.name}: ${error.message}` : String(error);
+    fetch("/api/errors", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: message.slice(0, 500), page: location.pathname }),
+      keepalive: true,
+    }).catch(() => {});
   }, [error]);
 
   return (

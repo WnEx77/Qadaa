@@ -362,6 +362,55 @@ function StatCard({
 
 const missing = "شغّل update-phase10.sql";
 
+/** التقرير الأسبوعي اللي يوصل الإيميل كل أحد: معاينة وإرسال يدوي */
+function WeeklyReport() {
+  const [view, setView] = useState<{ html: string; subject: string; to: number; ready: boolean } | null>(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (send: boolean) => {
+    setBusy(true);
+    setMsg("");
+    try {
+      if (send) {
+        const r = await admin<{ to: number }>("weekly-report", { send: true });
+        setMsg(`✅ انرسل لـ ${ar(r.to)} إيميل`);
+      } else setView(await admin("weekly-report"));
+    } catch (e) {
+      setMsg(`⚠️ ${e instanceof Error ? e.message : "ما زبط"}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-[20px] bg-white p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="me-auto">
+          <div className="font-display text-xl">📧 التقرير الأسبوعي</div>
+          <div className="text-sm opacity-70">يوصل إيميلات الإدارة كل أحد ٩ الصبح: ملخص آخر ٧ أيام.</div>
+        </div>
+        <button type="button" disabled={busy} onClick={() => (view ? setView(null) : run(false))} className="rounded-[14px] bg-paper px-4 py-2 font-bold disabled:opacity-50">
+          {view ? "سكّر المعاينة" : "👀 شوف تقرير هالأسبوع"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => run(true)} className="rounded-[14px] bg-shemagh px-4 py-2 font-bold text-white disabled:opacity-50">
+          📨 أرسله الحين
+        </button>
+      </div>
+      {msg && <div className="mt-2 text-sm font-bold">{msg}</div>}
+      {view && (
+        <div className="mt-3">
+          {!view.ready && (
+            <div className="mb-2 rounded-[12px] bg-saffron/40 px-3 py-2 text-sm">
+              الإرسال التلقائي ما يشتغل للحين: لازم RESEND_API_KEY و CRON_SECRET في إعدادات Vercel.
+            </div>
+          )}
+          <div className="mb-1 text-sm opacity-70">{view.subject}</div>
+          <iframe title="التقرير" srcDoc={view.html} sandbox="" className="h-[640px] w-full rounded-[14px] border border-black/10" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Overview({ stats }: { stats: Stats }) {
   const { questions, hosts, sessions, feedback, categories } = stats;
   const maxDay = Math.max(1, ...(sessions?.daily.map((d) => d.games) ?? [1]));
@@ -372,6 +421,7 @@ function Overview({ stats }: { stats: Stats }) {
 
   return (
     <div className="anim-in flex flex-col gap-6">
+      <WeeklyReport />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="❓ الأسئلة المفعّلة"

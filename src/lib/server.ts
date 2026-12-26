@@ -69,6 +69,16 @@ export function adminDb(): SupabaseClient {
   return db;
 }
 
+/** يحفظ الخطأ في site_errors عشان يطلع في التقرير الأسبوعي. ما يرمي خطأ أبداً */
+export async function logError(source: "server" | "client", place: string, message: string) {
+  try {
+    if (!SECRET) return;
+    await adminDb().from("site_errors").insert({ source, place: place.slice(0, 200), message: message.slice(0, 500) });
+  } catch {
+    // لو فشل الحفظ نفسه ما نسوي شي
+  }
+}
+
 /** يلف الدالة: يرجّع JSON، ويحوّل الأخطاء لرسالة واضحة */
 export function handler(fn: (req: Request) => Promise<unknown>) {
   return async (req: Request) => {
@@ -77,7 +87,10 @@ export function handler(fn: (req: Request) => Promise<unknown>) {
     } catch (e) {
       const status = e instanceof HttpError ? e.status : 500;
       const error = e instanceof Error ? e.message : "صار خطأ";
-      if (status === 500) console.error(e);
+      if (status === 500) {
+        console.error(e);
+        await logError("server", new URL(req.url).pathname, error);
+      }
       return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
     }
   };
