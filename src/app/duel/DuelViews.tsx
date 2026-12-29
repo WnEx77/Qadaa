@@ -446,7 +446,8 @@ function Emoji({ api, reveal }: { api: MatchApi; reveal: boolean }) {
           <SendBox placeholder="جوابك…" button="أرسل" max={40} onSend={(t) => api.act({ type: "answer", round: s.round, value: t })} />
         ))}
       {!reveal && !mineSolved && flash && <p className="pop-in text-center text-lg font-bold">{flash.text}</p>}
-      {!reveal && theirs && <p className="text-center text-lg">🏁 {api.opp.name} حلّها!{!mineSolved && " باقي لك ١٠ ثواني"}</p>}
+      {!reveal && theirs && <p className="text-center text-lg">🏁 {api.opp.name} حلّها!{!mineSolved && !api.opp.bot && " باقي لك ١٠ ثواني"}</p>}
+      {!reveal && !mineSolved && api.opp.bot && <SkipButton onSkip={() => api.act({ type: "skip", round: s.round })} label="ما عرفتها ⏭️" />}
       {reveal && (
         <div className="flex flex-col gap-2 text-center">
           <p className="font-display text-4xl text-cardamom">{pub.answer}</p>
@@ -463,6 +464,14 @@ function Emoji({ api, reveal }: { api: MatchApi; reveal: boolean }) {
   );
 }
 
+function SkipButton({ onSkip, label }: { onSkip: () => void; label: string }) {
+  return (
+    <button type="button" onClick={onSkip} className="self-center rounded-full bg-sand px-5 py-2 font-bold">
+      {label}
+    </button>
+  );
+}
+
 function Swatch({ c, label }: { c: Hsb | null | undefined; label: string }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-1">
@@ -476,7 +485,7 @@ function Color({ api, reveal, iDone, now }: { api: MatchApi; reveal: boolean; iD
   const s = api.state!;
   const pub = s.pub!;
   if (pub.kind !== "color") return null;
-  const startedAt = (s.endsAt ?? now) - ROUND_MS.color;
+  const startedAt = s.roundAt ?? (s.endsAt ?? now) - ROUND_MS.color;
   const showing = !reveal && now < startedAt + COLOR_SHOW_MS;
   if (showing)
     return (
@@ -552,6 +561,7 @@ function Top10({ api, reveal }: { api: MatchApi; reveal: boolean }) {
         </p>
       )}
       {!reveal && (myTurn ? <SendBox key={`${s.round}-${pub.slots.filter(Boolean).length}-${pub.strikes[api.me.id] ?? 0}`} placeholder="جوابك…" button="أرسل" max={40} onSend={(t) => api.act({ type: "answer", round: s.round, value: t })} /> : null)}
+      {myTurn && api.opp.bot && <SkipButton onSkip={() => api.act({ type: "skip", round: s.round })} label="ما أعرف، عدّها ⏭️" />}
       {reveal && <PtsLine api={api} />}
     </>
   );
@@ -603,7 +613,7 @@ function Uno({ api, reveal, secs }: { api: MatchApi; reveal: boolean; secs: numb
     last: pub.last,
     exposed: pub.exposed,
     called: pub.called,
-    secsLeft: secs,
+    secsLeft: api.opp.bot ? null : secs,
     stacking: true,
     target: 0,
     scores: s.scores,

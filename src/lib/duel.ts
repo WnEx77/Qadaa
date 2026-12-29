@@ -170,6 +170,8 @@ export type DuelState = {
   round: number;
   rounds: number;
   endsAt: number | null;
+  /** بداية الجولة (ساعة المدير). ضد دلّول ما فيه وقت، فـ endsAt يكون null وقت اللعب */
+  roundAt?: number;
   /** للألعاب اللي بنفس الوقت: مين ثبّت جوابه */
   done: string[];
   pub: RoundPub | null;
@@ -183,6 +185,8 @@ export type DuelState = {
 export type DuelAction =
   | { type: "vote"; game: DuelGame }
   | { type: "answer"; round: number; value: unknown }
+  /** ضد دلّول (بدون وقت): «ما عرفتها» في الإيموجي وتوب ١٠ */
+  | { type: "skip"; round: number }
   | { type: "rematch" };
 
 export function newState(players: DuelPlayer[], now: number): DuelState {

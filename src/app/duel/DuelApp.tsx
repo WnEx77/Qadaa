@@ -411,7 +411,8 @@ function Match({
         unoT.current = new UnoTable(ids, Math.floor(Math.random() * 2), UNO_RULES, nameOf, 0, h);
         pub = unoPub(unoT.current);
       }
-      publish({ ...s, phase: "play", round: r, endsAt: now + ROUND_MS[s.game!], done: [], pub, pts: null });
+      // ضد دلّول: بدون وقت، الجولة تخلص لما الاثنين يجاوبون
+      publish({ ...s, phase: "play", round: r, roundAt: now, endsAt: bot ? null : now + ROUND_MS[s.game!], done: [], pub, pts: null });
       sfx.whoosh?.();
       botTimer.current = null;
       if (bot && s.game !== "top10" && s.game !== "uno") {
@@ -456,7 +457,7 @@ function Match({
       }
       const other = ids.find((id) => id !== pub.turn)!;
       const turn = alive.includes(other) ? other : pub.turn && alive.includes(pub.turn) ? pub.turn : alive[0];
-      publish({ ...s, pub: { ...pub, turn }, endsAt: Date.now() + ROUND_MS.top10 });
+      publish({ ...s, pub: { ...pub, turn }, endsAt: bot ? null : Date.now() + ROUND_MS.top10 });
       botTimer.current = null;
       if (bot && turn === opp.id) scheduleBotTop10(s.round);
     },
@@ -489,7 +490,7 @@ function Match({
     (scoresReset: boolean) => {
       const base = newState(players, Date.now());
       const prev = st.current;
-      publish({ ...base, scores: scoresReset || !prev ? base.scores : prev.scores });
+      publish({ ...base, endsAt: bot ? null : base.endsAt, scores: scoresReset || !prev ? base.scores : prev.scores });
       if (bot) {
         // للتجربة: ‎/duel?g=top10 يخلي دلّول يصوّت لنفس اللعبة
         const forced = new URLSearchParams(window.location.search).get("g");
@@ -522,6 +523,14 @@ function Match({
         else publish({ ...s, rematch });
         return;
       }
+      if (a.type === "skip") {
+        if (!bot || s.phase !== "play" || a.round !== s.round || !s.pub) return;
+        const pub = s.pub;
+        if (pub.kind === "emoji" && pub.solved[from] === undefined) endRound();
+        else if (pub.kind === "top10" && pub.turn === from)
+          passTurn({ ...s, pub: { ...pub, strikes: { ...pub.strikes, [from]: (pub.strikes[from] ?? 0) + 1 }, last: { id: from, text: "⏭️ عدّاها", ok: false } } });
+        return;
+      }
       if (a.type !== "answer" || s.phase !== "play" || a.round !== s.round || !s.pub) return;
       const item = items.current?.[s.round];
       if (!item) return;
@@ -536,11 +545,16 @@ function Match({
           return;
         }
         const solved = { ...pub.solved, [from]: Object.keys(pub.solved).length };
-        const endsAt = Object.keys(pub.solved).length === 0 ? Math.min(s.endsAt ?? Infinity, now + 10000) : s.endsAt;
+        const endsAt = bot ? null : Object.keys(pub.solved).length === 0 ? Math.min(s.endsAt ?? Infinity, now + 10000) : s.endsAt;
         const next = { ...s, endsAt, pub: { ...pub, solved }, done: [...s.done, from] };
         st.current = next;
         if (Object.keys(solved).length >= s.players.length) endRound();
-        else publish(next);
+        else if (bot && from === me.id) {
+          // حليتها قبل دلّول: لو بيحلها خلال ١٠ ثواني ننتظره، وإلا تخلص الجولة
+          const b = botTimer.current;
+          if (b && b.at <= now + 10000) publish(next);
+          else endRound();
+        } else publish(next);
         return;
       }
 
@@ -557,7 +571,7 @@ function Match({
         else if (v.act === "catch" && v.target) ok = t.catchOne(from, v.target);
         if (!ok) return;
         sfx.pop?.();
-        const next = { ...s, pub: unoPub(t), endsAt: t.turnSeq !== turnBefore ? now + ROUND_MS.uno : s.endsAt };
+        const next = { ...s, pub: unoPub(t), endsAt: bot ? null : t.turnSeq !== turnBefore ? now + ROUND_MS.uno : s.endsAt };
         if (t.winner) {
           st.current = next;
           endRound();
@@ -607,10 +621,18 @@ function Match({
       const next = { ...s, done };
       st.current = next;
       if (done.length >= s.players.length) endRound();
-      else publish(next);
+      else {
+        publish(next);
+        if (bot && from === me.id) {
+          // جاوبت قبل دلّول: يجاوب بعد شوي (نفس جوابه وسرعته المحسوبة)، ولو ما عنده جواب تخلص الجولة
+          const b = botTimer.current;
+          if (b) b.at = Math.min(b.at, now + 1200);
+          else endRound();
+        }
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [publish, finishVote, startVote, endRound, passTurn, sendFlash, bot, opp.id, scheduleBotUno],
+    [publish, finishVote, startVote, endRound, passTurn, sendFlash, bot, opp.id, me.id, scheduleBotUno],
   );
   useEffect(() => {
     onActionRef.current = onAction;
