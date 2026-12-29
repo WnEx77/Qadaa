@@ -11,7 +11,7 @@ export const GET = handler(async () => {
   const on = await paywallOn();
   const flags = await siteFlags().catch(() => ({ codes: false, store: null }));
   // buy: الدفع داخل الموقع (ميسر). store: رابط متجر سلة لشراء كود
-  return { on, buy: paymentsOn(), store: flags.codes ? flags.store : null, plans: on ? await listPlans() : [] };
+  return { on, buy: paymentsOn(), store: flags.codes ? flags.store : null, plans: await listPlans() };
 });
 
 export const POST = handler(async (req) => {

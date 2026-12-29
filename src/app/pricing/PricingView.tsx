@@ -34,13 +34,11 @@ export default function PricingView() {
       <section className="flex flex-wrap items-center gap-5">
         <Dallool mood="happy" className="h-[150px] w-[128px]" />
         <div className="flex flex-[1_1_340px] flex-col gap-2">
-          <h1 className="font-display text-5xl leading-tight">{plans?.on === false ? "🎁 الأسعار" : "🎟️ الأسعار"}</h1>
-          {plans?.on !== false && (
-            <p className="text-lg leading-relaxed">
-              أول مرة تلعبون كل لعبة مجانية. وإذا عجبتكم، تذكرة وحدة تفتح كل
-              الألعاب للشاشة، واللاعبين بالجوالات ما يدفعون شي.
-            </p>
-          )}
+          <h1 className="font-display text-5xl leading-tight">🎟️ الأسعار</h1>
+          <p className="text-lg leading-relaxed">
+            أول مرة تلعبون كل لعبة مجانية. وإذا عجبتكم، تذكرة وحدة تفتح كل
+            الألعاب للشاشة، واللاعبين بالجوالات ما يدفعون شي. الأسعار بالريال السعودي وتشمل الضريبة إن وجدت.
+          </p>
         </div>
       </section>
 
@@ -64,11 +62,19 @@ export default function PricingView() {
         </>
       ) : (
         <section className="anim-in flex flex-col gap-5 rounded-[32px] bg-mint p-6 md:p-8">
-          <h2 className="font-display text-4xl">كل شي ببلاش 🎉</h2>
+          {plans.plans.length > 0 && (
+            <>
+              <PlanCards plans={plans.plans} buy={false} />
+              <p className="rounded-[20px] bg-paper p-4 text-center leading-relaxed">
+                🎁 الدفع ما بدأ للحين: في الفترة التجريبية كل الألعاب مفتوحة ببلاش، وهذي أسعار التذاكر لما يبدأ.
+              </p>
+            </>
+          )}
+          <h2 className="font-display text-4xl">الحين كل شي ببلاش 🎉</h2>
           <ul className="grid gap-3 text-lg sm:grid-cols-2">
             {[
               ["🎲", "كل الألعاب مفتوحة", "أكثر من ٢٠ لعبة وآلاف الأسئلة"],
-              ["📱", "اللاعبين ما يحتاجون شي", "بدون تحميل ولا حساب، يمسحون الباركود بس"],
+              ["📱", "اللاعبين ما يحتاجون شي", "بدون تحميل ولا حساب، يمسحون الباركود بس (اللي يشغّل الشاشة يسجّل دخول)"],
               ["🚫", "بدون إعلانات", "ولا شي يقطع عليكم السهرة"],
               ["♾️", "بدون حد", "العبوا قد ما تبون"],
             ].map(([e, t, b]) => (
@@ -95,11 +101,18 @@ export default function PricingView() {
         </section>
       )}
 
-      {plans?.on && (
+      {plans && (
         <ul className="flex flex-col gap-2 rounded-[28px] bg-sand p-6 leading-relaxed">
-          <li>• التذكرة تبدأ من لحظة الدفع، وما تتجدد تلقائياً.</li>
+          <li>• التذكرة تبدأ من لحظة الدفع، وما تتجدد تلقائياً، فما فيه اشتراك تحتاج تلغيه.</li>
           <li>• لو عندك تذكرة شغالة، الجديدة تبدأ بعد ما تخلص.</li>
-          <li>{plans.buy ? "• الدفع عن طريق ميسر: مدى والبطاقات الائتمانية." : "• الدفع من متجرنا في سلة، والكود ينستخدم مرة وحدة."}</li>
+          <li>{plans.on && !plans.buy ? "• الدفع من متجرنا في سلة، والكود ينستخدم مرة وحدة." : "• الدفع عن طريق بوابة دفع مرخّصة: مدى وفيزا وماستركارد وApple Pay."}</li>
+          <li>
+            • تقدر تسترجع المبلغ حسب{" "}
+            <Link href="/refund" className="font-bold underline-offset-4 hover:underline">
+              سياسة الاسترجاع
+            </Link>
+            .
+          </li>
           <li>
             • تفاصيل أكثر في{" "}
             <Link

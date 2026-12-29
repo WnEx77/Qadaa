@@ -62,7 +62,7 @@ export function Footer() {
       <span>سوّيناه بحب للجمعات ☕ – © ٢٠٢٦ قعدة</span>
       <span className="flex flex-wrap gap-5">
         <Link href="/about">
-          عن قعدة
+          عن قعدة وخدماتنا
         </Link>
         <Link href="/how">
           كيف نلعب؟
@@ -78,6 +78,9 @@ export function Footer() {
         </Link>
         <Link href="/terms">
           الشروط
+        </Link>
+        <Link href="/refund">
+          الاسترجاع
         </Link>
         <a href={`mailto:${SUPPORT_EMAIL}`}>
           ✉️ تواصل معنا: {SUPPORT_EMAIL}
