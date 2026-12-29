@@ -119,7 +119,7 @@ function Scoreboard({ api, secs }: { api: MatchApi; secs: number | null }) {
       <Chip p={me} score={s.scores[me.id] ?? 0} side="me" bubble={last(me.id)} color={ME_COLOR} />
       <span className="flex w-16 shrink-0 flex-col items-center">
         <span className="font-display text-xl">ضد</span>
-        {secs !== null && s.phase !== "over" && (
+        {secs !== null && s.phase !== "over" && !api.opp.bot && (
           <span className={`whitespace-nowrap font-display text-2xl ${secs <= 5 ? "text-shemagh" : ""}`}>⏱️{ar(secs)}</span>
         )}
       </span>
