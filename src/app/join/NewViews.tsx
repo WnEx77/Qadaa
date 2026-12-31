@@ -451,6 +451,19 @@ export function PasswordPlayer({ game, secret, myId, send }: { game: PasswordSta
       </div>
     );
   }
+  if (game.seen?.[me.team]?.includes(myId) && game.phase !== "ready")
+    return (
+      <div className="anim-in flex min-h-0 flex-1 flex-col gap-3">
+        <div className="rounded-[24px] bg-sand p-5 text-center">
+          <p className="opacity-80">لمّحت بهالكلمة، فما تخمّن 🤫</p>
+          <p className="font-display text-4xl">{word ?? "…"}</p>
+        </div>
+        <p className="text-center text-lg">
+          {game.turn === me.team && game.givers[me.team] ? `الحين يلمّح ${game.players.find((p) => p.id === game.givers[me.team])?.name ?? ""}` : `دور ${turnTeam?.emoji} ${turnTeam?.name}`}
+        </p>
+        {clues}
+      </div>
+    );
   if (game.phase === "guess" && myTurn) {
     const last = game.clues[game.clues.length - 1];
     return (

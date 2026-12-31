@@ -8,7 +8,8 @@ import BulkExcel from "./BulkExcel";
 import { admin } from "./AdminApp";
 
 type OWord = { id: string; category: string; word: string; active: boolean };
-type TCard = { id: string; word: string; taboo: string[]; active: boolean };
+type TCard = { id: string; word: string; taboo: string[]; active: boolean; difficulty?: number };
+const LEVELS: [number, string][] = [[1, "سهلة 🙂"], [2, "متوسطة 🤔"], [3, "صعبة 🔥"]];
 
 const input = "w-full rounded-[14px] bg-white px-4 py-2.5 ring-2 ring-coffee/10 focus:ring-coffee/40 focus:outline-none";
 /** أقل عدد كلمات في الفئة قبل ما اللعبة ترجع لكلمات الكود */
@@ -175,10 +176,10 @@ function OutsiderWords({ rows, onChange }: { rows: OWord[]; onChange: () => void
   );
 }
 
-const EMPTY_CARD = { word: "", taboo: ["", "", "", ""] };
+const EMPTY_CARD = { word: "", taboo: ["", "", "", ""], difficulty: 1 };
 
 function TabooCards({ rows, onChange }: { rows: TCard[]; onChange: () => void }) {
-  const [draft, setDraft] = useState<{ id?: string; word: string; taboo: string[]; active?: boolean }>(EMPTY_CARD);
+  const [draft, setDraft] = useState<{ id?: string; word: string; taboo: string[]; active?: boolean; difficulty?: number }>(EMPTY_CARD);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
   const shown = rows.filter((r) => !q || r.word.includes(q) || r.taboo.some((t) => t.includes(q)));
@@ -232,6 +233,16 @@ function TabooCards({ rows, onChange }: { rows: TCard[]; onChange: () => void })
             </label>
           ))}
         </div>
+        <label className="flex flex-wrap items-center gap-2">
+          <span className="font-medium">الصعوبة (لكلمة السر)</span>
+          <select value={draft.difficulty ?? 1} onChange={(e) => setDraft({ ...draft, difficulty: Number(e.target.value) })} className={input.replace("w-full", "w-auto")}>
+            {LEVELS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={busy} className="rounded-[14px] bg-shemagh px-6 py-2.5 font-bold text-white disabled:opacity-40">
             {busy ? "لحظة…" : draft.id ? "احفظ التعديل" : "أضف البطاقة"}
@@ -252,6 +263,7 @@ function TabooCards({ rows, onChange }: { rows: TCard[]; onChange: () => void })
           <div key={r.id} className={`flex flex-col gap-2 rounded-[18px] bg-white p-3 ${r.active ? "" : "opacity-50"}`}>
             <div className="flex items-center gap-2">
               <span className="flex-1 font-display text-2xl">{r.word}</span>
+              <span className="text-sm">{LEVELS.find(([v]) => v === (r.difficulty ?? 1))?.[1]}</span>
               {!r.active && <span className="text-sm">⏸️ موقوفة</span>}
             </div>
             <div className="flex flex-wrap gap-1">
@@ -262,7 +274,7 @@ function TabooCards({ rows, onChange }: { rows: TCard[]; onChange: () => void })
               ))}
             </div>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => setDraft({ id: r.id, word: r.word, taboo: [...r.taboo], active: r.active })} className="rounded-full bg-sand px-3 py-1">
+              <button type="button" onClick={() => setDraft({ id: r.id, word: r.word, taboo: [...r.taboo], active: r.active, difficulty: r.difficulty ?? 1 })} className="rounded-full bg-sand px-3 py-1">
                 ✏️ تعديل
               </button>
               <button type="button" onClick={() => run(() => save("taboo", { ...r, active: !r.active }))} className="rounded-full bg-sand px-3 py-1">

@@ -470,6 +470,18 @@ export const GAME_OPTIONS: Record<string, OptionDef[]> = {
   ],
   password: [
     {
+      group: "rules",
+      key: "level",
+      label: "صعوبة الكلمات",
+      def: 2,
+      choices: [
+        { value: 1, label: "سهلة 🙂" },
+        { value: 2, label: "متوسطة 🤔" },
+        { value: 3, label: "صعبة 🔥" },
+        { value: 0, label: "مخلوطة 🎲" },
+      ],
+    },
+    {
       group: "length",
       key: "count",
       label: "كم كلمة؟",

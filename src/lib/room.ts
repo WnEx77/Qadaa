@@ -513,6 +513,8 @@ export type PasswordState = {
   turn: TeamId;
   /** اللي يلمّح من كل فريق هالكلمة */
   givers: Record<TeamId, string | null>;
+  /** كل اللي شافوا الكلمة من كل فريق (الملمّح يتغير مع كل غلطة)، وهذولا ما يخمّنون */
+  seen?: Record<TeamId, string[]>;
   teams: { id: TeamId; name: string; emoji: string }[];
   players: { id: string; name: string; emoji: string; team: TeamId }[];
   clues: { team: TeamId; text: string; guess: string | null; ok?: boolean }[];

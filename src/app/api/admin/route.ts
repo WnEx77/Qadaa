@@ -721,7 +721,7 @@ export const POST = handler(async (req) => {
     case "words-list": {
       const [ow, tc] = await Promise.all([
         db.from("outsider_words").select("id, category, word, active").order("category").order("sort").order("created_at"),
-        db.from("taboo_cards").select("id, word, taboo, active").order("sort").order("created_at"),
+        db.from("taboo_cards").select("id, word, taboo, active, difficulty").order("sort").order("created_at"),
       ]);
       if (ow.error || tc.error) throw new HttpError(500, (ow.error ?? tc.error)!.message);
       return { outsider: ow.data ?? [], taboo: tc.data ?? [] };
@@ -745,7 +745,8 @@ export const POST = handler(async (req) => {
         if (!word) throw new HttpError(400, "اكتب الكلمة");
         if (taboo.length !== 4 || taboo.some((t) => !t)) throw new HttpError(400, "لازم ٤ كلمات ممنوعة");
         if (new Set([word, ...taboo]).size !== 5) throw new HttpError(400, "فيه كلمة مكررة");
-        const row = { word, taboo, active };
+        const difficulty = Math.min(3, Math.max(1, Math.round(Number(r.difficulty) || 1)));
+        const row = { word, taboo, active, difficulty };
         res = id ? await db.from("taboo_cards").update(row).eq("id", id) : await db.from("taboo_cards").insert(row);
       } else throw new HttpError(400, "اللعبة غلط");
       if (res.error) throw new HttpError(500, res.error.code === "23505" ? "الكلمة موجودة من قبل" : res.error.message);
