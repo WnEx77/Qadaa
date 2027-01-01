@@ -80,22 +80,16 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
   const word = words[index] ?? "";
   const rid = `${code}-p${index}`;
 
-  /** كم مرة غلط كل فريق بهالكلمة: كل غلطة يتغير الملمّح (لو فيه أحد ما شاف الكلمة يخمّن) */
-  const [rot, setRot] = useState<Record<TeamId, number>>({ a: 0, b: 0 });
   const roster = (t: TeamId) => players.filter((p) => p.team === t).sort((x, y) => x.id.localeCompare(y.id));
-  /** الملمّحين اللي مرّوا بهالكلمة (آخرهم الحالي). يبقى واحد على الأقل يخمّن */
-  const seenBy = (t: TeamId) => {
+  const giverOf = (t: TeamId) => {
     const list = roster(t);
-    if (!list.length) return [];
-    const n = Math.min(rot[t], Math.max(0, list.length - 2));
-    return Array.from({ length: n + 1 }, (_, j) => list[(index + j) % list.length].id);
+    return list.length ? list[index % list.length].id : null;
   };
-  const seen: Record<TeamId, string[]> = { a: seenBy("a"), b: seenBy("b") };
-  const givers: Record<TeamId, string | null> = { a: seen.a.at(-1) ?? null, b: seen.b.at(-1) ?? null };
+  const givers: Record<TeamId, string | null> = { a: giverOf("a"), b: giverOf("b") };
 
-  const st = useRef({ phase, turn, clues, worth, givers, seen });
+  const st = useRef({ phase, turn, clues, worth, givers });
   useEffect(() => {
-    st.current = { phase, turn, clues, worth, givers, seen };
+    st.current = { phase, turn, clues, worth, givers };
   });
 
   useEffect(() => {
@@ -133,8 +127,6 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
     }
     st.current.phase = "clue";
     setWorth((w) => Math.max(MIN, w - STEP));
-    // المرة الجاية اللي يجي دور هالفريق، يلمّح واحد ثاني منهم
-    setRot((r) => ({ ...r, [t]: r[t] + 1 }));
     setTurn(other(t));
     setRejected(null);
     setSecsLeft(secs);
@@ -163,7 +155,7 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
     onAction((a: PlayerAction) => {
       const me = players.find((p) => p.id === a.from);
       if (!me) return;
-      const { phase: p, turn: t, givers: g, seen: sn } = st.current;
+      const { phase: p, turn: t, givers: g } = st.current;
       if (a.type === "pw-clue" && a.rid === rid && p === "clue" && a.from === g[t]) {
         const text = String(a.text ?? "").trim().slice(0, 24);
         const bad = clueProblem(text, word);
@@ -178,7 +170,7 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
         setSecsLeft(secs);
         setPhase("guess");
       }
-      if (a.type === "pw-guess" && a.rid === rid && p === "guess" && me.team === t && !sn[t].includes(a.from)) {
+      if (a.type === "pw-guess" && a.rid === rid && p === "guess" && me.team === t && a.from !== g[t]) {
         const text = String(a.text ?? "").trim().slice(0, 40);
         if (!text) return;
         const ok = matches(text, [word]);
@@ -198,7 +190,6 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
     const n = index + 1;
     setIndex(n);
     setTurn(n % 2 === 0 ? "a" : "b");
-    setRot({ a: 0, b: 0 });
     setClues([]);
     setWorth(START);
     setWinner(null);
@@ -217,7 +208,6 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
       secsLeft,
       turn,
       givers,
-      seen,
       teams,
       players,
       clues,
@@ -229,7 +219,7 @@ export default function PasswordHost({ ctx, code, options }: { ctx: HostContext;
     });
     // givers مشتق من index
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [publish, phase, rid, index, total, secsLeft, turn, rot, teams, players, clues, worth, scores, word, winner, rejected]);
+  }, [publish, phase, rid, index, total, secsLeft, turn, teams, players, clues, worth, scores, word, winner, rejected]);
 
   const finishGame = () =>
     finish({
